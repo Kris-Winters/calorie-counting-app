@@ -1,0 +1,143 @@
+import { type ReactNode, useState } from 'react';
+import { ActivityIndicator, Pressable, type StyleProp, Text, type ViewStyle } from 'react-native';
+import Animated, { cubicBezier } from 'react-native-reanimated';
+
+import { colors, motion, radius, shadows, sizes, spacing, type } from '@/theme';
+
+const PRESS_EASING = cubicBezier(0.23, 1, 0.32, 1);
+
+type PressableScaleProps = {
+  onPress: () => void;
+  label: string;
+  disabled?: boolean;
+  busy?: boolean;
+  style?: StyleProp<ViewStyle>;
+  children: ReactNode;
+};
+
+export function PressableScale({ onPress, label, disabled, busy, style, children }: PressableScaleProps) {
+  const [pressed, setPressed] = useState(false);
+  const inactive = disabled || busy;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ disabled: !!inactive, busy: !!busy }}
+      disabled={inactive}
+      onPress={onPress}
+      onPressIn={() => setPressed(true)}
+      onPressOut={() => setPressed(false)}
+      hitSlop={6}
+      pressRetentionOffset={16}>
+      <Animated.View
+        style={[
+          {
+            transform: [{ scale: pressed ? 0.97 : 1 }],
+            transitionProperty: 'transform',
+            transitionDuration: motion.press,
+            transitionTimingFunction: PRESS_EASING,
+            opacity: disabled ? 0.45 : 1,
+          },
+          style,
+        ]}>
+        {children}
+      </Animated.View>
+    </Pressable>
+  );
+}
+
+export function PillButton({
+  label,
+  onPress,
+  variant = 'plain',
+  disabled,
+  busy,
+}: {
+  label: string;
+  onPress: () => void;
+  variant?: 'plain' | 'go';
+  disabled?: boolean;
+  busy?: boolean;
+}) {
+  const go = variant === 'go';
+  return (
+    <PressableScale
+      label={label}
+      onPress={onPress}
+      disabled={disabled}
+      busy={busy}
+      style={{
+        height: sizes.pill,
+        minWidth: sizes.pill,
+        borderRadius: radius.full,
+        paddingHorizontal: 15,
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: spacing.sm,
+        backgroundColor: go ? colors.green : colors.surface,
+        boxShadow: go ? shadows.go : shadows.card,
+      }}>
+      {busy ? <ActivityIndicator size="small" color={go ? colors.onGreen : colors.green} /> : null}
+      <Text style={[type.label, { color: go ? colors.onGreen : colors.ink }]}>{label}</Text>
+    </PressableScale>
+  );
+}
+
+export function CloseButton({ onPress, disabled }: { onPress: () => void; disabled?: boolean }) {
+  return (
+    <PressableScale
+      label="Close"
+      onPress={onPress}
+      disabled={disabled}
+      style={{
+        width: sizes.pill,
+        height: sizes.pill,
+        borderRadius: radius.full,
+        alignItems: 'center',
+        justifyContent: 'center',
+        backgroundColor: colors.surface,
+        boxShadow: shadows.card,
+      }}>
+      <Text style={type.close}>×</Text>
+    </PressableScale>
+  );
+}
+
+export function TextButton({
+  label,
+  onPress,
+  tone = 'green',
+  size = 'md',
+  disabled,
+  busy,
+  align = 'start',
+}: {
+  label: string;
+  onPress: () => void;
+  tone?: 'green' | 'danger';
+  size?: 'sm' | 'md';
+  disabled?: boolean;
+  busy?: boolean;
+  align?: 'start' | 'center';
+}) {
+  const color = tone === 'danger' ? colors.danger : colors.green;
+  return (
+    <PressableScale
+      label={label}
+      onPress={onPress}
+      disabled={disabled}
+      busy={busy}
+      style={{
+        alignSelf: align === 'center' ? 'center' : 'flex-start',
+        minHeight: sizes.touch - spacing.sm,
+        paddingHorizontal: align === 'center' ? spacing.md - spacing.xs : 6,
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: spacing.sm,
+      }}>
+      {busy ? <ActivityIndicator size="small" color={color} /> : null}
+      <Text style={[size === 'sm' ? type.linkSmall : type.link, { color }]}>{label}</Text>
+    </PressableScale>
+  );
+}

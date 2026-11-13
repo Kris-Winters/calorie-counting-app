@@ -1,0 +1,92 @@
+import type { ItemDraft } from '@/domain/ItemDraft';
+import { Meal } from '@/domain/Meal';
+import type { MealId } from '@/domain/MealId';
+import type { MealItemId } from '@/domain/MealItemId';
+import type { MealRepository } from '@/domain/MealRepository';
+import { Nutrition } from '@/domain/Nutrition';
+import type { NutritionEstimator } from '@/domain/NutritionEstimator';
+
+export class MealService {
+  private readonly repository: MealRepository;
+  private readonly estimator: NutritionEstimator;
+
+  constructor(repository: MealRepository, estimator: NutritionEstimator) {
+    this.repository = repository;
+    this.estimator = estimator;
+  }
+
+  async estimate(description: string): Promise<readonly ItemDraft[]> {
+    const trimmed = description.trim();
+    if (trimmed === '') {
+      throw new Error('Describe what you ate first.');
+    }
+    return this.estimator.estimate(trimmed);
+  }
+
+  async logMeal(eatenAt: Date, items: readonly ItemDraft[]): Promise<Meal> {
+    const meal = Meal.log(eatenAt, items);
+    await this.repository.save(meal);
+    return meal;
+  }
+
+  async addItem(mealId: MealId, name: string, nutrition: Nutrition): Promise<void> {
+    const meal = await this.load(mealId);
+    meal.addItem(name, nutrition);
+    await this.repository.save(meal);
+  }
+
+  async changeItem(
+    mealId: MealId,
+    itemId: MealItemId,
+    name: string,
+    nutrition: Nutrition,
+  ): Promise<void> {
+    const meal = await this.load(mealId);
+    meal.changeItem(itemId, name, nutrition);
+    await this.repository.save(meal);
+  }
+
+  async removeItem(mealId: MealId, itemId: MealItemId): Promise<void> {
+    const meal = await this.load(mealId);
+    meal.removeItem(itemId);
+    await this.repository.save(meal);
+  }
+
+  async changeEatenAt(mealId: MealId, eatenAt: Date): Promise<void> {
+    const meal = await this.load(mealId);
+    meal.changeEatenAt(eatenAt);
+    await this.repository.save(meal);
+  }
+
+  async deleteMeal(mealId: MealId): Promise<void> {
+    await this.repository.delete(mealId);
+  }
+
+  async findMeal(mealId: MealId): Promise<Meal | null> {
+    return this.repository.findById(mealId);
+  }
+
+  async mealsOfDay(day: Date): Promise<readonly Meal[]> {
+    return this.repository.findByDay(day);
+  }
+
+  async totalOfDay(day: Date): Promise<Nutrition> {
+    const totals = (await this.repository.findByDay(day)).map((meal) => meal.total());
+    const sum = (pick: (nutrition: Nutrition) => number) =>
+      totals.reduce((total, nutrition) => total + pick(nutrition), 0);
+    return new Nutrition(
+      sum((n) => n.calories),
+      sum((n) => n.protein),
+      sum((n) => n.carbs),
+      sum((n) => n.fat),
+    );
+  }
+
+  private async load(mealId: MealId): Promise<Meal> {
+    const meal = await this.repository.findById(mealId);
+    if (meal === null) {
+      throw new Error('This meal does not exist anymore.');
+    }
+    return meal;
+  }
+}

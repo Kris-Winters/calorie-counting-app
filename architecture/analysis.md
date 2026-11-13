@@ -142,6 +142,7 @@ classDiagram
             removeItem(mealId, itemId)
             changeEatenAt(mealId, eatenAt)
             deleteMeal(mealId)
+            findMeal(mealId) Meal
             mealsOfDay(day) List~Meal~
             totalOfDay(day) Nutrition
         }
@@ -173,6 +174,7 @@ classDiagram
 - An `ItemDraft` is an item that is not in a meal yet: a name and its `Nutrition`. `estimate` returns a list of them for the typed description; the manual form makes one. `logMeal` turns the checked drafts into a `Meal` with `MealItem`s.
 - `AiNutritionEstimator` is the anti-corruption layer: it translates the AI's answer into `ItemDraft`s, so nothing else in the app knows the AI's format.
 - `MealService` lists its parameters by name only; their types are the ones shown in the domain classes.
+- `findMeal` returns one meal by its id, for the screen that opens a logged meal. It only reads: it calls `findById` on the repository and changes nothing.
 - Calories are a whole number of kcal. Protein, carbs and fat are grams with decimals.
 - Dependencies point inwards: the domain knows nothing of the database or the AI. The screens are not in this diagram; they call `MealService`.
 
@@ -186,6 +188,7 @@ classDiagram
 | `User` | `changeEatenAt`                                 | `Meal`                                         | -     |
 | `User` | `deleteMeal`                                    | `Meal`                                         | -     |
 | `User` | View the daily log (`mealsOfDay`, `totalOfDay`) | - (only reads)                                 | -     |
+| `User` | Open a logged meal (`findMeal`)                 | - (only reads)                                 | -     |
 
 There is one actor, the `User`, and no roles: nobody else uses the app. The AI is not an actor: it never starts anything, it only answers when the app asks.
 
