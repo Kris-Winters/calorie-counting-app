@@ -1,0 +1,27 @@
+# Secrets: API keys and env files never go to GitHub
+.env
+.env.*
+!.env.example
+
+# Signing keys and certificates
+*.pem
+*.key
+*.p8
+*.p12
+*.jks
+*.keystore
+*.mobileprovision
+
+# Machine-specific files: local paths and personal settings
+AGENTS.local.md
+CLAUDE.local.md
+.claude/
+
+# Dependencies and generated output
+node_modules/
+.expo/
+dist/
+
+# OS files
+.DS_Store
+Thumbs.db
