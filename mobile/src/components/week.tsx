@@ -8,7 +8,6 @@ import { addDays, formatCalories, formatWeek, formatWholeGrams, gramsAgainstGoal
 import { type MacroSplit, macroSplit } from '@/helpers/macro-split';
 import { colors, motion, radius, shadows, sizes, spacing, type } from '@/theme';
 
-import { PressableScale } from './buttons';
 import { Card, Dot, MACROS, OverPill } from './cards';
 
 const CHART = sizes.weekChart;
@@ -98,34 +97,18 @@ export function weekSpeech(summaries: readonly DaySummary[], today: Date): strin
 
 export function WeekTopBar({
   weekStart,
-  onBack,
   onPrevious,
   onNext,
   canGoNext,
 }: {
   weekStart: Date;
-  onBack: () => void;
   onPrevious: () => void;
   onNext: () => void;
   canGoNext: boolean;
 }) {
   const label = formatWeek(weekStart);
   return (
-    <View style={{ height: 58, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-      <PressableScale
-        label="Back"
-        onPress={onBack}
-        style={{
-          width: sizes.pill,
-          height: sizes.pill,
-          borderRadius: radius.full,
-          alignItems: 'center',
-          justifyContent: 'center',
-          backgroundColor: colors.surface,
-          boxShadow: shadows.card,
-        }}>
-        <Text style={type.close}>‹</Text>
-      </PressableScale>
+    <View style={{ height: 40, flexDirection: 'row', alignItems: 'center', justifyContent: 'center' }}>
       <View
         style={{
           height: sizes.pill,
@@ -144,7 +127,6 @@ export function WeekTopBar({
         </Text>
         <Chevron glyph="›" label="Next week" onPress={onNext} disabled={!canGoNext} />
       </View>
-      <View style={{ width: sizes.pill }} />
     </View>
   );
 }
@@ -407,7 +389,7 @@ function Legend() {
         justifyContent: 'center',
         rowGap: 5,
         columnGap: 13,
-        marginTop: 9,
+        marginTop: 6,
       }}>
       {MACROS.map((macro) => (
         <LegendItem
@@ -463,7 +445,7 @@ export function WeekChart({
   const scale = highest > 0 ? CHART.barSpace / highest : 0;
 
   return (
-    <Card style={{ paddingTop: 14, paddingHorizontal: 12, paddingBottom: 12 }}>
+    <Card style={{ paddingTop: 10, paddingHorizontal: 12, paddingBottom: 8 }}>
       <View style={{ flexDirection: 'row' }}>
         {days.map((day) => (
           <DayColumn
@@ -530,15 +512,7 @@ function Chip({ label, tone }: { label: string; tone: 'mute' | 'left' }) {
   );
 }
 
-function MacroColumn({
-  macro,
-  summary,
-  split,
-}: {
-  macro: (typeof MACROS)[number];
-  summary: DaySummary;
-  split: MacroSplit | null;
-}) {
+function MacroColumn({ macro, summary }: { macro: (typeof MACROS)[number]; summary: DaySummary }) {
   const key: MacroKey = macro.key;
   const eaten = formatWholeGrams(summary.total[key]);
   const shown = summary.goal === null ? null : gramsAgainstGoal(summary.total[key], summary.goal[key]);
@@ -546,17 +520,19 @@ function MacroColumn({
   const status =
     shown === null
       ? null
-      : { text: `${formatWholeGrams(shown.difference)} g ${shown.over ? 'over' : 'left'}`, over: shown.over };
-  const share = split === null ? null : split[key];
+      : {
+          text: `${formatWholeGrams(shown.difference)} g ${shown.over ? 'over' : 'left'}`,
+          spoken: `${formatWholeGrams(shown.difference)} grams ${shown.over ? 'over' : 'left'}`,
+          over: shown.over,
+        };
 
   return (
     <View
       accessible
       accessibilityLabel={[
         macro.label,
-        share === null ? null : `${share} percent of the kcal`,
         target === null ? `${eaten} grams` : `${eaten} of ${target} grams`,
-        status?.text ?? null,
+        status?.spoken ?? null,
       ]
         .filter((part) => part !== null)
         .join(', ')}
@@ -564,7 +540,7 @@ function MacroColumn({
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
         <Dot color={macro.color} size={7} />
         <Text numberOfLines={1} style={[type.smallLabel, { flexShrink: 1 }]}>
-          {macro.label} <Text style={type.weekDetailShare}>{share === null ? '–' : `${share}%`}</Text>
+          {macro.label}
         </Text>
       </View>
       <Text numberOfLines={1} style={[type.weekDetailGrams, { marginTop: 3 }]}>
@@ -573,7 +549,7 @@ function MacroColumn({
       {status !== null ? (
         <View style={{ height: 18, marginTop: spacing.xs, flexDirection: 'row', alignItems: 'center' }}>
           {status.over ? (
-            <OverPill label={status.text} />
+            <OverPill label={status.text} color={macro.color} />
           ) : (
             <Text numberOfLines={1} style={type.weekDetailLeft}>
               {status.text}
@@ -600,7 +576,7 @@ export function DayDetail({
   const over = overCalories(summary);
 
   return (
-    <Card style={{ paddingTop: 13, paddingHorizontal: spacing.md, paddingBottom: 12, marginTop: 12 }}>
+    <Card style={{ paddingTop: 12, paddingHorizontal: spacing.md, paddingBottom: 10, marginTop: 10 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
         <Text accessibilityRole="header" style={type.section}>
           {formatLongDay(day)}
@@ -655,7 +631,7 @@ export function DayDetail({
           </View>
           <View style={{ flexDirection: 'row', gap: 10, marginTop: 10 }}>
             {MACROS.map((macro) => (
-              <MacroColumn key={macro.key} macro={macro} summary={summary} split={split} />
+              <MacroColumn key={macro.key} macro={macro} summary={summary} />
             ))}
           </View>
         </>

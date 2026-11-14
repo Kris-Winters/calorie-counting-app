@@ -22,7 +22,8 @@ export class Meal {
     Meal.requireItems(drafts.length);
     Meal.requireValidDate(eatenAt);
     const items = drafts.map(
-      (draft) => new MealItem(new MealItemId(randomUUID()), draft.name, draft.nutrition),
+      (draft) =>
+        new MealItem(new MealItemId(randomUUID()), draft.name, draft.nutrition, draft.portion),
     );
     return new Meal(new MealId(randomUUID()), eatenAt, items);
   }
@@ -45,14 +46,14 @@ export class Meal {
     return this._items;
   }
 
-  addItem(name: string, nutrition: Nutrition): void {
-    const item = new MealItem(new MealItemId(randomUUID()), name, nutrition);
+  addItem(name: string, nutrition: Nutrition, portion: number): void {
+    const item = new MealItem(new MealItemId(randomUUID()), name, nutrition, portion);
     this._items = Object.freeze([...this._items, item]);
   }
 
-  changeItem(itemId: MealItemId, name: string, nutrition: Nutrition): void {
+  changeItem(itemId: MealItemId, name: string, nutrition: Nutrition, portion: number): void {
     const index = this.indexOf(itemId);
-    const item = new MealItem(this._items[index].id, name, nutrition);
+    const item = new MealItem(this._items[index].id, name, nutrition, portion);
     this._items = Object.freeze(this._items.map((current, i) => (i === index ? item : current)));
   }
 
@@ -77,7 +78,7 @@ export class Meal {
   }
 
   private sum(pick: (nutrition: Nutrition) => number): number {
-    return this._items.reduce((total, item) => total + pick(item.nutrition), 0);
+    return this._items.reduce((total, item) => total + pick(item.total()), 0);
   }
 
   private indexOf(itemId: MealItemId): number {

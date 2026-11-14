@@ -1,10 +1,11 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BurgerSays } from '@/components/burger';
+import { NavBar, useNavBarHeight } from '@/components/nav-bar';
 import { ErrorState } from '@/components/screen-state';
 import { Scribbles } from '@/components/scribbles';
 import { DayDetail, WeekChart, WeekTopBar, weekSpeech } from '@/components/week';
@@ -15,15 +16,30 @@ import { useLoader } from '@/helpers/use-loader';
 
 const SHADOW_ROOM = 6;
 
+function shownDay(key: string | undefined, today: Date): Date | null {
+  const day = key ? fromDayKey(key) : null;
+  return day !== null && day.getTime() <= today.getTime() ? day : null;
+}
+
 export default function WeekScreen() {
   const insets = useSafeAreaInsets();
+  const navBarHeight = useNavBarHeight();
   const params = useLocalSearchParams<{ day?: string }>();
   const today = startOfDay(new Date());
 
-  const [selected, setSelected] = useState(() => {
-    const asked = typeof params.day === 'string' ? fromDayKey(params.day) : null;
-    return asked === null || asked.getTime() > today.getTime() ? today : asked;
-  });
+  const [selected, setSelected] = useState(() => shownDay(params.day, today) ?? today);
+  const [seenParam, setSeenParam] = useState(params.day);
+
+  if (params.day !== seenParam) {
+    setSeenParam(params.day);
+    const asked = shownDay(params.day, today);
+    if (asked !== null) setSelected(asked);
+  }
+
+  useEffect(() => {
+    if (params.day !== undefined) router.setParams({ day: undefined });
+  }, [params.day]);
+
   const weekStart = startOfWeek(selected);
   const canGoNext = weekStart.getTime() < startOfWeek(today).getTime();
 
@@ -37,12 +53,7 @@ export default function WeekScreen() {
     setSelected(next.getTime() > today.getTime() ? today : next);
   };
 
-  const goBack = () => {
-    if (router.canGoBack()) router.back();
-    else router.replace('/');
-  };
-
-  const openDay = () => router.dismissTo({ pathname: '/', params: { day: toDayKey(selected) } });
+  const openDay = () => router.navigate({ pathname: '/', params: { day: toDayKey(selected) } });
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.page, backgroundImage: gradients.page }}>
@@ -50,7 +61,6 @@ export default function WeekScreen() {
       <View style={{ paddingTop: insets.top, paddingHorizontal: spacing.screen }}>
         <WeekTopBar
           weekStart={weekStart}
-          onBack={goBack}
           onPrevious={() => moveWeek(-1)}
           onNext={() => moveWeek(1)}
           canGoNext={canGoNext}
@@ -63,7 +73,7 @@ export default function WeekScreen() {
           flexGrow: 1,
           paddingTop: SHADOW_ROOM,
           paddingHorizontal: spacing.screen,
-          paddingBottom: insets.bottom,
+          paddingBottom: navBarHeight,
         }}>
         <WeekChart
           weekStart={weekStart}
@@ -92,6 +102,7 @@ export default function WeekScreen() {
           </Animated.View>
         ) : null}
       </ScrollView>
+      <NavBar active="week" />
     </View>
   );
 }

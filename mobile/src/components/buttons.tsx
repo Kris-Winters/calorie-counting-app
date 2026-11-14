@@ -1,5 +1,5 @@
 import { type ReactNode, useState } from 'react';
-import { ActivityIndicator, Pressable, type StyleProp, Text, type ViewStyle } from 'react-native';
+import { ActivityIndicator, type Insets, Pressable, type StyleProp, Text, type ViewStyle } from 'react-native';
 import Animated, { cubicBezier } from 'react-native-reanimated';
 
 import { colors, motion, radius, shadows, sizes, spacing, type } from '@/theme';
@@ -11,11 +11,12 @@ type PressableScaleProps = {
   label: string;
   disabled?: boolean;
   busy?: boolean;
+  hitSlop?: number | Insets;
   style?: StyleProp<ViewStyle>;
   children: ReactNode;
 };
 
-export function PressableScale({ onPress, label, disabled, busy, style, children }: PressableScaleProps) {
+export function PressableScale({ onPress, label, disabled, busy, hitSlop = 6, style, children }: PressableScaleProps) {
   const [pressed, setPressed] = useState(false);
   const inactive = disabled || busy;
   return (
@@ -27,7 +28,7 @@ export function PressableScale({ onPress, label, disabled, busy, style, children
       onPress={onPress}
       onPressIn={() => setPressed(true)}
       onPressOut={() => setPressed(false)}
-      hitSlop={6}
+      hitSlop={hitSlop}
       pressRetentionOffset={16}>
       <Animated.View
         style={[

@@ -7,13 +7,16 @@ import { formatCalories, formatTime } from '@/helpers/format';
 import { colors, motion, radius, shadows, sizes, spacing, type } from '@/theme';
 
 import { PressableScale } from './buttons';
-import { Dot } from './cards';
-import { Icon, type IconName } from './icon';
+import { PortionTag } from './cards';
+import { Icon } from './icon';
 
-function NoteLine({ name, kcal }: { name: string; kcal: ReactNode }) {
+function NoteLine({ name, portion = 1, kcal }: { name: string; portion?: number; kcal: ReactNode }) {
   return (
     <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: spacing.md, paddingVertical: spacing.xs }}>
-      <Text style={[type.body, { flex: 1 }]}>{name}</Text>
+      <Text style={[type.body, { flex: 1 }]}>
+        <PortionTag portion={portion} />
+        {name}
+      </Text>
       {kcal}
     </View>
   );
@@ -41,13 +44,38 @@ export function MealNote({ meal, onPress, disabled }: { meal: Meal; onPress: () 
         <NoteLine
           key={item.id.value}
           name={item.name}
+          portion={item.portion}
           kcal={
             <Text style={type.bodyMute}>
-              <Text style={type.lineKcal}>{formatCalories(item.nutrition.calories)}</Text> kcal
+              <Text style={type.lineKcal}>{formatCalories(item.total().calories)}</Text> kcal
             </Text>
           }
         />
       ))}
+    </Pressable>
+  );
+}
+
+export function AddByHand({ onPress, disabled }: { onPress: () => void; disabled: boolean }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel="Add a meal by hand"
+      accessibilityState={{ disabled }}
+      disabled={disabled}
+      onPress={onPress}
+      hitSlop={{ top: spacing.sm, bottom: spacing.sm }}
+      style={({ pressed }) => ({
+        alignSelf: 'flex-start',
+        paddingTop: spacing.sm,
+        paddingBottom: spacing.xxs,
+        paddingHorizontal: spacing.sm,
+        marginHorizontal: -spacing.sm,
+        borderRadius: radius.pressed,
+        backgroundColor: pressed ? colors.greenSoft : 'transparent',
+        opacity: disabled ? 0.45 : 1,
+      })}>
+      <Text style={type.noteAdd}>+ Add a meal by hand</Text>
     </Pressable>
   );
 }
@@ -170,6 +198,7 @@ export function Composer({
   time,
   onPickTime,
   onClearTime,
+  logsTo,
 }: {
   value: string;
   onChangeText: (text: string) => void;
@@ -178,13 +207,14 @@ export function Composer({
   time: Date | null;
   onPickTime: () => void;
   onClearTime: () => void;
+  logsTo?: string;
 }) {
   const empty = value.trim() === '';
+  const namesDay = logsTo !== undefined && !busy;
   return (
     <View
       style={{
-        marginTop: 12,
-        marginBottom: 6,
+        marginTop: 10,
         minHeight: sizes.composer,
         flexDirection: 'row',
         alignItems: 'flex-end',
@@ -199,26 +229,40 @@ export function Composer({
       ) : (
         <ClockButton onPress={onPickTime} disabled={busy} />
       )}
-      <TextInput
-        value={value}
-        onChangeText={onChangeText}
-        placeholder={busy ? 'Chewing on it…' : 'Tell me what you ate…'}
-        placeholderTextColor={colors.mute}
-        multiline
-        submitBehavior="submit"
-        returnKeyType="send"
-        onSubmitEditing={onSend}
-        editable={!busy}
-        autoCapitalize="sentences"
-        accessibilityLabel="What did you eat?"
-        cursorColor={colors.green}
-        selectionColor={colors.greenSoft}
-        selectionHandleColor={colors.green}
-        style={[
-          value === '' ? type.body : type.bodyMedium,
-          { flex: 1, maxHeight: 120, paddingVertical: 9, paddingHorizontal: 0 },
-        ]}
-      />
+      <View style={{ flex: 1 }}>
+        <TextInput
+          value={value}
+          onChangeText={onChangeText}
+          placeholder={busy ? 'Chewing on it…' : namesDay ? undefined : 'Tell me what you ate…'}
+          placeholderTextColor={colors.mute}
+          multiline
+          submitBehavior="submit"
+          returnKeyType="send"
+          onSubmitEditing={onSend}
+          editable={!busy}
+          autoCapitalize="sentences"
+          accessibilityLabel="What did you eat?"
+          accessibilityHint={logsTo !== undefined ? `Adds it to ${logsTo}` : undefined}
+          cursorColor={colors.green}
+          selectionColor={colors.greenSoft}
+          selectionHandleColor={colors.green}
+          style={[
+            value === '' ? type.body : type.bodyMedium,
+            { maxHeight: 120, paddingVertical: 9, paddingHorizontal: 0 },
+          ]}
+        />
+        {namesDay && value === '' ? (
+          <View
+            pointerEvents="none"
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
+            style={{ position: 'absolute', top: 0, left: 0, right: 0, paddingVertical: 9 }}>
+            <Text numberOfLines={1} style={type.bodyMute}>
+              Add to <Text style={type.composerDay}>{logsTo}</Text>…
+            </Text>
+          </View>
+        ) : null}
+      </View>
       <PressableScale label="Count it" onPress={onSend} disabled={empty && !busy} busy={busy}>
         <View
           style={{
@@ -232,47 +276,6 @@ export function Composer({
           {busy ? <ActivityIndicator size="small" color={colors.onGreen} /> : <Icon name="send" size={18} color={colors.onGreen} />}
         </View>
       </PressableScale>
-    </View>
-  );
-}
-
-function DayLink({
-  label,
-  icon,
-  onPress,
-  disabled,
-}: {
-  label: string;
-  icon?: IconName;
-  onPress: () => void;
-  disabled: boolean;
-}) {
-  return (
-    <PressableScale
-      label={label}
-      onPress={onPress}
-      disabled={disabled}
-      style={{ flexDirection: 'row', alignItems: 'center', gap: 5, paddingVertical: 7, paddingHorizontal: spacing.sm }}>
-      {icon ? <Icon name={icon} size={15} color={colors.green} /> : null}
-      <Text style={type.linkSmall}>{label}</Text>
-    </PressableScale>
-  );
-}
-
-export function DayLinks({
-  onAddByHand,
-  onSavedMeals,
-  disabled,
-}: {
-  onAddByHand: () => void;
-  onSavedMeals: () => void;
-  disabled: boolean;
-}) {
-  return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.sm, marginBottom: 10 }}>
-      <DayLink label="+ Add a meal by hand" onPress={onAddByHand} disabled={disabled} />
-      <Dot color={colors.chevron} size={3} />
-      <DayLink label="Saved meals" icon="bookmark" onPress={onSavedMeals} disabled={disabled} />
     </View>
   );
 }

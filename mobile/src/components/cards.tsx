@@ -2,7 +2,7 @@ import { type ReactNode, useState } from 'react';
 import { Pressable, type StyleProp, Text, View, type ViewStyle } from 'react-native';
 import Animated, { Extrapolation, interpolate, type SharedValue, useAnimatedStyle } from 'react-native-reanimated';
 
-import { formatCalories, formatGrams } from '@/helpers/format';
+import { formatCalories, formatGrams, formatPortion } from '@/helpers/format';
 import { colors, fonts, radius, shadows, spacing, type } from '@/theme';
 
 import { Flame } from './icon';
@@ -67,6 +67,37 @@ export function NutritionCard({ totals }: { totals: Totals }) {
   );
 }
 
+export function totalOf(items: readonly { total(): Totals }[]): Totals {
+  const totals = items.map((item) => item.total());
+  const sum = (pick: (total: Totals) => number) => totals.reduce((running, total) => running + pick(total), 0);
+  return {
+    calories: sum((total) => total.calories),
+    protein: sum((total) => total.protein),
+    carbs: sum((total) => total.carbs),
+    fat: sum((total) => total.fat),
+  };
+}
+
+export function PortionTag({ portion }: { portion: number }) {
+  if (portion === 1) return null;
+  return <Text style={type.portionTag}>{formatPortion(portion)} × </Text>;
+}
+
+function spokenPortion(portion: number): string {
+  if (portion === 0.5) return 'half';
+  if (portion === 1.5) return 'one and a half';
+  return `${Number(portion.toFixed(2))} times`;
+}
+
+export function spokenItemName(name: string, portion: number): string {
+  return portion === 1 ? name : `${spokenPortion(portion)} ${name}`;
+}
+
+export function spokenTotals(totals: Totals): string {
+  const macros = MACROS.map((macro) => `${macro.label.toLowerCase()} ${formatGrams(totals[macro.key])} g`).join(', ');
+  return `${formatCalories(totals.calories)} kcal, ${macros}`;
+}
+
 export function NutritionMeta({ nutrition }: { nutrition: Totals }) {
   return (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 10, marginTop: spacing.xs }}>
@@ -86,14 +117,16 @@ export function NutritionMeta({ nutrition }: { nutrition: Totals }) {
 
 export function ItemCard({
   name,
-  nutrition,
+  portion,
+  total,
   onPress,
   onRemove,
   removeLabel = `Remove ${name}`,
   disabled,
 }: {
   name: string;
-  nutrition: Totals;
+  portion: number;
+  total: Totals;
   onPress: () => void;
   onRemove: () => Promise<boolean>;
   removeLabel?: string;
@@ -101,20 +134,29 @@ export function ItemCard({
 }) {
   return (
     <SwipeToRemove disabled={disabled} onRemove={onRemove} style={{ paddingBottom: spacing.sm }}>
-      <ItemRow name={name} nutrition={nutrition} onPress={onPress} removeLabel={removeLabel} disabled={disabled} />
+      <ItemRow
+        name={name}
+        portion={portion}
+        total={total}
+        onPress={onPress}
+        removeLabel={removeLabel}
+        disabled={disabled}
+      />
     </SwipeToRemove>
   );
 }
 
 function ItemRow({
   name,
-  nutrition,
+  portion,
+  total,
   onPress,
   removeLabel,
   disabled,
 }: {
   name: string;
-  nutrition: Totals;
+  portion: number;
+  total: Totals;
   onPress: () => void;
   removeLabel: string;
   disabled?: boolean;
@@ -124,6 +166,7 @@ function ItemRow({
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityLabel={`${spokenItemName(name, portion)}. ${spokenTotals(total)}`}
       accessibilityHint="Change this item"
       accessibilityState={{ disabled: !!disabled }}
       accessibilityActions={remove ? [{ name: 'remove', label: removeLabel }] : undefined}
@@ -146,8 +189,11 @@ function ItemRow({
         }}>
         <SwipeMark drag={drag} dimmed={!!disabled} />
         <View style={{ flex: 1 }}>
-          <Text style={type.itemName}>{name}</Text>
-          <NutritionMeta nutrition={nutrition} />
+          <Text style={type.itemName}>
+            <PortionTag portion={portion} />
+            {name}
+          </Text>
+          <NutritionMeta nutrition={total} />
         </View>
         <Text style={type.itemChevron}>›</Text>
       </Card>
@@ -172,7 +218,7 @@ const OVER_PILL = {
   md: { height: 21, paddingHorizontal: 9, fontSize: 12, lineHeight: 15 },
 } as const;
 
-export function OverPill({ label, size = 'sm' }: { label: string; size?: 'sm' | 'md' }) {
+export function OverPill({ label, size = 'sm', color }: { label: string; size?: 'sm' | 'md'; color?: string }) {
   const { height, paddingHorizontal, fontSize, lineHeight } = OVER_PILL[size];
   return (
     <View
@@ -182,7 +228,7 @@ export function OverPill({ label, size = 'sm' }: { label: string; size?: 'sm' | 
         flexDirection: 'row',
         alignItems: 'center',
         borderRadius: radius.full,
-        backgroundColor: colors.over,
+        backgroundColor: color ?? colors.over,
       }}>
       <Text
         numberOfLines={1}
@@ -191,7 +237,7 @@ export function OverPill({ label, size = 'sm' }: { label: string; size?: 'sm' | 
           fontSize,
           lineHeight,
           letterSpacing: fontSize * 0.01,
-          color: colors.onOver,
+          color: color === undefined ? colors.onOver : colors.ink,
           fontVariant: ['tabular-nums'],
         }}>
         {label}

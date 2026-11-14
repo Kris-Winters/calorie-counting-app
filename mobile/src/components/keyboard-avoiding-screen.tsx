@@ -8,7 +8,7 @@ export function KeyboardAvoidingScreen({ children }: { children: ReactNode }) {
     <View
       ref={frame}
       style={{ flex: 1 }}
-      onLayout={() => frame.current?.measureInWindow((_x, y) => setTop(y))}>
+      onLayout={() => frame.current?.measure((_x, _y, _width, _height, _pageX, pageY) => setTop(pageY))}>
       <KeyboardAvoidingView behavior="padding" keyboardVerticalOffset={top} style={{ flex: 1 }}>
         {children}
       </KeyboardAvoidingView>

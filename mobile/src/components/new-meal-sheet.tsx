@@ -10,23 +10,13 @@ import { motion, spacing, type } from '@/theme';
 
 import { SheetIntro } from './burger';
 import { PillButton, TextButton } from './buttons';
-import { Card, ErrorText, ItemCard, NutritionCard, SectionLabel } from './cards';
+import { Card, ErrorText, ItemCard, NutritionCard, SectionLabel, totalOf } from './cards';
 import { EatenAtRow } from './eaten-at-row';
 import { ItemSheet } from './item-sheet';
 import { rowKey } from './row-key';
 import { Sheet, SheetHeader } from './sheet';
 
 type Editing = { index: number; draft: ItemDraft } | 'new' | null;
-
-function sumDrafts(drafts: readonly ItemDraft[]) {
-  const sum = (pick: (draft: ItemDraft) => number) => drafts.reduce((total, draft) => total + pick(draft), 0);
-  return {
-    calories: sum((draft) => draft.nutrition.calories),
-    protein: sum((draft) => draft.nutrition.protein),
-    carbs: sum((draft) => draft.nutrition.carbs),
-    fat: sum((draft) => draft.nutrition.fat),
-  };
-}
 
 export function NewMealSheet({
   estimated,
@@ -64,8 +54,8 @@ export function NewMealSheet({
     }
   };
 
-  const putDraft = (name: string, nutrition: ItemDraft['nutrition']) => {
-    const draft = new ItemDraft(name, nutrition);
+  const putDraft = (name: string, nutrition: ItemDraft['nutrition'], portion: number) => {
+    const draft = new ItemDraft(name, nutrition, portion);
     setDrafts((current) =>
       editing === null || editing === 'new'
         ? [...current, draft]
@@ -103,13 +93,14 @@ export function NewMealSheet({
           title={intro?.title ?? (byHand ? 'What did you eat?' : "Here's what I counted")}
           text={intro?.text ?? (byHand ? "Add each item. I'll do the adding up." : 'Tap anything I got wrong.')}
         />
-        <NutritionCard totals={sumDrafts(drafts)} />
+        <NutritionCard totals={totalOf(drafts)} />
         <SectionLabel>Items · swipe right to remove, tap to change</SectionLabel>
         {drafts.map((draft, index) => (
           <ItemCard
             key={rowKey(draft)}
             name={draft.name}
-            nutrition={draft.nutrition}
+            portion={draft.portion}
+            total={draft.total()}
             onPress={() => setEditing({ index, draft })}
             onRemove={async () => {
               removeDraft(draft);
@@ -134,6 +125,7 @@ export function NewMealSheet({
           key={editing === 'new' ? 'new' : `edit-${editing.index}`}
           initialName={editing === 'new' ? undefined : editing.draft.name}
           initialNutrition={editing === 'new' ? undefined : editing.draft.nutrition}
+          initialPortion={editing === 'new' ? undefined : editing.draft.portion}
           onSave={putDraft}
           onRemove={editing === 'new' ? undefined : () => removeDraft(editing.draft)}
           onClosed={() => setEditing(null)}

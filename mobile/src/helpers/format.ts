@@ -1,4 +1,5 @@
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const WEEKDAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 export function startOfDay(date: Date): Date {
@@ -58,6 +59,15 @@ export function formatDay(day: Date): string {
   return day.getFullYear() === today.getFullYear() ? base : `${base} ${day.getFullYear()}`;
 }
 
+export function formatWeekday(day: Date): string {
+  return WEEKDAY_NAMES[day.getDay()];
+}
+
+export function formatLongDay(day: Date, today: Date): string {
+  const base = `${WEEKDAY_NAMES[day.getDay()]} ${day.getDate()} ${MONTHS[day.getMonth()]}`;
+  return day.getFullYear() === today.getFullYear() ? base : `${base} ${day.getFullYear()}`;
+}
+
 export function formatTime(date: Date): string {
   const hours = String(date.getHours()).padStart(2, '0');
   const minutes = String(date.getMinutes()).padStart(2, '0');
@@ -96,6 +106,17 @@ export function gramsAgainstGoal(eaten: number, goal: number): GramsAgainstGoal 
     over: wholeEaten > wholeGoal,
     difference: Math.abs(wholeGoal - wholeEaten),
   };
+}
+
+const QUARTERS: Record<number, string> = { 25: '¼', 50: '½', 75: '¾' };
+
+export function formatPortion(portion: number): string {
+  const hundredths = Math.round(portion * 100);
+  const whole = Math.floor(hundredths / 100);
+  const quarter = QUARTERS[hundredths % 100];
+  if (hundredths % 100 === 0) return String(whole);
+  if (quarter) return whole === 0 ? quarter : `${whole}${quarter}`;
+  return String(Math.round(portion * 10) / 10);
 }
 
 export function formatNumberInput(value: number): string {

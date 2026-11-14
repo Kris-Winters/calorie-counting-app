@@ -37,9 +37,14 @@ export class MealService {
     return meal;
   }
 
-  async addItem(mealId: MealId, name: string, nutrition: Nutrition): Promise<void> {
+  async addItem(
+    mealId: MealId,
+    name: string,
+    nutrition: Nutrition,
+    portion: number,
+  ): Promise<void> {
     const meal = await this.load(mealId);
-    meal.addItem(name, nutrition);
+    meal.addItem(name, nutrition, portion);
     await this.repository.save(meal);
   }
 
@@ -48,9 +53,10 @@ export class MealService {
     itemId: MealItemId,
     name: string,
     nutrition: Nutrition,
+    portion: number,
   ): Promise<void> {
     const meal = await this.load(mealId);
-    meal.changeItem(itemId, name, nutrition);
+    meal.changeItem(itemId, name, nutrition, portion);
     await this.repository.save(meal);
   }
 

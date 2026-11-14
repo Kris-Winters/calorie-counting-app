@@ -12,7 +12,7 @@ import { colors, motion, spacing, type } from '@/theme';
 import { useLoader } from '@/helpers/use-loader';
 
 import { CloseButton, TextButton } from './buttons';
-import { Card, ErrorText, ItemCard, NutritionCard, SectionLabel } from './cards';
+import { Card, ErrorText, ItemCard, NutritionCard, SectionLabel, totalOf } from './cards';
 import { ItemSheet } from './item-sheet';
 import { rowKey } from './row-key';
 import { ErrorState, LoadingState } from './screen-state';
@@ -20,18 +20,7 @@ import { Sheet, SheetHeader } from './sheet';
 
 type Editing = { index: number; draft: ItemDraft } | 'new' | null;
 
-export function totalOf(items: readonly ItemDraft[]) {
-  const sum = (pick: (nutrition: Nutrition) => number) =>
-    items.reduce((total, item) => total + pick(item.nutrition), 0);
-  return {
-    calories: sum((nutrition) => nutrition.calories),
-    protein: sum((nutrition) => nutrition.protein),
-    carbs: sum((nutrition) => nutrition.carbs),
-    fat: sum((nutrition) => nutrition.fat),
-  };
-}
-
-function oneLine(text: string): string {
+export function oneLine(text: string): string {
   return text.replace(/\s*\n\s*/g, ' ');
 }
 
@@ -115,8 +104,14 @@ export function SavedMealSheet({ savedMealId, onClosed }: { savedMealId: SavedMe
     }
   };
 
-  const putItem = async (current: SavedMeal, list: readonly ItemDraft[], name: string, nutrition: Nutrition) => {
-    const draft = new ItemDraft(name, nutrition);
+  const putItem = async (
+    current: SavedMeal,
+    list: readonly ItemDraft[],
+    name: string,
+    nutrition: Nutrition,
+    portion: number,
+  ) => {
+    const draft = new ItemDraft(name, nutrition, portion);
     const next =
       editing === null || editing === 'new'
         ? [...list, draft]
@@ -211,7 +206,8 @@ export function SavedMealSheet({ savedMealId, onClosed }: { savedMealId: SavedMe
               <ItemCard
                 key={rowKey(item)}
                 name={item.name}
-                nutrition={item.nutrition}
+                portion={item.portion}
+                total={item.total()}
                 onPress={() => setEditing({ index, draft: item })}
                 onRemove={() => swipeAway(savedMeal, list, index)}
                 removeLabel={list.length === 1 ? `Remove ${item.name} and delete the saved meal` : undefined}
@@ -257,7 +253,8 @@ export function SavedMealSheet({ savedMealId, onClosed }: { savedMealId: SavedMe
           key={editing === 'new' ? 'new' : `edit-${editing.index}`}
           initialName={editing === 'new' ? undefined : editing.draft.name}
           initialNutrition={editing === 'new' ? undefined : editing.draft.nutrition}
-          onSave={(itemName, nutrition) => putItem(savedMeal, list, itemName, nutrition)}
+          initialPortion={editing === 'new' ? undefined : editing.draft.portion}
+          onSave={(itemName, nutrition, portion) => putItem(savedMeal, list, itemName, nutrition, portion)}
           onRemove={editing === 'new' ? undefined : () => removeAt(savedMeal, list, editing.index)}
           removeLabel={list.length === 1 ? 'Remove item and delete saved meal' : undefined}
           onClosed={() => setEditing(null)}
