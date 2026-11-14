@@ -1,26 +1,29 @@
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 import type { SavedMeal } from '@/domain/saved-meal/SavedMeal';
-import { formatCalories, formatGrams } from '@/helpers/format';
 import { colors, shadows, sizes, spacing, type } from '@/theme';
 
 import { SheetIntro } from './burger';
-import { Card, MACROS, NutritionMeta } from './cards';
+import { Card, NutritionMeta, PortionTag, spokenTotals, totalOf } from './cards';
 import { Icon } from './icon';
-import { totalOf } from './saved-meal-sheet';
 
 const COUNT_FROM = 3;
 
-function itemLine(savedMeal: SavedMeal): string {
-  const names = savedMeal.items.map((item) => item.name).join(' · ');
-  return savedMeal.items.length >= COUNT_FROM ? `${savedMeal.items.length} items · ${names}` : names;
-}
-
-function spokenTotals(savedMeal: SavedMeal): string {
-  const total = totalOf(savedMeal.items);
-  const macros = MACROS.map((macro) => `${macro.label.toLowerCase()} ${formatGrams(total[macro.key])} g`).join(', ');
-  return `${formatCalories(total.calories)} kcal, ${macros}`;
+function ItemLine({ savedMeal }: { savedMeal: SavedMeal }) {
+  const { items } = savedMeal;
+  return (
+    <Text numberOfLines={1} ellipsizeMode="tail" style={[type.itemList, { marginTop: spacing.xxs }]}>
+      {items.length >= COUNT_FROM ? `${items.length} items · ` : null}
+      {items.map((item, index) => (
+        <Fragment key={index}>
+          {index > 0 ? ' · ' : null}
+          <PortionTag portion={item.portion} />
+          {item.name}
+        </Fragment>
+      ))}
+    </Text>
+  );
 }
 
 export function SavedMealCard({
@@ -36,7 +39,7 @@ export function SavedMealCard({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${savedMeal.name}. ${spokenTotals(savedMeal)}`}
+      accessibilityLabel={`${savedMeal.name}. ${spokenTotals(totalOf(savedMeal.items))}`}
       accessibilityHint={editing ? 'Opens it to change' : 'Opens it to check before it is logged'}
       onPress={onPress}
       onPressIn={() => setPressed(true)}
@@ -54,9 +57,7 @@ export function SavedMealCard({
         }}>
         <View style={{ flex: 1 }}>
           <Text style={type.itemName}>{savedMeal.name}</Text>
-          <Text numberOfLines={1} ellipsizeMode="tail" style={[type.itemList, { marginTop: spacing.xxs }]}>
-            {itemLine(savedMeal)}
-          </Text>
+          <ItemLine savedMeal={savedMeal} />
           <NutritionMeta nutrition={totalOf(savedMeal.items)} />
         </View>
         {editing ? (

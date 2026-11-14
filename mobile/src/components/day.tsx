@@ -7,12 +7,16 @@ import { formatCalories, formatTime } from '@/helpers/format';
 import { colors, motion, radius, shadows, sizes, spacing, type } from '@/theme';
 
 import { PressableScale } from './buttons';
+import { PortionTag } from './cards';
 import { Icon } from './icon';
 
-function NoteLine({ name, kcal }: { name: string; kcal: ReactNode }) {
+function NoteLine({ name, portion = 1, kcal }: { name: string; portion?: number; kcal: ReactNode }) {
   return (
     <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: spacing.md, paddingVertical: spacing.xs }}>
-      <Text style={[type.body, { flex: 1 }]}>{name}</Text>
+      <Text style={[type.body, { flex: 1 }]}>
+        <PortionTag portion={portion} />
+        {name}
+      </Text>
       {kcal}
     </View>
   );
@@ -40,9 +44,10 @@ export function MealNote({ meal, onPress, disabled }: { meal: Meal; onPress: () 
         <NoteLine
           key={item.id.value}
           name={item.name}
+          portion={item.portion}
           kcal={
             <Text style={type.bodyMute}>
-              <Text style={type.lineKcal}>{formatCalories(item.nutrition.calories)}</Text> kcal
+              <Text style={type.lineKcal}>{formatCalories(item.total().calories)}</Text> kcal
             </Text>
           }
         />

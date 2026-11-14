@@ -68,6 +68,29 @@ describe('SavedMealService', () => {
     ]);
   });
 
+  it('keeps the portion of each item of a logged meal', async () => {
+    const meals = new InMemoryMealRepository();
+    const service = new SavedMealService(new InMemorySavedMealRepository(), meals);
+    const meal = Meal.log(new Date(2026, 10, 14, 19, 0), [
+      new ItemDraft(
+        'Spaghetti bolognese (large plate, about 450 g)',
+        new Nutrition(515, 25, 66, 17),
+        0.5,
+      ),
+    ]);
+    await meals.save(meal);
+
+    const savedMeal = await service.saveMeal(meal.id, 'Half a plate of spaghetti');
+
+    expect(savedMeal.items).toEqual([
+      new ItemDraft(
+        'Spaghetti bolognese (large plate, about 450 g)',
+        new Nutrition(515, 25, 66, 17),
+        0.5,
+      ),
+    ]);
+  });
+
   it('keeps a saved meal made from scratch with its name and items', async () => {
     const service = new SavedMealService(new InMemorySavedMealRepository(), new InMemoryMealRepository());
 

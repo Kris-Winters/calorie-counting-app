@@ -35,8 +35,8 @@ classDiagram
     class Meal {
         <<AggregateRoot>>
         eatenAt
-        addItem(name, nutrition)
-        changeItem(itemId, name, nutrition)
+        addItem(name, nutrition, portion)
+        changeItem(itemId, name, nutrition, portion)
         removeItem(itemId)
         changeEatenAt(eatenAt)
         total()
@@ -44,6 +44,8 @@ classDiagram
     class MealItem {
         <<Entity>>
         name
+        portion
+        total()
     }
     class GoalPeriod {
         <<AggregateRoot>>
@@ -60,6 +62,8 @@ classDiagram
     class ItemDraft {
         <<ValueObject>>
         name
+        portion
+        total()
     }
     class Nutrition {
         <<ValueObject>>
@@ -92,7 +96,7 @@ classDiagram
 |----------------|-----------------------------------------------------------------|
 | Aggregate root | `Meal` (owns its items), `GoalPeriod`, `SavedMeal` (owns its items) |
 | Entity         | `MealItem`, with a `MealItemId` that is unique within its `Meal` |
-| Value object   | `MealId`, `MealItemId`, `SavedMealId`, `Nutrition` (calories, protein, carbs, fat), `ItemDraft` (a name and its `Nutrition`) |
+| Value object   | `MealId`, `MealItemId`, `SavedMealId`, `Nutrition` (calories, protein, carbs, fat), `ItemDraft` (a name, its `Nutrition` and a portion) |
 | Domain event   | None: no other context needs to know when a meal, a goal or a saved meal changes |
 
 There are three aggregates because there are three things that change on their own. No rule needs a meal, a goal and a saved meal to be right in the same transaction, so each one is loaded and saved alone. They do not refer to each other.
@@ -104,9 +108,14 @@ Invariants on `Meal`:
 1. A meal has at least one item. To remove everything, delete the meal.
 2. An item's name is not empty.
 3. Calories, protein, carbs and fat are never negative. Zero is allowed.
-4. The total of a meal is the sum of its items. It is calculated, never stored.
+4. An item's portion is above 0.
+5. The total of a meal is the sum of its items, each counted as its numbers times its portion. It is calculated, never stored.
 
-A meal logged through the AI and a meal logged by hand are the same `Meal`; only the way the items are filled in differs. Items can be added, changed and removed both before the meal is saved and afterwards. The typed description is not kept: it becomes items, and each item has its own name. `eatenAt` is filled in as now and can be changed to another moment, earlier or later. A later moment is allowed so that a meal that is still coming can be logged ahead; it counts in the total of its day from the moment it is logged. An item has no separate amount; the portion is part of its name.
+A meal logged through the AI and a meal logged by hand are the same `Meal`; only the way the items are filled in differs. Items can be added, changed and removed both before the meal is saved and afterwards. The typed description is not kept: it becomes items, and each item has its own name. `eatenAt` is filled in as now, or as the current time on the day shown when that is not today, and can be changed to another moment, earlier or later. A later moment is allowed so that a meal that is still coming can be logged ahead; it counts in the total of its day from the moment it is logged.
+
+The name and the numbers of an item describe a whole portion, as the AI guessed it or as it was typed. The `portion` of the item says how much of that was eaten: 1 is all of it, 0.5 is half, 1.5 is one and a half. A new item has portion 1. Changing the portion never rewrites the name or the numbers, so going back to 1 gives the first guess again, exactly. Zero is not a portion: an item that was not eaten is removed. There is no upper limit.
+
+What an item counts for is its numbers times its portion: its `total()`. Calories stay whole kcal, so they are rounded per item: half of 515 kcal counts as 258. That way the items on screen add up to the total of the meal. Protein, carbs and fat keep their decimals.
 
 ### GoalPeriod
 
@@ -137,9 +146,9 @@ Invariants on `SavedMeal`:
 2. It has at least one item.
 3. It holds no reference to a `Meal`. One made from a logged meal is a copy.
 
-- The items are `ItemDraft`s, the same value object the AI estimate returns: a name and its `Nutrition`. We never follow one saved item through time, so it needs no identity. Editing the items replaces the list (`changeItems`).
-- An item of a saved meal follows the same rules as an item of a meal: its name is not empty and its numbers are never negative.
-- Saving a meal copies the name and the nutrition of each of its items. After that the two do not know each other: changing or deleting one never touches the other.
+- The items are `ItemDraft`s, the same value object the AI estimate returns: a name, its `Nutrition` and a portion. We never follow one saved item through time, so it needs no identity. Editing the items replaces the list (`changeItems`).
+- An item of a saved meal follows the same rules as an item of a meal: its name is not empty, its numbers are never negative and its portion is above 0.
+- Saving a meal copies the name, the nutrition and the portion of each of its items, so half a plate stays half a plate. After that the two do not know each other: changing or deleting one never touches the other.
 - A saved meal made from scratch gets its name and its items typed in. No meal is logged for it, and it follows the same invariants.
 - Logging a saved meal is not a new action. Its items are shown as drafts to check, the same way as an AI estimate, and saving them makes a normal `Meal`.
 
@@ -159,8 +168,8 @@ classDiagram
             id: MealId
             eatenAt: DateTime
             items: List~MealItem~
-            addItem(name: String, nutrition: Nutrition)
-            changeItem(itemId: MealItemId, name: String, nutrition: Nutrition)
+            addItem(name: String, nutrition: Nutrition, portion: decimal)
+            changeItem(itemId: MealItemId, name: String, nutrition: Nutrition, portion: decimal)
             removeItem(itemId: MealItemId)
             changeEatenAt(eatenAt: DateTime)
             total() Nutrition
@@ -170,6 +179,8 @@ classDiagram
             id: MealItemId
             name: String
             nutrition: Nutrition
+            portion: decimal
+            total() Nutrition
         }
         class GoalPeriod {
             <<AggregateRoot>>
@@ -197,6 +208,8 @@ classDiagram
             <<ValueObject>>
             name: String
             nutrition: Nutrition
+            portion: decimal
+            total() Nutrition
         }
         class DaySummary {
             <<ValueObject>>
@@ -241,8 +254,8 @@ classDiagram
         class MealService {
             estimate(description) List~ItemDraft~
             logMeal(eatenAt, items) Meal
-            addItem(mealId, name, nutrition)
-            changeItem(mealId, itemId, name, nutrition)
+            addItem(mealId, name, nutrition, portion)
+            changeItem(mealId, itemId, name, nutrition, portion)
             removeItem(mealId, itemId)
             changeEatenAt(mealId, eatenAt)
             deleteMeal(mealId)
@@ -307,11 +320,13 @@ classDiagram
 | Application    | `MealService`, `GoalService`, `SavedMealService`                                          | One service per aggregate. Each carries out one action at a time: loads an aggregate, calls it, saves it. |
 | Infrastructure | `LocalMealRepository`, `LocalGoalPeriodRepository`, `LocalSavedMealRepository`, `AiNutritionEstimator` | The real work behind the interfaces: the database on the phone and the call to the AI. |
 
-- An `ItemDraft` is an item that is not in a meal yet: a name and its `Nutrition`. `estimate` returns a list of them for the typed description; the manual form makes one; a `SavedMeal` holds them. `logMeal` turns the checked drafts into a `Meal` with `MealItem`s.
+- An `ItemDraft` is an item that is not in a meal yet: a name, its `Nutrition` and a portion. `estimate` returns a list of them for the typed description, each with portion 1; the manual form makes one; a `SavedMeal` holds them. `logMeal` turns the checked drafts into a `Meal` with `MealItem`s.
 - `AiNutritionEstimator` is the anti-corruption layer: it translates the AI's answer into `ItemDraft`s, so nothing else in the app knows the AI's format.
 - The services list their parameters by name only; their types are the ones shown in the domain classes.
 - `findMeal` returns one meal by its id, for the screen that opens a logged meal. It only reads: it calls `findById` on the repository and changes nothing. `findSavedMeal` does the same for a saved meal.
-- Calories are a whole number of kcal. Protein, carbs and fat are grams with decimals.
+- Calories are a whole number of kcal. Protein, carbs and fat are grams with decimals. A portion is a decimal too: 0.5, 1, 1.5.
+- `total()` on a `MealItem` and on an `ItemDraft` is what the item counts for: its `Nutrition` times its portion, with the calories rounded to a whole kcal. `Meal.total()` is the sum of the `total()` of its items. A screen that shows drafts before they are saved, or the items of a saved meal, adds up the same `total()`.
+- The portion travels with the name and the numbers: `addItem` and `changeItem` take all three, so one Save in the item sheet is one action. There is no separate action for the portion.
 - There is one repository per aggregate root, and none for an entity or a value object.
 - `[0..1]` means the value can be missing: a `GoalPeriod` without a target, a day without a goal.
 - `GoalPeriodRepository.findByDay` returns the period a day falls in: the last one that starts on or before it, or nothing when there is none.
@@ -362,6 +377,7 @@ erDiagram
         decimal protein
         decimal carbs
         decimal fat
+        decimal portion
     }
     GOAL_PERIOD {
         date starts_on PK
@@ -382,6 +398,7 @@ erDiagram
         decimal protein
         decimal carbs
         decimal fat
+        decimal portion
     }
 ```
 
@@ -402,5 +419,6 @@ erDiagram
 - A `GOAL_PERIOD` without a goal has its four number columns empty.
 - A value object has no identity, so `Nutrition` lives in the row of the thing it belongs to.
 - The ids are UUIDs that the app makes itself.
-- Nothing calculated is stored: no meal total, no day total, no "kcal left", no week overview. The typed description is not stored either.
+- Both item tables have a `portion` column, next to the numbers for the whole portion. An item that was stored before the portion existed has portion 1.
+- Nothing calculated is stored: no item total, no meal total, no day total, no "kcal left", no week overview. The typed description is not stored either.
 - The database is SQLite on the device (`expo-sqlite`). The three repositories in the infrastructure layer are the only classes that talk to it.

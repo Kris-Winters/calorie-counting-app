@@ -21,7 +21,7 @@ import { ItemSheet } from './item-sheet';
 import { ErrorState, LoadingState } from './screen-state';
 import { Sheet, SheetHeader } from './sheet';
 
-type Editing = { itemId: MealItemId; name: string; nutrition: Nutrition } | 'new' | null;
+type Editing = { itemId: MealItemId; name: string; nutrition: Nutrition; portion: number } | 'new' | null;
 
 export function MealSheet({
   mealId,
@@ -75,11 +75,11 @@ export function MealSheet({
     }
   };
 
-  const saveItem = (current: Meal) => async (name: string, nutrition: Nutrition) => {
+  const saveItem = (current: Meal) => async (name: string, nutrition: Nutrition, portion: number) => {
     if (editing === 'new') {
-      await mealService.addItem(current.id, name, nutrition);
+      await mealService.addItem(current.id, name, nutrition, portion);
     } else if (editing !== null) {
-      await mealService.changeItem(current.id, editing.itemId, name, nutrition);
+      await mealService.changeItem(current.id, editing.itemId, name, nutrition, portion);
     }
     afterChange();
   };
@@ -152,8 +152,11 @@ export function MealSheet({
               <ItemCard
                 key={item.id.value}
                 name={item.name}
-                nutrition={item.nutrition}
-                onPress={() => setEditing({ itemId: item.id, name: item.name, nutrition: item.nutrition })}
+                portion={item.portion}
+                total={item.total()}
+                onPress={() =>
+                  setEditing({ itemId: item.id, name: item.name, nutrition: item.nutrition, portion: item.portion })
+                }
                 onRemove={() => swipeAway(meal, item.id)}
                 removeLabel={meal.items.length === 1 ? `Remove ${item.name} and delete the meal` : undefined}
                 disabled={busy !== null}
@@ -202,6 +205,7 @@ export function MealSheet({
           key={editing === 'new' ? 'new' : editing.itemId.value}
           initialName={editing === 'new' ? undefined : editing.name}
           initialNutrition={editing === 'new' ? undefined : editing.nutrition}
+          initialPortion={editing === 'new' ? undefined : editing.portion}
           onSave={saveItem(meal)}
           onRemove={editing === 'new' ? undefined : () => removeItem(meal, editing.itemId)}
           removeLabel={meal.items.length === 1 ? 'Remove item and delete meal' : undefined}

@@ -108,6 +108,17 @@ export function gramsAgainstGoal(eaten: number, goal: number): GramsAgainstGoal 
   };
 }
 
+const QUARTERS: Record<number, string> = { 25: '¼', 50: '½', 75: '¾' };
+
+export function formatPortion(portion: number): string {
+  const hundredths = Math.round(portion * 100);
+  const whole = Math.floor(hundredths / 100);
+  const quarter = QUARTERS[hundredths % 100];
+  if (hundredths % 100 === 0) return String(whole);
+  if (quarter) return whole === 0 ? quarter : `${whole}${quarter}`;
+  return String(Math.round(portion * 10) / 10);
+}
+
 export function formatNumberInput(value: number): string {
   return String(Math.round(value * 10) / 10);
 }
