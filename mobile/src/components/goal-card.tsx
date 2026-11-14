@@ -20,6 +20,7 @@ import { PressableScale, TextButton } from './buttons';
 import { MACROS, OverPill } from './cards';
 
 type Macro = (typeof MACROS)[number];
+type Showing = 'left' | 'eaten';
 
 const TINTS: Record<Macro['key'], string> = {
   protein: colors.proteinTint,
@@ -35,6 +36,7 @@ const CHEVRON_TOP = {
   stripWithoutEdge: (sizes.goalStrip - sizes.goalChevron) / 2,
   card: CARD.top + 1,
 } as const;
+const CHEVRON_REACH = 10;
 const PRESSED_SCALE = 0.985;
 const STALE_OPACITY = 0.45;
 
@@ -44,8 +46,8 @@ type Kcal =
   | { kind: 'within'; number: string; goal: string }
   | { kind: 'eaten'; number: string };
 
-function kcalOf(total: Nutrition, goal: Nutrition | null, isToday: boolean): Kcal {
-  if (goal === null) return { kind: 'eaten', number: formatCalories(total.calories) };
+function kcalOf(total: Nutrition, goal: Nutrition | null, isToday: boolean, showing: Showing = 'left'): Kcal {
+  if (goal === null || showing === 'eaten') return { kind: 'eaten', number: formatCalories(total.calories) };
   const left = goal.calories - total.calories;
   const eaten = formatCalories(total.calories);
   const target = formatCalories(goal.calories);
@@ -178,10 +180,13 @@ function GoalButton({
   );
 }
 
-function MacroPill({ macro, total, goal }: { macro: Macro; total: number; goal: number }) {
+function MacroPill({ macro, total, goal, showing }: { macro: Macro; total: number; goal: number; showing: Showing }) {
   const shown = gramsAgainstGoal(total, goal);
   const difference = formatWholeGrams(shown.difference);
-  const filled = shown.goal > 0 ? Math.min(1, shown.eaten / shown.goal) : 1;
+  let number: string;
+  if (showing === 'eaten') number = formatWholeGrams(shown.eaten);
+  else number = shown.over ? `+${difference}` : difference;
+  const filled = goal > 0 ? Math.min(1, total / goal) : 1;
   return (
     <View
       style={{
@@ -200,7 +205,7 @@ function MacroPill({ macro, total, goal }: { macro: Macro; total: number; goal: 
         />
       )}
       <Text style={[type.stripPill, { color: shown.over ? colors.ink : macro.color }]}>{macro.letter}</Text>
-      <Text style={type.stripPill}>{shown.over ? `+${difference}` : difference}</Text>
+      <Text style={type.stripPill}>{number}</Text>
     </View>
   );
 }
@@ -252,7 +257,17 @@ function DayMacros({ total }: { total: Nutrition }) {
   );
 }
 
-function Closed({ summary, isToday, onOpenGoal }: { summary: DaySummary; isToday: boolean; onOpenGoal: () => void }) {
+function Closed({
+  summary,
+  isToday,
+  showing,
+  onOpenGoal,
+}: {
+  summary: DaySummary;
+  isToday: boolean;
+  showing: Showing;
+  onOpenGoal: () => void;
+}) {
   const { total, goal } = summary;
   return (
     <View
@@ -267,12 +282,12 @@ function Closed({ summary, isToday, onOpenGoal }: { summary: DaySummary; isToday
       }}>
       <Static style={{ flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
         <View style={{ flexShrink: 0 }}>
-          <KcalFigure kcal={kcalOf(total, goal, isToday)} size="strip" />
+          <KcalFigure kcal={kcalOf(total, goal, isToday, showing)} size="strip" />
         </View>
         {goal === null ? null : (
           <View style={{ flex: 1, minWidth: 0, flexDirection: 'row', justifyContent: 'flex-end', gap: 3 }}>
             {MACROS.map((macro) => (
-              <MacroPill key={macro.key} macro={macro} total={total[macro.key]} goal={goal[macro.key]} />
+              <MacroPill key={macro.key} macro={macro} total={total[macro.key]} goal={goal[macro.key]} showing={showing} />
             ))}
           </View>
         )}
@@ -349,8 +364,16 @@ function Open({ summary, isToday, onOpenGoal }: { summary: DaySummary; isToday: 
   );
 }
 
-function describe(summary: DaySummary, isToday: boolean, open: boolean): string {
+function describe(summary: DaySummary, isToday: boolean, open: boolean, showing: Showing): string {
   const { total, goal } = summary;
+  if (goal !== null && !open && showing === 'eaten') {
+    const head = `${formatCalories(total.calories)} of ${formatCalories(goal.calories)} kcal eaten`;
+    const macros = MACROS.map((macro) => {
+      const shown = gramsAgainstGoal(total[macro.key], goal[macro.key]);
+      return `${macro.label}, ${formatWholeGrams(shown.eaten)} of ${formatWholeGrams(shown.goal)} grams`;
+    });
+    return [head, ...macros].join('. ');
+  }
   const kcal = kcalOf(total, goal, isToday);
   if (goal === null || kcal.kind === 'eaten') {
     const head = `${kcal.number} kcal eaten, ${isToday ? 'no daily goal yet' : 'no goal on this day'}`;
@@ -437,12 +460,16 @@ export function GoalCard({
   onOpenGoal: () => void;
 }) {
   const [open, setOpen] = useState(false);
+  const [showing, setShowing] = useState<Showing>('left');
   const [held, setHeld] = useState(summary);
   if (summary !== undefined && summary !== held) setHeld(summary);
 
   const shown = summary ?? (error === undefined ? held : undefined);
   const stale = summary === undefined && shown !== undefined;
   const expanded = open && shown !== undefined;
+  const canFlip = !expanded && shown !== undefined && shown.goal !== null;
+  const toggleOpen = () => setOpen((value) => !value);
+  const flip = () => setShowing((value) => (value === 'left' ? 'eaten' : 'left'));
 
   const [openHeight, setOpenHeight] = useState(0);
   const [pressed, setPressed] = useState(false);
@@ -487,7 +514,7 @@ export function GoalCard({
   }));
 
   let closed: ReactNode;
-  if (shown !== undefined) closed = <Closed summary={shown} isToday={isToday} onOpenGoal={onOpenGoal} />;
+  if (shown !== undefined) closed = <Closed summary={shown} isToday={isToday} showing={showing} onOpenGoal={onOpenGoal} />;
   else if (error !== undefined) closed = <Failed error={error} onRetry={onRetry} />;
   else closed = <Loading />;
 
@@ -505,10 +532,18 @@ export function GoalCard({
       {shown !== undefined ? (
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={describe(shown, isToday, expanded)}
-          accessibilityHint={expanded ? 'Hides the details' : 'Shows the details'}
+          accessibilityLabel={describe(shown, isToday, expanded, showing)}
+          accessibilityHint={
+            expanded
+              ? 'Hides the details'
+              : canFlip
+                ? showing === 'left'
+                  ? 'Shows what you ate'
+                  : 'Shows what is left'
+                : 'Shows the details'
+          }
           accessibilityState={{ expanded }}
-          onPress={() => setOpen((value) => !value)}
+          onPress={canFlip ? flip : toggleOpen}
           onPressIn={() => setPressed(true)}
           onPressOut={() => setPressed(false)}
           style={StyleSheet.absoluteFill}
@@ -562,11 +597,20 @@ export function GoalCard({
                 justifyContent: 'center',
                 borderRadius: radius.full,
                 backgroundColor: colors.soft,
-                pointerEvents: 'none',
               },
               chevronStyle,
             ]}>
-            <Chevron />
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={expanded ? 'Hide the details' : 'Show the details'}
+              accessibilityState={{ expanded }}
+              hitSlop={CHEVRON_REACH}
+              onPress={toggleOpen}
+              onPressIn={() => setPressed(true)}
+              onPressOut={() => setPressed(false)}
+              style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
+              <Chevron />
+            </Pressable>
           </Animated.View>
         ) : null}
       </Animated.View>
