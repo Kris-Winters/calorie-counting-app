@@ -1,0 +1,70 @@
+import { SavedMealService } from '@/application/SavedMealService';
+import { Meal } from '@/domain/meal/Meal';
+import type { MealId } from '@/domain/meal/MealId';
+import type { MealRepository } from '@/domain/meal/MealRepository';
+import type { SavedMeal } from '@/domain/saved-meal/SavedMeal';
+import type { SavedMealId } from '@/domain/saved-meal/SavedMealId';
+import type { SavedMealRepository } from '@/domain/saved-meal/SavedMealRepository';
+import { ItemDraft } from '@/domain/shared/ItemDraft';
+import { Nutrition } from '@/domain/shared/Nutrition';
+
+class InMemoryMealRepository implements MealRepository {
+  private readonly meals = new Map<string, Meal>();
+
+  async save(meal: Meal): Promise<void> {
+    this.meals.set(meal.id.value, meal);
+  }
+
+  async findById(id: MealId): Promise<Meal | null> {
+    return this.meals.get(id.value) ?? null;
+  }
+
+  async findByDay(day: Date): Promise<readonly Meal[]> {
+    return [...this.meals.values()].filter(
+      (meal) => meal.eatenAt.toDateString() === day.toDateString(),
+    );
+  }
+
+  async delete(id: MealId): Promise<void> {
+    this.meals.delete(id.value);
+  }
+}
+
+class InMemorySavedMealRepository implements SavedMealRepository {
+  private readonly savedMeals = new Map<string, SavedMeal>();
+
+  async save(savedMeal: SavedMeal): Promise<void> {
+    this.savedMeals.set(savedMeal.id.value, savedMeal);
+  }
+
+  async findById(id: SavedMealId): Promise<SavedMeal | null> {
+    return this.savedMeals.get(id.value) ?? null;
+  }
+
+  async findAll(): Promise<readonly SavedMeal[]> {
+    return [...this.savedMeals.values()];
+  }
+
+  async delete(id: SavedMealId): Promise<void> {
+    this.savedMeals.delete(id.value);
+  }
+}
+
+describe('SavedMealService', () => {
+  it('keeps a logged meal as a saved meal with the same items', async () => {
+    const meals = new InMemoryMealRepository();
+    const service = new SavedMealService(new InMemorySavedMealRepository(), meals);
+    const meal = Meal.log(new Date(2026, 10, 14, 12, 30), [
+      new ItemDraft('Chicken wrap large', new Nutrition(530, 34, 55, 19)),
+    ]);
+    await meals.save(meal);
+
+    await service.saveMeal(meal.id, 'Wrap lunch');
+
+    const [savedMeal] = await service.savedMeals();
+    expect(savedMeal.name).toBe('Wrap lunch');
+    expect(savedMeal.items).toEqual([
+      new ItemDraft('Chicken wrap large', new Nutrition(530, 34, 55, 19)),
+    ]);
+  });
+});
