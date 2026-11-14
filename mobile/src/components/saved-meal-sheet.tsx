@@ -20,7 +20,7 @@ import { Sheet, SheetHeader } from './sheet';
 
 type Editing = { index: number; draft: ItemDraft } | 'new' | null;
 
-function oneLine(text: string): string {
+export function oneLine(text: string): string {
   return text.replace(/\s*\n\s*/g, ' ');
 }
 

@@ -25,6 +25,12 @@ export class SavedMealService {
     return savedMeal;
   }
 
+  async createSavedMeal(name: string, items: readonly ItemDraft[]): Promise<SavedMeal> {
+    const savedMeal = SavedMeal.create(name, items);
+    await this.repository.save(savedMeal);
+    return savedMeal;
+  }
+
   async rename(savedMealId: SavedMealId, name: string): Promise<void> {
     const savedMeal = await this.load(savedMealId);
     savedMeal.rename(name);

@@ -2,7 +2,7 @@ import { Fragment, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 import type { SavedMeal } from '@/domain/saved-meal/SavedMeal';
-import { colors, sizes, spacing, type } from '@/theme';
+import { colors, shadows, sizes, spacing, type } from '@/theme';
 
 import { SheetIntro } from './burger';
 import { Card, NutritionMeta, PortionTag, spokenTotals, totalOf } from './cards';
@@ -75,6 +75,48 @@ export function SavedMealCard({
         ) : (
           <Text style={type.itemChevron}>›</Text>
         )}
+      </Card>
+    </Pressable>
+  );
+}
+
+export function AddSavedMealCard({ onPress }: { onPress: () => void }) {
+  const [pressed, setPressed] = useState(false);
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel="Add a saved meal. Start one from scratch"
+      accessibilityHint="Opens a new saved meal to fill in"
+      onPress={onPress}
+      onPressIn={() => setPressed(true)}
+      onPressOut={() => setPressed(false)}>
+      <Card
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: 10,
+          paddingVertical: 12,
+          paddingLeft: spacing.md,
+          paddingRight: 14,
+          marginBottom: spacing.sm,
+          backgroundColor: pressed ? colors.soft : colors.surface,
+        }}>
+        <View style={{ flex: 1 }}>
+          <Text style={[type.itemName, { color: colors.greenInk }]}>Add a saved meal</Text>
+          <Text style={[type.itemList, { marginTop: spacing.xxs }]}>Start one from scratch</Text>
+        </View>
+        <View
+          style={{
+            width: sizes.pencilBadge,
+            height: sizes.pencilBadge,
+            borderRadius: sizes.pencilBadge / 2,
+            alignItems: 'center',
+            justifyContent: 'center',
+            backgroundColor: colors.green,
+            boxShadow: shadows.go,
+          }}>
+          <Icon name="plus" size={17} color={colors.onGreen} />
+        </View>
       </Card>
     </Pressable>
   );
