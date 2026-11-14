@@ -21,6 +21,8 @@ type Fields = { name: string; calories: string; protein: string; carbs: string; 
 type NumberKey = Exclude<keyof Fields, 'name'>;
 type Input = ComponentRef<typeof TextInput>;
 
+const NUMBER_KEYS: NumberKey[] = ['calories', 'protein', 'carbs', 'fat'];
+
 type ItemSheetProps = {
   initialName?: string;
   initialNutrition?: Nutrition;
@@ -80,6 +82,7 @@ export function ItemSheet({
   const [closing, setClosing] = useState(false);
   const inputs = useRef<Partial<Record<NumberKey, Input | null>>>({});
 
+  const noNumbers = isNew && NUMBER_KEYS.every((key) => fields[key].trim() === '');
   const total = portion === 1 ? null : counted(fields, portion);
   const whole = total ? readNutrition(fields) : null;
 
@@ -188,7 +191,12 @@ export function ItemSheet({
         </View>
       </Card>
       <SectionLabel>Portion</SectionLabel>
-      <PortionRow portion={portion} onChange={setPortion} disabled={busy !== null} />
+      <PortionRow
+        portion={portion}
+        onChange={setPortion}
+        disabled={busy !== null || noNumbers}
+        hint={noNumbers ? 'Type the numbers first' : undefined}
+      />
       <SectionLabel>Nutrition</SectionLabel>
       <Card>
         {rows.map((row, index) => {

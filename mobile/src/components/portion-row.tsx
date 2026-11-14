@@ -37,9 +37,10 @@ type PortionRowProps = {
   portion: number;
   onChange: (portion: number) => void;
   disabled?: boolean;
+  hint?: string;
 };
 
-export function PortionRow({ portion, onChange, disabled }: PortionRowProps) {
+export function PortionRow({ portion, onChange, disabled, hint }: PortionRowProps) {
   const value = fineTuneValue(portion);
   return (
     <Card style={{ padding: 6 }}>
@@ -62,6 +63,7 @@ export function PortionRow({ portion, onChange, disabled }: PortionRowProps) {
             caption={'caption' in choice ? choice.caption : undefined}
             selected={Math.abs(portion - choice.value) < EPSILON}
             disabled={disabled}
+            hint={hint}
             onPress={() => onChange(choice.value)}
           />
         ))}
@@ -84,6 +86,7 @@ export function PortionRow({ portion, onChange, disabled }: PortionRowProps) {
           step={stepDown}
           onChange={onChange}
           disabled={disabled || portion <= SMALLEST + EPSILON}
+          hint={hint}
         />
         <Text
           accessibilityLabel={`${value} times`}
@@ -98,6 +101,7 @@ export function PortionRow({ portion, onChange, disabled }: PortionRowProps) {
           step={stepUp}
           onChange={onChange}
           disabled={disabled || portion >= LARGEST - EPSILON}
+          hint={hint}
         />
       </View>
     </Card>
@@ -110,6 +114,7 @@ function Choice({
   caption,
   selected,
   disabled,
+  hint,
   onPress,
 }: {
   label: string;
@@ -117,6 +122,7 @@ function Choice({
   caption?: string;
   selected: boolean;
   disabled?: boolean;
+  hint?: string;
   onPress: () => void;
 }) {
   const [pressed, setPressed] = useState(false);
@@ -124,7 +130,7 @@ function Choice({
     <Pressable
       accessibilityRole="radio"
       accessibilityLabel={spoken}
-      accessibilityHint={caption ? 'The portion as written' : undefined}
+      accessibilityHint={hint ?? (caption ? 'The portion as written' : undefined)}
       accessibilityState={{ checked: selected, disabled: !!disabled }}
       disabled={disabled}
       onPress={onPress}
@@ -165,6 +171,7 @@ function StepButton({
   step,
   onChange,
   disabled,
+  hint,
 }: {
   glyph: string;
   label: string;
@@ -172,6 +179,7 @@ function StepButton({
   step: (portion: number) => number;
   onChange: (portion: number) => void;
   disabled?: boolean;
+  hint?: string;
 }) {
   const [pressed, setPressed] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -206,6 +214,7 @@ function StepButton({
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
+      accessibilityHint={hint}
       accessibilityState={{ disabled: !!disabled }}
       disabled={disabled}
       onPress={() => {
