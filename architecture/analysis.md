@@ -129,17 +129,18 @@ Invariants on `GoalPeriod`:
 
 ### SavedMeal
 
-A `SavedMeal` is a favourite: a name and one or more items, made from a meal that was logged.
+A `SavedMeal` is a favourite: a name and one or more items. It is made from a meal that was logged, or from scratch.
 
 Invariants on `SavedMeal`:
 
 1. The name is not empty.
 2. It has at least one item.
-3. It is a copy: it holds no reference to a `Meal`.
+3. It holds no reference to a `Meal`. One made from a logged meal is a copy.
 
 - The items are `ItemDraft`s, the same value object the AI estimate returns: a name and its `Nutrition`. We never follow one saved item through time, so it needs no identity. Editing the items replaces the list (`changeItems`).
 - An item of a saved meal follows the same rules as an item of a meal: its name is not empty and its numbers are never negative.
 - Saving a meal copies the name and the nutrition of each of its items. After that the two do not know each other: changing or deleting one never touches the other.
+- A saved meal made from scratch gets its name and its items typed in. No meal is logged for it, and it follows the same invariants.
 - Logging a saved meal is not a new action. Its items are shown as drafts to check, the same way as an AI estimate, and saving them makes a normal `Meal`.
 
 ### Queries
@@ -257,6 +258,7 @@ classDiagram
         }
         class SavedMealService {
             saveMeal(mealId, name) SavedMeal
+            createSavedMeal(name, items) SavedMeal
             rename(savedMealId, name)
             changeItems(savedMealId, items)
             deleteSavedMeal(savedMealId)
@@ -315,6 +317,7 @@ classDiagram
 - `GoalPeriodRepository.findByDay` returns the period a day falls in: the last one that starts on or before it, or nothing when there is none.
 - `setGoal` asks for the period of today. If that period starts today, it calls `changeTarget`; otherwise it makes a new period that starts today. `removeGoal` works the same way with `removeTarget`. Either way one period is saved. `goalOfDay` returns the target of the period the day falls in, or nothing.
 - `saveMeal` reads a `Meal` through `MealRepository` and writes a new `SavedMeal`. Reading a second aggregate is allowed; only one is written.
+- `createSavedMeal` writes a new `SavedMeal` from a name and a list of `ItemDraft`s. It reads no `Meal`.
 - Logging a saved meal has no method of its own: the screen shows its items as drafts to check and then calls `logMeal`.
 - `savedMeals` returns the saved meals sorted by name.
 - A `DaySummary` is one day of the week overview: the day, its total and its goal when it has one. It is calculated, never stored. `weekOverview` returns seven of them, Monday to Sunday, for the week that holds the given day. That is why `MealService` also reads the `GoalPeriodRepository`.
@@ -331,6 +334,7 @@ classDiagram
 | `User` | `deleteMeal`                                    | `Meal`                                         | -     |
 | `User` | `setGoal`, `removeGoal`                         | `GoalPeriod`                                   | -     |
 | `User` | `saveMeal` (from a logged meal)                 | `SavedMeal`                                    | -     |
+| `User` | `createSavedMeal` (from scratch)                | `SavedMeal`                                    | -     |
 | `User` | `rename`, `changeItems`                         | `SavedMeal`                                    | -     |
 | `User` | `deleteSavedMeal`                               | `SavedMeal`                                    | -     |
 | `User` | Log a saved meal (`savedMeals`, `findSavedMeal`, then `logMeal` after the check) | `Meal`        | -     |

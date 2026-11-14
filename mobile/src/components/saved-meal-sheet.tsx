@@ -31,7 +31,7 @@ export function totalOf(items: readonly ItemDraft[]) {
   };
 }
 
-function oneLine(text: string): string {
+export function oneLine(text: string): string {
   return text.replace(/\s*\n\s*/g, ' ');
 }
 

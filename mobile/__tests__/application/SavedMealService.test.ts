@@ -67,4 +67,36 @@ describe('SavedMealService', () => {
       new ItemDraft('Chicken wrap large', new Nutrition(530, 34, 55, 19)),
     ]);
   });
+
+  it('keeps a saved meal made from scratch with its name and items', async () => {
+    const service = new SavedMealService(new InMemorySavedMealRepository(), new InMemoryMealRepository());
+
+    await service.createSavedMeal('Greek yogurt bowl', [
+      new ItemDraft('Greek yogurt 2% (200 g)', new Nutrition(146, 20, 8, 4)),
+      new ItemDraft('Granola with nuts (40 g)', new Nutrition(184, 4, 25, 7)),
+    ]);
+
+    const [savedMeal] = await service.savedMeals();
+    expect(savedMeal.name).toBe('Greek yogurt bowl');
+    expect(savedMeal.items).toEqual([
+      new ItemDraft('Greek yogurt 2% (200 g)', new Nutrition(146, 20, 8, 4)),
+      new ItemDraft('Granola with nuts (40 g)', new Nutrition(184, 4, 25, 7)),
+    ]);
+  });
+
+  it('does not make a saved meal from scratch without a name', async () => {
+    const service = new SavedMealService(new InMemorySavedMealRepository(), new InMemoryMealRepository());
+
+    await expect(
+      service.createSavedMeal('   ', [new ItemDraft('Banana', new Nutrition(105, 1, 27, 0))]),
+    ).rejects.toThrow('A saved meal needs a name.');
+  });
+
+  it('does not make a saved meal from scratch without items', async () => {
+    const service = new SavedMealService(new InMemorySavedMealRepository(), new InMemoryMealRepository());
+
+    await expect(service.createSavedMeal('Greek yogurt bowl', [])).rejects.toThrow(
+      'A saved meal needs at least one item. To remove everything, delete the saved meal.',
+    );
+  });
 });

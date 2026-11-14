@@ -8,8 +8,9 @@ import { SheetIntro } from '@/components/burger';
 import { PillButton } from '@/components/buttons';
 import { NavBar, useNavBarHeight } from '@/components/nav-bar';
 import { NewMealSheet } from '@/components/new-meal-sheet';
+import { NewSavedMealSheet } from '@/components/new-saved-meal-sheet';
 import { SavedMealSheet } from '@/components/saved-meal-sheet';
-import { NoSavedMeals, SavedMealCard } from '@/components/saved-meals';
+import { AddSavedMealCard, NoSavedMeals, SavedMealCard } from '@/components/saved-meals';
 import { ErrorState, LoadingState } from '@/components/screen-state';
 import { Scribbles } from '@/components/scribbles';
 import type { Meal } from '@/domain/meal/Meal';
@@ -28,6 +29,7 @@ export default function SavedMealsScreen() {
   const [editMode, setEditMode] = useState(false);
   const [opened, setOpened] = useState<SavedMealId | null>(null);
   const [picked, setPicked] = useState<SavedMeal | null>(null);
+  const [creating, setCreating] = useState(false);
   const logged = useRef<Meal | null>(null);
 
   const hasMeals = savedMeals !== undefined && savedMeals.length > 0;
@@ -92,6 +94,13 @@ export default function SavedMealsScreen() {
                 text={editing ? 'Tap it to open it.' : "Tap one. You check it before it's saved."}
               />
             </View>
+            {editing ? (
+              <Animated.View
+                entering={FadeIn.duration(motion.fade).reduceMotion(ReduceMotion.System)}
+                exiting={FadeOut.duration(motion.fade).reduceMotion(ReduceMotion.System)}>
+                <AddSavedMealCard onPress={() => setCreating(true)} />
+              </Animated.View>
+            ) : null}
             {savedMeals.map((savedMeal) => (
               <Animated.View
                 key={savedMeal.id.value}
@@ -113,6 +122,14 @@ export default function SavedMealsScreen() {
           savedMealId={opened}
           onClosed={() => {
             setOpened(null);
+            loaded.reload();
+          }}
+        />
+      ) : null}
+      {creating ? (
+        <NewSavedMealSheet
+          onClosed={() => {
+            setCreating(false);
             loaded.reload();
           }}
         />
