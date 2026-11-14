@@ -97,7 +97,7 @@ export default function DayScreen() {
     if (params.day !== undefined) router.setParams({ day: undefined });
   }, [params.day]);
 
-  const nextEatenAt = mealTime ? atTime(day, mealTime) : undefined;
+  const nextEatenAt = () => (mealTime ? atTime(day, mealTime) : isToday ? undefined : atTime(day, new Date()));
 
   const reload = () => {
     log.reload();
@@ -120,7 +120,7 @@ export default function DayScreen() {
   };
 
   const addByHand = () => {
-    setNewMeal({ items: [], eatenAt: nextEatenAt });
+    setNewMeal({ items: [], eatenAt: nextEatenAt() });
     setSpeech(null);
   };
 
@@ -131,7 +131,7 @@ export default function DayScreen() {
 
   const estimate = async () => {
     const typed = description;
-    const eatenAt = nextEatenAt;
+    const eatenAt = nextEatenAt();
     if (pending !== null || typed.trim() === '') return;
     Keyboard.dismiss();
     setPending({ text: typed, eatenAt });
