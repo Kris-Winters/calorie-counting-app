@@ -21,13 +21,11 @@ type Editing = { index: number; draft: ItemDraft } | 'new' | null;
 export function NewMealSheet({
   estimated,
   eatenAt: startsAt,
-  intro,
   onSaved,
   onClosed,
 }: {
   estimated: readonly ItemDraft[];
   eatenAt?: Date;
-  intro?: { title: string; text: string };
   onSaved: (meal: Meal) => void;
   onClosed: () => void;
 }) {
@@ -90,8 +88,8 @@ export function NewMealSheet({
           />
         }>
         <SheetIntro
-          title={intro?.title ?? (byHand ? 'What did you eat?' : "Here's what I counted")}
-          text={intro?.text ?? (byHand ? "Add each item. I'll do the adding up." : 'Tap anything I got wrong.')}
+          title={byHand ? 'What did you eat?' : "Here's what I counted"}
+          text={byHand ? "Add each item. I'll do the adding up." : 'Tap anything I got wrong.'}
         />
         <NutritionCard totals={totalOf(drafts)} />
         <SectionLabel>Items · swipe right to remove, tap to change</SectionLabel>

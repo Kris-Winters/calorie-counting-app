@@ -190,6 +190,30 @@ function TimeChip({
   );
 }
 
+function SavedMealsButton({ open, onPress, disabled }: { open: boolean; onPress: () => void; disabled: boolean }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel="Saved meals"
+      accessibilityHint="Shows your saved meals to log one"
+      accessibilityState={{ disabled, expanded: open }}
+      disabled={disabled}
+      onPress={onPress}
+      hitSlop={{ top: 6, bottom: 6, left: 5, right: 5 }}
+      style={({ pressed }) => ({
+        width: sizes.clockButton,
+        height: sizes.clockButton,
+        borderRadius: radius.full,
+        alignItems: 'center',
+        justifyContent: 'center',
+        backgroundColor: open ? colors.greenSoft : colors.soft,
+        opacity: disabled ? 0.45 : pressed ? 0.6 : 1,
+      })}>
+      <Icon name="bookmark" size={19} color={open ? colors.green : colors.ink} filled={open} />
+    </Pressable>
+  );
+}
+
 export function Composer({
   value,
   onChangeText,
@@ -199,6 +223,8 @@ export function Composer({
   onPickTime,
   onClearTime,
   logsTo,
+  savedOpen,
+  onToggleSaved,
 }: {
   value: string;
   onChangeText: (text: string) => void;
@@ -208,6 +234,8 @@ export function Composer({
   onPickTime: () => void;
   onClearTime: () => void;
   logsTo?: string;
+  savedOpen: boolean;
+  onToggleSaved: () => void;
 }) {
   const empty = value.trim() === '';
   const namesDay = logsTo !== undefined && !busy;
@@ -263,6 +291,7 @@ export function Composer({
           </View>
         ) : null}
       </View>
+      <SavedMealsButton open={savedOpen} onPress={onToggleSaved} disabled={busy} />
       <PressableScale label="Count it" onPress={onSend} disabled={empty && !busy} busy={busy}>
         <View
           style={{

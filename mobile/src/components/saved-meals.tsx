@@ -7,6 +7,7 @@ import { colors, shadows, sizes, spacing, type } from '@/theme';
 import { SheetIntro } from './burger';
 import { Card, NutritionMeta, PortionTag, spokenTotals, totalOf } from './cards';
 import { Icon } from './icon';
+import { SwipeToRemove, useSwipeRow } from './swipe-to-remove';
 
 const COUNT_FROM = 3;
 
@@ -28,19 +29,56 @@ function ItemLine({ savedMeal }: { savedMeal: SavedMeal }) {
 
 export function SavedMealCard({
   savedMeal,
-  editing,
   onPress,
+  onChange,
+  onRemove,
+  disabled,
 }: {
   savedMeal: SavedMeal;
-  editing: boolean;
   onPress: () => void;
+  onChange: () => void;
+  onRemove: () => Promise<boolean>;
+  disabled?: boolean;
+}) {
+  return (
+    <SwipeToRemove disabled={disabled} onRemove={onRemove} onOpen={onChange} style={{ paddingBottom: spacing.sm }}>
+      <SavedMealRow savedMeal={savedMeal} onPress={onPress} onChange={onChange} disabled={disabled} />
+    </SwipeToRemove>
+  );
+}
+
+function SavedMealRow({
+  savedMeal,
+  onPress,
+  onChange,
+  disabled,
+}: {
+  savedMeal: SavedMeal;
+  onPress: () => void;
+  onChange: () => void;
+  disabled?: boolean;
 }) {
   const [pressed, setPressed] = useState(false);
+  const { remove } = useSwipeRow();
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={`${savedMeal.name}. ${spokenTotals(totalOf(savedMeal.items))}`}
-      accessibilityHint={editing ? 'Opens it to change' : 'Opens it to check before it is logged'}
+      accessibilityHint="Logs it at once"
+      accessibilityState={{ disabled: !!disabled }}
+      accessibilityActions={
+        remove
+          ? [
+              { name: 'change', label: `Change ${savedMeal.name}` },
+              { name: 'remove', label: `Remove ${savedMeal.name}` },
+            ]
+          : undefined
+      }
+      onAccessibilityAction={(event) => {
+        if (event.nativeEvent.actionName === 'change') onChange();
+        if (event.nativeEvent.actionName === 'remove') remove?.();
+      }}
+      disabled={disabled}
       onPress={onPress}
       onPressIn={() => setPressed(true)}
       onPressOut={() => setPressed(false)}>
@@ -52,7 +90,6 @@ export function SavedMealCard({
           paddingVertical: 12,
           paddingLeft: spacing.md,
           paddingRight: 14,
-          marginBottom: spacing.sm,
           backgroundColor: pressed ? colors.soft : colors.surface,
         }}>
         <View style={{ flex: 1 }}>
@@ -60,27 +97,13 @@ export function SavedMealCard({
           <ItemLine savedMeal={savedMeal} />
           <NutritionMeta nutrition={totalOf(savedMeal.items)} />
         </View>
-        {editing ? (
-          <View
-            style={{
-              width: sizes.pencilBadge,
-              height: sizes.pencilBadge,
-              borderRadius: sizes.pencilBadge / 2,
-              alignItems: 'center',
-              justifyContent: 'center',
-              backgroundColor: colors.greenSoft,
-            }}>
-            <Icon name="pencil" size={17} color={colors.green} />
-          </View>
-        ) : (
-          <Text style={type.itemChevron}>›</Text>
-        )}
+        <Text style={type.itemChevron}>›</Text>
       </Card>
     </Pressable>
   );
 }
 
-export function AddSavedMealCard({ onPress }: { onPress: () => void }) {
+function AddSavedMealCard({ onPress }: { onPress: () => void }) {
   const [pressed, setPressed] = useState(false);
   return (
     <Pressable
@@ -122,14 +145,15 @@ export function AddSavedMealCard({ onPress }: { onPress: () => void }) {
   );
 }
 
-export function NoSavedMeals() {
+export function NoSavedMeals({ onAdd }: { onAdd: () => void }) {
   return (
     <>
       <SheetIntro title="No regulars yet" text="Meals you eat often can wait here for you." />
+      <AddSavedMealCard onPress={onAdd} />
       <Card style={{ paddingTop: 12, paddingBottom: 14, paddingLeft: spacing.md, paddingRight: 14 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7, marginBottom: spacing.sm }}>
           <Icon name="bookmark" size={16} color={colors.green} />
-          <Text style={type.keepLabel}>How to keep one</Text>
+          <Text style={type.keepLabel}>Or keep one you ate</Text>
         </View>
         <Text style={type.bodyMedium}>Open a meal you logged on your day.</Text>
         <Text style={[type.bodyMute, { marginTop: spacing.xxs }]}>

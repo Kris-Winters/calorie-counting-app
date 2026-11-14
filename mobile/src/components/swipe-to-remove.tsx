@@ -16,6 +16,8 @@ import { scheduleOnRN } from 'react-native-worklets';
 
 import { colors, motion, radius, sizes } from '@/theme';
 
+import { Icon } from './icon';
+
 const SLOP = 10;
 const REMOVE_AT = 0.4;
 const TOSS = 0.05;
@@ -62,11 +64,13 @@ export function MinusGlyph({ fill, bar }: { fill: string; bar: string }) {
 export function SwipeToRemove({
   disabled,
   onRemove,
+  onOpen,
   style,
   children,
 }: {
   disabled?: boolean;
   onRemove: () => Promise<boolean>;
+  onOpen?: () => void;
   style?: StyleProp<ViewStyle>;
   children: ReactNode;
 }) {
@@ -74,6 +78,8 @@ export function SwipeToRemove({
   const [rowWidth, setRowWidth] = useState(0);
   const [phase, setPhase] = useState<Phase>('idle');
   const latestOnRemove = useRef(onRemove);
+  const latestOnOpen = useRef(onOpen);
+  const opens = onOpen !== undefined;
   const drag = useSharedValue(0);
   const glyphScale = useSharedValue(1);
   const rowHeight = useSharedValue(0);
@@ -85,7 +91,10 @@ export function SwipeToRemove({
 
   useEffect(() => {
     latestOnRemove.current = onRemove;
+    latestOnOpen.current = onOpen;
   });
+
+  const open = () => latestOnOpen.current?.();
 
   const finish = async () => {
     if (await latestOnRemove.current()) return;
@@ -120,20 +129,22 @@ export function SwipeToRemove({
     failOffsetY: [-SLOP, SLOP],
     onUpdate: (event) => {
       'worklet';
-      drag.set(Math.min(Math.max(event.translationX, 0), screenWidth));
+      drag.set(Math.min(Math.max(event.translationX, opens ? -screenWidth : 0), screenWidth));
     },
     onDeactivate: (event) => {
       'worklet';
-      if (!event.canceled && event.translationX + TOSS * event.velocityX > threshold) {
+      const thrown = event.translationX + TOSS * event.velocityX;
+      if (!event.canceled && thrown > threshold) {
         flyOut(event.velocityX);
-      } else {
-        drag.set(withSpring(0, { ...settle, velocity: event.velocityX }));
+        return;
       }
+      if (!event.canceled && opens && thrown < -threshold) scheduleOnRN(open);
+      drag.set(withSpring(0, { ...settle, velocity: event.velocityX }));
     },
   });
 
   useAnimatedReaction(
-    () => drag.get() >= threshold,
+    () => Math.abs(drag.get()) >= threshold,
     (armed, before) => {
       if (before !== null && armed !== before) {
         glyphScale.set(withTiming(armed ? ARMED_SCALE : 1, { duration: motion.press, reduceMotion: ReduceMotion.System }));
@@ -160,6 +171,7 @@ export function SwipeToRemove({
         }}>
         <View>
           <RemoveBehind drag={drag} rowWidth={rowWidth} glyphScale={glyphScale} />
+          {opens ? <OpenBehind drag={drag} rowWidth={rowWidth} glyphScale={glyphScale} /> : null}
           <GestureDetector gesture={pan}>
             <Animated.View style={rowStyle}>
               <SwipeRowContext value={{ drag, remove: canSwipe ? () => flyOut(0) : undefined }}>
@@ -183,7 +195,7 @@ function RemoveBehind({
   glyphScale: SharedValue<number>;
 }) {
   const fillStyle = useAnimatedStyle(() => {
-    const revealed = Math.min(drag.get(), rowWidth);
+    const revealed = Math.min(Math.max(drag.get(), 0), rowWidth);
     return {
       opacity: revealed > 0.5 ? 1 : 0,
       width: Math.min(revealed + radius.card, rowWidth),
@@ -191,7 +203,7 @@ function RemoveBehind({
   });
 
   const glyphStyle = useAnimatedStyle(() => {
-    const revealed = Math.min(drag.get(), rowWidth);
+    const revealed = Math.min(Math.max(drag.get(), 0), rowWidth);
     return {
       opacity: interpolate(revealed, [8, 36], [0, 1], Extrapolation.CLAMP),
       transform: [{ translateX: revealed / 2 - sizes.minus / 2 }, { scale: glyphScale.get() }],
@@ -216,6 +228,56 @@ function RemoveBehind({
       />
       <Animated.View style={[{ position: 'absolute', left: 0, top: 0, bottom: 0, justifyContent: 'center' }, glyphStyle]}>
         <MinusGlyph fill={colors.onDanger} bar={colors.danger} />
+      </Animated.View>
+    </View>
+  );
+}
+
+const PENCIL = 20;
+
+function OpenBehind({
+  drag,
+  rowWidth,
+  glyphScale,
+}: {
+  drag: SharedValue<number>;
+  rowWidth: number;
+  glyphScale: SharedValue<number>;
+}) {
+  const fillStyle = useAnimatedStyle(() => {
+    const revealed = Math.min(Math.max(-drag.get(), 0), rowWidth);
+    return {
+      opacity: revealed > 0.5 ? 1 : 0,
+      width: Math.min(revealed + radius.card, rowWidth),
+    };
+  });
+
+  const glyphStyle = useAnimatedStyle(() => {
+    const revealed = Math.min(Math.max(-drag.get(), 0), rowWidth);
+    return {
+      opacity: interpolate(revealed, [8, 36], [0, 1], Extrapolation.CLAMP),
+      transform: [{ translateX: PENCIL / 2 - revealed / 2 }, { scale: glyphScale.get() }],
+    };
+  });
+
+  return (
+    <View style={[StyleSheet.absoluteFill, { pointerEvents: 'none' }]}>
+      <Animated.View
+        style={[
+          {
+            position: 'absolute',
+            right: 0,
+            top: 0,
+            bottom: 0,
+            borderRadius: radius.card,
+            borderCurve: 'continuous',
+            backgroundColor: colors.green,
+          },
+          fillStyle,
+        ]}
+      />
+      <Animated.View style={[{ position: 'absolute', right: 0, top: 0, bottom: 0, justifyContent: 'center' }, glyphStyle]}>
+        <Icon name="pencil" size={PENCIL} color={colors.onGreen} />
       </Animated.View>
     </View>
   );

@@ -13,12 +13,14 @@ import { MealSheet } from '@/components/meal-sheet';
 import { MealTimePicker } from '@/components/meal-time-picker';
 import { NavBar, useKeyboardShown, useNavBarHeight } from '@/components/nav-bar';
 import { NewMealSheet } from '@/components/new-meal-sheet';
+import { QuickSavedMeals, QuickSavedMealsScrim } from '@/components/quick-saved-meals';
 import { ErrorState, LoadingState } from '@/components/screen-state';
 import { Scribbles } from '@/components/scribbles';
 import { WeekStrip } from '@/components/week-strip';
 import type { ItemDraft } from '@/domain/shared/ItemDraft';
 import type { Meal } from '@/domain/meal/Meal';
 import type { MealId } from '@/domain/meal/MealId';
+import type { SavedMeal } from '@/domain/saved-meal/SavedMeal';
 import { errorMessage } from '@/helpers/error-message';
 import {
   addDays,
@@ -37,7 +39,7 @@ import { colors, gradients, motion, sizes, spacing } from '@/theme';
 import { useLoader } from '@/helpers/use-loader';
 
 type Speech = { text: string; tone: 'plain' | 'error' };
-type NewMeal = { items: readonly ItemDraft[]; eatenAt?: Date; intro?: { title: string; text: string } };
+type NewMeal = { items: readonly ItemDraft[]; eatenAt?: Date };
 type Pending = { text: string; eatenAt?: Date };
 type Panel = 'goal' | 'time' | null;
 
@@ -80,6 +82,9 @@ export default function DayScreen() {
   const [newMeal, setNewMeal] = useState<NewMeal | null>(null);
   const [openMeal, setOpenMeal] = useState<MealId | null>(null);
   const [panel, setPanel] = useState<Panel>(null);
+  const [savedOpen, setSavedOpen] = useState(false);
+  const [logging, setLogging] = useState(false);
+  const [composerHeight, setComposerHeight] = useState(0);
   const [listHeight, setListHeight] = useState(0);
   const [contentHeight, setContentHeight] = useState(0);
   const [atTop, setAtTop] = useState(false);
@@ -90,6 +95,7 @@ export default function DayScreen() {
     if (opened !== null) {
       setDay(opened);
       setSpeech(null);
+      setSavedOpen(false);
     }
   }
 
@@ -112,6 +118,7 @@ export default function DayScreen() {
   const open = (next: Panel) => {
     setPanel(next);
     setSpeech(null);
+    setSavedOpen(false);
   };
 
   const showMeal = (id: MealId) => {
@@ -134,6 +141,7 @@ export default function DayScreen() {
     const eatenAt = nextEatenAt();
     if (pending !== null || typed.trim() === '') return;
     Keyboard.dismiss();
+    setSavedOpen(false);
     setPending({ text: typed, eatenAt });
     setDescription('');
     setSpeech(null);
@@ -163,6 +171,36 @@ export default function DayScreen() {
     reload();
   };
 
+  const toggleSaved = () => {
+    Keyboard.dismiss();
+    setSpeech(null);
+    setSavedOpen((shown) => !shown);
+  };
+
+  const openAllSaved = () => {
+    setSavedOpen(false);
+    router.navigate('/saved-meals');
+  };
+
+  const logSaved = async (savedMeal: SavedMeal) => {
+    if (logging) return;
+    setLogging(true);
+    try {
+      const meal = await mealService.logMeal(nextEatenAt() ?? new Date(), savedMeal.items);
+      const goal = summary?.goal ?? null;
+      const over = goal !== null && summary !== undefined && summary.total.calories + meal.total().calories > goal.calories;
+      showSaved(meal);
+      setSpeech({ text: over ? `${savedMeal.name} is in.` : `${savedMeal.name} is in. Easy!`, tone: 'plain' });
+    } catch (failure) {
+      setSpeech({ text: `Hmm, I couldn't log that. ${errorMessage(failure)}`, tone: 'error' });
+    } finally {
+      setSavedOpen(false);
+      setLogging(false);
+    }
+  };
+
+  const composerBottom = keyboardShown ? 10 : navBarHeight + 12;
+
   const pendingShown =
     pending !== null && (pending.eatenAt ? isSameDay(pending.eatenAt, day) : isToday) ? pending : null;
   const wentOver =
@@ -189,7 +227,7 @@ export default function DayScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: colors.page, backgroundImage: gradients.page }}>
       <Scribbles />
-      <KeyboardAvoidingScreen>
+      <KeyboardAvoidingScreen raised={savedOpen}>
         <View style={{ flex: 1, paddingTop: insets.top, paddingHorizontal: spacing.screen }}>
           <WeekStrip
             day={day}
@@ -264,8 +302,9 @@ export default function DayScreen() {
               />
             ) : null}
           </View>
-          <View style={{ paddingBottom: keyboardShown ? 10 : navBarHeight + 12 }}>
-            {said ? (
+          {savedOpen ? <QuickSavedMealsScrim onPress={() => setSavedOpen(false)} /> : null}
+          <View pointerEvents="box-none" style={{ paddingBottom: composerBottom }}>
+            {said && !savedOpen ? (
               <Animated.View
                 key={said.text}
                 entering={FadeIn.duration(motion.fade)}
@@ -275,17 +314,33 @@ export default function DayScreen() {
                 </BurgerSays>
               </Animated.View>
             ) : null}
-            <Composer
-              value={description}
-              onChangeText={edit}
-              onSend={estimate}
-              busy={pending !== null}
-              time={mealTime}
-              onPickTime={() => open('time')}
-              onClearTime={() => setMealTime(null)}
-              logsTo={isToday ? undefined : formatLongDay(day, today)}
-            />
+            <View onLayout={(event) => setComposerHeight(event.nativeEvent.layout.height)}>
+              <Composer
+                value={description}
+                onChangeText={edit}
+                onSend={estimate}
+                busy={pending !== null}
+                time={mealTime}
+                onPickTime={() => open('time')}
+                onClearTime={() => setMealTime(null)}
+                logsTo={isToday ? undefined : formatLongDay(day, today)}
+                savedOpen={savedOpen}
+                onToggleSaved={toggleSaved}
+              />
+            </View>
           </View>
+          {savedOpen ? (
+            <QuickSavedMeals
+              bottom={composerBottom + composerHeight}
+              logsTo={isToday ? undefined : formatLongDay(day, today)}
+              time={formatTime(mealTime ?? new Date())}
+              timeSet={mealTime !== null}
+              busy={logging}
+              onPick={logSaved}
+              onOpenAll={openAllSaved}
+              onClose={() => setSavedOpen(false)}
+            />
+          ) : null}
         </View>
       </KeyboardAvoidingScreen>
       <NavBar active="day" weekOf={day} onReselect={() => goTo(today)} />
@@ -297,7 +352,6 @@ export default function DayScreen() {
         <NewMealSheet
           estimated={newMeal.items}
           eatenAt={newMeal.eatenAt}
-          intro={newMeal.intro}
           onSaved={showSaved}
           onClosed={() => setNewMeal(null)}
         />
