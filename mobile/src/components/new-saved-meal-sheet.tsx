@@ -9,10 +9,10 @@ import { colors, motion, spacing, type } from '@/theme';
 
 import { SheetIntro } from './burger';
 import { PillButton, TextButton } from './buttons';
-import { Card, ErrorText, ItemCard, NutritionCard, SectionLabel } from './cards';
+import { Card, ErrorText, ItemCard, NutritionCard, SectionLabel, totalOf } from './cards';
 import { ItemSheet } from './item-sheet';
 import { rowKey } from './row-key';
-import { oneLine, totalOf } from './saved-meal-sheet';
+import { oneLine } from './saved-meal-sheet';
 import { Sheet, SheetHeader } from './sheet';
 
 type Editing = { index: number; draft: ItemDraft } | 'new' | null;
@@ -41,8 +41,8 @@ export function NewSavedMealSheet({ onClosed }: { onClosed: () => void }) {
     }
   };
 
-  const putItem = (itemName: string, nutrition: ItemDraft['nutrition']) => {
-    const draft = new ItemDraft(itemName, nutrition);
+  const putItem = (itemName: string, nutrition: ItemDraft['nutrition'], portion: number) => {
+    const draft = new ItemDraft(itemName, nutrition, portion);
     setItems((current) =>
       editing === null || editing === 'new'
         ? [...current, draft]
@@ -96,7 +96,8 @@ export function NewSavedMealSheet({ onClosed }: { onClosed: () => void }) {
           <ItemCard
             key={rowKey(item)}
             name={item.name}
-            nutrition={item.nutrition}
+            portion={item.portion}
+            total={item.total()}
             onPress={() => setEditing({ index, draft: item })}
             onRemove={async () => {
               removeItem(item);
@@ -123,6 +124,7 @@ export function NewSavedMealSheet({ onClosed }: { onClosed: () => void }) {
           key={editing === 'new' ? 'new' : `edit-${editing.index}`}
           initialName={editing === 'new' ? undefined : editing.draft.name}
           initialNutrition={editing === 'new' ? undefined : editing.draft.nutrition}
+          initialPortion={editing === 'new' ? undefined : editing.draft.portion}
           onSave={putItem}
           onRemove={editing === 'new' ? undefined : () => removeItem(editing.draft)}
           onClosed={() => setEditing(null)}
