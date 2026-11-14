@@ -1,9 +1,9 @@
 import type { ReactNode } from 'react';
 import { Pressable, type StyleProp, Text, View, type ViewStyle } from 'react-native';
 
-import type { DaySummary } from '@/domain/DaySummary';
-import type { Nutrition } from '@/domain/Nutrition';
-import { formatCalories, formatWholeGrams, gramsAgainstGoal } from '@/format';
+import type { DaySummary } from '@/domain/shared/DaySummary';
+import type { Nutrition } from '@/domain/shared/Nutrition';
+import { formatCalories, formatWholeGrams, gramsAgainstGoal } from '@/helpers/format';
 import { colors, sizes, spacing, type } from '@/theme';
 
 import { Burger } from './burger';

@@ -1,6 +1,7 @@
 import { randomUUID } from 'expo-crypto';
 
-import type { ItemDraft } from './ItemDraft';
+import type { ItemDraft } from '@/domain/shared/ItemDraft';
+
 import { SavedMealId } from './SavedMealId';
 
 export class SavedMeal {

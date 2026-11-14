@@ -1,6 +1,6 @@
-import { GoalPeriod } from '@/domain/GoalPeriod';
-import type { GoalPeriodRepository } from '@/domain/GoalPeriodRepository';
-import type { Nutrition } from '@/domain/Nutrition';
+import { GoalPeriod } from '@/domain/goal-period/GoalPeriod';
+import type { GoalPeriodRepository } from '@/domain/goal-period/GoalPeriodRepository';
+import type { Nutrition } from '@/domain/shared/Nutrition';
 
 export class GoalService {
   private readonly repository: GoalPeriodRepository;

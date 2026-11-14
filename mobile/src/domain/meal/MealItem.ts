@@ -1,5 +1,6 @@
+import { Nutrition } from '@/domain/shared/Nutrition';
+
 import { MealItemId } from './MealItemId';
-import { Nutrition } from './Nutrition';
 
 export class MealItem {
   readonly id: MealItemId;

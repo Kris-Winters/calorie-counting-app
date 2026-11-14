@@ -3,9 +3,9 @@ import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import Svg, { Path } from 'react-native-svg';
 
-import type { DaySummary } from '@/domain/DaySummary';
-import { addDays, formatCalories, formatWeek, formatWholeGrams, gramsAgainstGoal, isSameDay } from '@/format';
-import { type MacroSplit, macroSplit } from '@/macro-split';
+import type { DaySummary } from '@/domain/shared/DaySummary';
+import { addDays, formatCalories, formatWeek, formatWholeGrams, gramsAgainstGoal, isSameDay } from '@/helpers/format';
+import { type MacroSplit, macroSplit } from '@/helpers/macro-split';
 import { colors, motion, radius, shadows, sizes, spacing, type } from '@/theme';
 
 import { PressableScale } from './buttons';

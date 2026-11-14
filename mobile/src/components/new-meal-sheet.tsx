@@ -2,10 +2,10 @@ import { useState } from 'react';
 import { Text } from 'react-native';
 import Animated, { FadeIn, ReduceMotion } from 'react-native-reanimated';
 
-import { ItemDraft } from '@/domain/ItemDraft';
-import type { Meal } from '@/domain/Meal';
-import { errorMessage } from '@/error-message';
-import { mealService } from '@/meal-service';
+import { ItemDraft } from '@/domain/shared/ItemDraft';
+import type { Meal } from '@/domain/meal/Meal';
+import { errorMessage } from '@/helpers/error-message';
+import { mealService } from '@/setup/meal-service';
 import { motion, spacing, type } from '@/theme';
 
 import { SheetIntro } from './burger';

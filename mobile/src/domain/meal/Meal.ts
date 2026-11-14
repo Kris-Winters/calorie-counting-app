@@ -1,10 +1,11 @@
 import { randomUUID } from 'expo-crypto';
 
-import { ItemDraft } from './ItemDraft';
+import { ItemDraft } from '@/domain/shared/ItemDraft';
+import { Nutrition } from '@/domain/shared/Nutrition';
+
 import { MealId } from './MealId';
 import { MealItem } from './MealItem';
 import { MealItemId } from './MealItemId';
-import { Nutrition } from './Nutrition';
 
 export class Meal {
   readonly id: MealId;

@@ -2,12 +2,12 @@ import { type ComponentRef, type ReactNode, useEffect, useRef, useState } from '
 import { Keyboard, Pressable, Text, TextInput, View } from 'react-native';
 import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 
-import { Nutrition } from '@/domain/Nutrition';
-import { errorMessage } from '@/error-message';
-import { addDays, formatCalories, formatGrams, formatNumberInput, parseNumberInput, startOfDay } from '@/format';
-import { goalService } from '@/goal-service';
+import { Nutrition } from '@/domain/shared/Nutrition';
+import { errorMessage } from '@/helpers/error-message';
+import { addDays, formatCalories, formatGrams, formatNumberInput, parseNumberInput, startOfDay } from '@/helpers/format';
+import { goalService } from '@/setup/goal-service';
 import { colors, motion, sizes, spacing, type } from '@/theme';
-import { useLoader } from '@/use-loader';
+import { useLoader } from '@/helpers/use-loader';
 
 import { SheetIntro } from './burger';
 import { PillButton, TextButton } from './buttons';

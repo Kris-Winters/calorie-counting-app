@@ -1,7 +1,7 @@
 import { useIsFocused } from 'expo-router';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 
-import { errorMessage } from '@/error-message';
+import { errorMessage } from '@/helpers/error-message';
 
 type Snapshot<T> = { key: string; data?: T; error?: string; attempt: number };
 

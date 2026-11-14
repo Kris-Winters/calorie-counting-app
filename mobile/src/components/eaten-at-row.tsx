@@ -2,7 +2,7 @@ import { DateTimePicker, type DateTimePickerEvent } from '@expo/ui/community/dat
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
-import { addDays, formatDay, formatTime, startOfDay } from '@/format';
+import { addDays, formatDay, formatTime, startOfDay } from '@/helpers/format';
 import { colors, sizes, spacing, type } from '@/theme';
 
 import { Card } from './cards';

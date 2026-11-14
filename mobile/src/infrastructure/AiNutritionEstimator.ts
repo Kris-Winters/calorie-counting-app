@@ -1,6 +1,6 @@
-import { ItemDraft } from '@/domain/ItemDraft';
-import { Nutrition } from '@/domain/Nutrition';
-import type { NutritionEstimator } from '@/domain/NutritionEstimator';
+import { ItemDraft } from '@/domain/shared/ItemDraft';
+import { Nutrition } from '@/domain/shared/Nutrition';
+import type { NutritionEstimator } from '@/domain/meal/NutritionEstimator';
 
 const API_URL = 'https://api.anthropic.com/v1/messages';
 const API_VERSION = '2026-10-21';

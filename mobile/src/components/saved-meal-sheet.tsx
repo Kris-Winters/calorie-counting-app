@@ -2,14 +2,14 @@ import { useRef, useState } from 'react';
 import { Text, TextInput, View } from 'react-native';
 import Animated, { FadeIn, ReduceMotion } from 'react-native-reanimated';
 
-import { ItemDraft } from '@/domain/ItemDraft';
-import type { Nutrition } from '@/domain/Nutrition';
-import type { SavedMeal } from '@/domain/SavedMeal';
-import type { SavedMealId } from '@/domain/SavedMealId';
-import { errorMessage } from '@/error-message';
-import { savedMealService } from '@/saved-meal-service';
+import { ItemDraft } from '@/domain/shared/ItemDraft';
+import type { Nutrition } from '@/domain/shared/Nutrition';
+import type { SavedMeal } from '@/domain/saved-meal/SavedMeal';
+import type { SavedMealId } from '@/domain/saved-meal/SavedMealId';
+import { errorMessage } from '@/helpers/error-message';
+import { savedMealService } from '@/setup/saved-meal-service';
 import { colors, motion, spacing, type } from '@/theme';
-import { useLoader } from '@/use-loader';
+import { useLoader } from '@/helpers/use-loader';
 
 import { CloseButton, TextButton } from './buttons';
 import { Card, ErrorText, ItemCard, NutritionCard, SectionLabel } from './cards';

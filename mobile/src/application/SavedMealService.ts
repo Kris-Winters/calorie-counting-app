@@ -1,9 +1,9 @@
-import { ItemDraft } from '@/domain/ItemDraft';
-import type { MealId } from '@/domain/MealId';
-import type { MealRepository } from '@/domain/MealRepository';
-import { SavedMeal } from '@/domain/SavedMeal';
-import type { SavedMealId } from '@/domain/SavedMealId';
-import type { SavedMealRepository } from '@/domain/SavedMealRepository';
+import { ItemDraft } from '@/domain/shared/ItemDraft';
+import type { MealId } from '@/domain/meal/MealId';
+import type { MealRepository } from '@/domain/meal/MealRepository';
+import { SavedMeal } from '@/domain/saved-meal/SavedMeal';
+import type { SavedMealId } from '@/domain/saved-meal/SavedMealId';
+import type { SavedMealRepository } from '@/domain/saved-meal/SavedMealRepository';
 
 export class SavedMealService {
   private readonly repository: SavedMealRepository;

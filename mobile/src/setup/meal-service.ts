@@ -1,6 +1,6 @@
 import { MealService } from '@/application/MealService';
 import { AiNutritionEstimator } from '@/infrastructure/AiNutritionEstimator';
-import { goalPeriodRepository, mealRepository } from '@/repositories';
+import { goalPeriodRepository, mealRepository } from '@/setup/repositories';
 
 export const mealService = new MealService(
   mealRepository,

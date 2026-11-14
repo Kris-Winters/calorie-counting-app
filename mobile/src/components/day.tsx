@@ -2,8 +2,8 @@ import type { ReactNode } from 'react';
 import { ActivityIndicator, Pressable, Text, TextInput, View } from 'react-native';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
 
-import type { Meal } from '@/domain/Meal';
-import { formatCalories, formatTime } from '@/format';
+import type { Meal } from '@/domain/meal/Meal';
+import { formatCalories, formatTime } from '@/helpers/format';
 import { colors, motion, radius, shadows, sizes, spacing, type } from '@/theme';
 
 import { PressableScale } from './buttons';

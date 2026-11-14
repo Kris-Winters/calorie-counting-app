@@ -8,10 +8,10 @@ import { BurgerSays } from '@/components/burger';
 import { ErrorState } from '@/components/screen-state';
 import { Scribbles } from '@/components/scribbles';
 import { DayDetail, WeekChart, WeekTopBar, weekSpeech } from '@/components/week';
-import { addDays, fromDayKey, isSameDay, startOfDay, startOfWeek, toDayKey } from '@/format';
-import { mealService } from '@/meal-service';
+import { addDays, fromDayKey, isSameDay, startOfDay, startOfWeek, toDayKey } from '@/helpers/format';
+import { mealService } from '@/setup/meal-service';
 import { colors, gradients, motion, sizes, spacing } from '@/theme';
-import { useLoader } from '@/use-loader';
+import { useLoader } from '@/helpers/use-loader';
 
 const SHADOW_ROOM = 6;
 

@@ -1,12 +1,12 @@
-import { DaySummary } from '@/domain/DaySummary';
-import type { GoalPeriodRepository } from '@/domain/GoalPeriodRepository';
-import type { ItemDraft } from '@/domain/ItemDraft';
-import { Meal } from '@/domain/Meal';
-import type { MealId } from '@/domain/MealId';
-import type { MealItemId } from '@/domain/MealItemId';
-import type { MealRepository } from '@/domain/MealRepository';
-import { Nutrition } from '@/domain/Nutrition';
-import type { NutritionEstimator } from '@/domain/NutritionEstimator';
+import { DaySummary } from '@/domain/shared/DaySummary';
+import type { GoalPeriodRepository } from '@/domain/goal-period/GoalPeriodRepository';
+import type { ItemDraft } from '@/domain/shared/ItemDraft';
+import { Meal } from '@/domain/meal/Meal';
+import type { MealId } from '@/domain/meal/MealId';
+import type { MealItemId } from '@/domain/meal/MealItemId';
+import type { MealRepository } from '@/domain/meal/MealRepository';
+import { Nutrition } from '@/domain/shared/Nutrition';
+import type { NutritionEstimator } from '@/domain/meal/NutritionEstimator';
 
 export class MealService {
   private readonly repository: MealRepository;

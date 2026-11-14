@@ -1,9 +1,9 @@
 import { type ComponentRef, type ReactNode, useRef, useState } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
 
-import { Nutrition } from '@/domain/Nutrition';
-import { errorMessage } from '@/error-message';
-import { formatNumberInput, parseNumberInput } from '@/format';
+import { Nutrition } from '@/domain/shared/Nutrition';
+import { errorMessage } from '@/helpers/error-message';
+import { formatNumberInput, parseNumberInput } from '@/helpers/format';
 import { colors, fonts, spacing, type } from '@/theme';
 
 import { SheetIntro } from './burger';

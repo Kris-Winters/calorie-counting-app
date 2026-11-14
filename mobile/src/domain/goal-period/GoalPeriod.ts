@@ -1,4 +1,4 @@
-import type { Nutrition } from './Nutrition';
+import type { Nutrition } from '@/domain/shared/Nutrition';
 
 export class GoalPeriod {
   private readonly _startsOn: Date;

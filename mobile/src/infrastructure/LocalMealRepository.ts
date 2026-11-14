@@ -1,11 +1,11 @@
 import type { SQLiteBindValue } from 'expo-sqlite';
 
-import { Meal } from '@/domain/Meal';
-import { MealId } from '@/domain/MealId';
-import { MealItem } from '@/domain/MealItem';
-import { MealItemId } from '@/domain/MealItemId';
-import type { MealRepository } from '@/domain/MealRepository';
-import { Nutrition } from '@/domain/Nutrition';
+import { Meal } from '@/domain/meal/Meal';
+import { MealId } from '@/domain/meal/MealId';
+import { MealItem } from '@/domain/meal/MealItem';
+import { MealItemId } from '@/domain/meal/MealItemId';
+import type { MealRepository } from '@/domain/meal/MealRepository';
+import { Nutrition } from '@/domain/shared/Nutrition';
 
 import { withDatabase } from './database';
 

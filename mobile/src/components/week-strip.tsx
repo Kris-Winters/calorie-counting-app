@@ -1,8 +1,8 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, G } from 'react-native-svg';
 
-import type { DaySummary } from '@/domain/DaySummary';
-import { addDays, formatCalories, formatWeek, isSameDay, startOfWeek } from '@/format';
+import type { DaySummary } from '@/domain/shared/DaySummary';
+import { addDays, formatCalories, formatWeek, isSameDay, startOfWeek } from '@/helpers/format';
 import { colors, radius, sizes, type } from '@/theme';
 
 import { Card } from './cards';

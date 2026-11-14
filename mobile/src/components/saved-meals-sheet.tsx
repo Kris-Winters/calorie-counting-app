@@ -2,12 +2,12 @@ import { useRef, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import Animated, { FadeIn, FadeOut, LinearTransition, ReduceMotion } from 'react-native-reanimated';
 
-import type { SavedMeal } from '@/domain/SavedMeal';
-import type { SavedMealId } from '@/domain/SavedMealId';
-import { formatCalories, formatGrams } from '@/format';
-import { savedMealService } from '@/saved-meal-service';
+import type { SavedMeal } from '@/domain/saved-meal/SavedMeal';
+import type { SavedMealId } from '@/domain/saved-meal/SavedMealId';
+import { formatCalories, formatGrams } from '@/helpers/format';
+import { savedMealService } from '@/setup/saved-meal-service';
 import { colors, motion, sizes, spacing, type } from '@/theme';
-import { useLoader } from '@/use-loader';
+import { useLoader } from '@/helpers/use-loader';
 
 import { SheetIntro } from './burger';
 import { CloseButton, PillButton } from './buttons';

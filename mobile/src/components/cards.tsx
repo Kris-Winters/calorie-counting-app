@@ -2,7 +2,7 @@ import { type ReactNode, useState } from 'react';
 import { Pressable, type StyleProp, Text, View, type ViewStyle } from 'react-native';
 import Animated, { Extrapolation, interpolate, type SharedValue, useAnimatedStyle } from 'react-native-reanimated';
 
-import { formatCalories, formatGrams } from '@/format';
+import { formatCalories, formatGrams } from '@/helpers/format';
 import { colors, fonts, radius, shadows, spacing, type } from '@/theme';
 
 import { Flame } from './icon';

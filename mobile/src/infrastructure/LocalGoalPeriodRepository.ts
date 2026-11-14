@@ -1,6 +1,6 @@
-import { GoalPeriod } from '@/domain/GoalPeriod';
-import type { GoalPeriodRepository } from '@/domain/GoalPeriodRepository';
-import { Nutrition } from '@/domain/Nutrition';
+import { GoalPeriod } from '@/domain/goal-period/GoalPeriod';
+import type { GoalPeriodRepository } from '@/domain/goal-period/GoalPeriodRepository';
+import { Nutrition } from '@/domain/shared/Nutrition';
 
 import { withDatabase } from './database';
 
