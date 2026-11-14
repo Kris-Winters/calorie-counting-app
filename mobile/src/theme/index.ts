@@ -42,6 +42,7 @@ export const colors = {
   portionCaptionOn: '#4C8B66',
   struck: '#B4BDB7',
   scrim: 'rgba(12, 40, 24, 0.3)',
+  dim: 'rgba(12, 40, 24, 0.16)',
 } as const;
 
 export const gradients = {
@@ -55,6 +56,8 @@ export const shadows = {
   go: '0 6px 16px rgba(30, 158, 90, 0.3)',
   nav: '0 -8px 24px rgba(30, 90, 60, 0.08), 0 0 0 1px rgba(16, 60, 36, 0.035)',
   portionChoice: '0 3px 10px rgba(30, 90, 60, 0.12)',
+  popover: '0 24px 48px -14px rgba(12, 48, 28, 0.32), 0 4px 14px rgba(12, 48, 28, 0.08), 0 0 0 1px rgba(16, 60, 36, 0.05)',
+  popoverTail: '3px 3px 6px -2px rgba(12, 48, 28, 0.14)',
 } as const;
 
 export const fonts = {
@@ -89,6 +92,8 @@ export const radius = {
   bubble: 18,
   bubbleTail: 6,
   card: 22,
+  popover: 24,
+  quickRow: 14,
   goalStrip: 26,
   composer: 26,
   nav: 26,
@@ -124,6 +129,9 @@ export const sizes = {
   minus: 22,
   minusBar: { width: 10, height: 2 },
   pencilBadge: 34,
+  popoverTail: 16,
+  quickList: 196,
+  quickAdd: 26,
   portionChoice: 44,
   portionStep: 40,
   portionChip: 20,
@@ -139,6 +147,7 @@ export const sizes = {
 export const motion = {
   press: 120,
   fade: 200,
+  popover: 180,
   sheetOpen: 300,
   sheetClose: 220,
   swipeSettle: 280,

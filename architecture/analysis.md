@@ -150,7 +150,7 @@ Invariants on `SavedMeal`:
 - An item of a saved meal follows the same rules as an item of a meal: its name is not empty, its numbers are never negative and its portion is above 0.
 - Saving a meal copies the name, the nutrition and the portion of each of its items, so half a plate stays half a plate. After that the two do not know each other: changing or deleting one never touches the other.
 - A saved meal made from scratch gets its name and its items typed in. No meal is logged for it, and it follows the same invariants.
-- Logging a saved meal is not a new action. Its items are shown as drafts to check, the same way as an AI estimate, and saving them makes a normal `Meal`.
+- Logging a saved meal is not a new action. Its items become a normal `Meal` at once, without a check: you chose them yourself, so there is nothing to verify.
 
 ### Queries
 
@@ -333,7 +333,7 @@ classDiagram
 - `setGoal` asks for the period of today. If that period starts today, it calls `changeTarget`; otherwise it makes a new period that starts today. `removeGoal` works the same way with `removeTarget`. Either way one period is saved. `goalOfDay` returns the target of the period the day falls in, or nothing.
 - `saveMeal` reads a `Meal` through `MealRepository` and writes a new `SavedMeal`. Reading a second aggregate is allowed; only one is written.
 - `createSavedMeal` writes a new `SavedMeal` from a name and a list of `ItemDraft`s. It reads no `Meal`.
-- Logging a saved meal has no method of its own: the screen shows its items as drafts to check and then calls `logMeal`.
+- Logging a saved meal has no method of its own: the screen calls `logMeal` with its items and the time.
 - `savedMeals` returns the saved meals sorted by name.
 - A `DaySummary` is one day of the week overview: the day, its total and its goal when it has one. It is calculated, never stored. `weekOverview` returns seven of them, Monday to Sunday, for the week that holds the given day. That is why `MealService` also reads the `GoalPeriodRepository`.
 - Dependencies point inwards: the domain knows nothing of the database or the AI. The screens are not in this diagram; they call the services.
@@ -352,7 +352,7 @@ classDiagram
 | `User` | `createSavedMeal` (from scratch)                | `SavedMeal`                                    | -     |
 | `User` | `rename`, `changeItems`                         | `SavedMeal`                                    | -     |
 | `User` | `deleteSavedMeal`                               | `SavedMeal`                                    | -     |
-| `User` | Log a saved meal (`savedMeals`, `findSavedMeal`, then `logMeal` after the check) | `Meal`        | -     |
+| `User` | Log a saved meal (`savedMeals`, then `logMeal`) | `Meal`                                         | -     |
 | `User` | View the daily log (`mealsOfDay`, `totalOfDay`, `goalOfDay`) | - (only reads)                    | -     |
 | `User` | View the week (`weekOverview`)                  | - (only reads)                                 | -     |
 | `User` | Open a logged meal (`findMeal`)                 | - (only reads)                                 | -     |

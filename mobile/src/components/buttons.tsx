@@ -4,6 +4,8 @@ import Animated, { cubicBezier } from 'react-native-reanimated';
 
 import { colors, motion, radius, shadows, sizes, spacing, type } from '@/theme';
 
+import { Icon, type IconName } from './icon';
+
 const PRESS_EASING = cubicBezier(0.23, 1, 0.32, 1);
 
 type PressableScaleProps = {
@@ -51,12 +53,14 @@ export function PillButton({
   label,
   onPress,
   variant = 'plain',
+  icon,
   disabled,
   busy,
 }: {
   label: string;
   onPress: () => void;
   variant?: 'plain' | 'go';
+  icon?: IconName;
   disabled?: boolean;
   busy?: boolean;
 }) {
@@ -71,15 +75,17 @@ export function PillButton({
         height: sizes.pill,
         minWidth: sizes.pill,
         borderRadius: radius.full,
-        paddingHorizontal: 15,
+        paddingLeft: icon ? 11 : 15,
+        paddingRight: 15,
         flexDirection: 'row',
         alignItems: 'center',
         justifyContent: 'center',
-        gap: spacing.sm,
+        gap: icon ? 6 : spacing.sm,
         backgroundColor: go ? colors.green : colors.surface,
         boxShadow: go ? shadows.go : shadows.card,
       }}>
       {busy ? <ActivityIndicator size="small" color={go ? colors.onGreen : colors.green} /> : null}
+      {icon ? <Icon name={icon} size={17} color={go ? colors.onGreen : colors.green} /> : null}
       <Text style={[type.label, { color: go ? colors.onGreen : colors.ink }]}>{label}</Text>
     </PressableScale>
   );
