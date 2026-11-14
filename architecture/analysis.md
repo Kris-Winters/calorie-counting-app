@@ -111,7 +111,7 @@ Invariants on `Meal`:
 4. An item's portion is above 0.
 5. The total of a meal is the sum of its items, each counted as its numbers times its portion. It is calculated, never stored.
 
-A meal logged through the AI and a meal logged by hand are the same `Meal`; only the way the items are filled in differs. Items can be added, changed and removed both before the meal is saved and afterwards. The typed description is not kept: it becomes items, and each item has its own name. `eatenAt` is filled in as now and can be changed to another moment, earlier or later. A later moment is allowed so that a meal that is still coming can be logged ahead; it counts in the total of its day from the moment it is logged.
+A meal logged through the AI and a meal logged by hand are the same `Meal`; only the way the items are filled in differs. Items can be added, changed and removed both before the meal is saved and afterwards. The typed description is not kept: it becomes items, and each item has its own name. `eatenAt` is filled in as now, or as the current time on the day shown when that is not today, and can be changed to another moment, earlier or later. A later moment is allowed so that a meal that is still coming can be logged ahead; it counts in the total of its day from the moment it is logged.
 
 The name and the numbers of an item describe a whole portion, as the AI guessed it or as it was typed. The `portion` of the item says how much of that was eaten: 1 is all of it, 0.5 is half, 1.5 is one and a half. A new item has portion 1. Changing the portion never rewrites the name or the numbers, so going back to 1 gives the first guess again, exactly. Zero is not a portion: an item that was not eaten is removed. There is no upper limit.
 
