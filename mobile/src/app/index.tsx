@@ -5,23 +5,33 @@ import Animated, { FadeIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BurgerSays } from '@/components/burger';
-import { Composer, DayLinks, MealNote, PendingNote } from '@/components/day';
+import { AddByHand, Composer, MealNote, PendingNote } from '@/components/day';
 import { GoalCard } from '@/components/goal-card';
 import { GoalSheet } from '@/components/goal-sheet';
 import { KeyboardAvoidingScreen } from '@/components/keyboard-avoiding-screen';
 import { MealSheet } from '@/components/meal-sheet';
 import { MealTimePicker } from '@/components/meal-time-picker';
+import { NavBar, useKeyboardShown, useNavBarHeight } from '@/components/nav-bar';
 import { NewMealSheet } from '@/components/new-meal-sheet';
-import { SavedMealsSheet } from '@/components/saved-meals-sheet';
 import { ErrorState, LoadingState } from '@/components/screen-state';
 import { Scribbles } from '@/components/scribbles';
-import { fullDayName, WeekStrip } from '@/components/week-strip';
+import { WeekStrip } from '@/components/week-strip';
 import type { ItemDraft } from '@/domain/shared/ItemDraft';
 import type { Meal } from '@/domain/meal/Meal';
 import type { MealId } from '@/domain/meal/MealId';
-import type { SavedMeal } from '@/domain/saved-meal/SavedMeal';
 import { errorMessage } from '@/helpers/error-message';
-import { addDays, formatDay, formatTime, fromDayKey, isSameDay, startOfDay, startOfWeek, toDayKey } from '@/helpers/format';
+import {
+  addDays,
+  formatDay,
+  formatLongDay,
+  formatTime,
+  formatWeekday,
+  fromDayKey,
+  isSameDay,
+  startOfDay,
+  startOfWeek,
+  toDayKey,
+} from '@/helpers/format';
 import { mealService } from '@/setup/meal-service';
 import { colors, gradients, motion, sizes, spacing } from '@/theme';
 import { useLoader } from '@/helpers/use-loader';
@@ -29,7 +39,7 @@ import { useLoader } from '@/helpers/use-loader';
 type Speech = { text: string; tone: 'plain' | 'error' };
 type NewMeal = { items: readonly ItemDraft[]; eatenAt?: Date; intro?: { title: string; text: string } };
 type Pending = { text: string; eatenAt?: Date };
-type Panel = 'goal' | 'savedMeals' | 'time' | null;
+type Panel = 'goal' | 'time' | null;
 
 function atTime(day: Date, time: Date): Date {
   return new Date(day.getFullYear(), day.getMonth(), day.getDate(), time.getHours(), time.getMinutes());
@@ -43,12 +53,14 @@ function openableDay(key: string | undefined, today: Date): Date | null {
 function wentOverName(day: Date, today: Date): string {
   const ago = Math.round((today.getTime() - day.getTime()) / 86_400_000);
   if (ago === 1) return 'Yesterday';
-  if (ago < 7) return fullDayName(day);
+  if (ago < 7) return formatWeekday(day);
   return formatDay(day);
 }
 
 export default function DayScreen() {
   const insets = useSafeAreaInsets();
+  const navBarHeight = useNavBarHeight();
+  const keyboardShown = useKeyboardShown();
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
   const params = useLocalSearchParams<{ day?: string }>();
   const today = startOfDay(new Date());
@@ -110,14 +122,6 @@ export default function DayScreen() {
   const addByHand = () => {
     setNewMeal({ items: [], eatenAt: nextEatenAt });
     setSpeech(null);
-  };
-
-  const pickSaved = (savedMeal: SavedMeal) => {
-    setNewMeal({
-      items: savedMeal.items,
-      eatenAt: nextEatenAt,
-      intro: { title: `${savedMeal.name}!`, text: 'Check it, then save.' },
-    });
   };
 
   const edit = (text: string) => {
@@ -193,7 +197,6 @@ export default function DayScreen() {
             week={week.data}
             onOpenDay={goTo}
             onMoveWeek={(weeks) => goTo(addDays(day, weeks * 7))}
-            onOpenWeek={() => router.push({ pathname: '/week', params: { day: toDayKey(day) } })}
           />
           <GoalCard
             summary={summary}
@@ -245,6 +248,7 @@ export default function DayScreen() {
                   time={pendingShown.eatenAt ? formatTime(pendingShown.eatenAt) : undefined}
                 />
               ) : null}
+              {meals !== undefined ? <AddByHand onPress={addByHand} disabled={pending !== null} /> : null}
             </ScrollView>
             {contentHeight > listHeight + 1 && !atTop ? (
               <View
@@ -260,7 +264,7 @@ export default function DayScreen() {
               />
             ) : null}
           </View>
-          <View style={{ paddingBottom: insets.bottom }}>
+          <View style={{ paddingBottom: keyboardShown ? 10 : navBarHeight + 12 }}>
             {said ? (
               <Animated.View
                 key={said.text}
@@ -279,20 +283,16 @@ export default function DayScreen() {
               time={mealTime}
               onPickTime={() => open('time')}
               onClearTime={() => setMealTime(null)}
-            />
-            <DayLinks
-              onAddByHand={addByHand}
-              onSavedMeals={() => open('savedMeals')}
-              disabled={pending !== null}
+              logsTo={isToday ? undefined : formatLongDay(day, today)}
             />
           </View>
         </View>
       </KeyboardAvoidingScreen>
+      <NavBar active="day" weekOf={day} onReselect={() => goTo(today)} />
       {panel === 'time' ? (
         <MealTimePicker value={mealTime ?? new Date()} onPick={setMealTime} onClosed={() => setPanel(null)} />
       ) : null}
       {panel === 'goal' ? <GoalSheet onChanged={week.reload} onClosed={() => setPanel(null)} /> : null}
-      {panel === 'savedMeals' ? <SavedMealsSheet onPick={pickSaved} onClosed={() => setPanel(null)} /> : null}
       {newMeal !== null ? (
         <NewMealSheet
           estimated={newMeal.items}

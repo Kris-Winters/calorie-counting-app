@@ -172,7 +172,7 @@ const OVER_PILL = {
   md: { height: 21, paddingHorizontal: 9, fontSize: 12, lineHeight: 15 },
 } as const;
 
-export function OverPill({ label, size = 'sm' }: { label: string; size?: 'sm' | 'md' }) {
+export function OverPill({ label, size = 'sm', color }: { label: string; size?: 'sm' | 'md'; color?: string }) {
   const { height, paddingHorizontal, fontSize, lineHeight } = OVER_PILL[size];
   return (
     <View
@@ -182,7 +182,7 @@ export function OverPill({ label, size = 'sm' }: { label: string; size?: 'sm' | 
         flexDirection: 'row',
         alignItems: 'center',
         borderRadius: radius.full,
-        backgroundColor: colors.over,
+        backgroundColor: color ?? colors.over,
       }}>
       <Text
         numberOfLines={1}
@@ -191,7 +191,7 @@ export function OverPill({ label, size = 'sm' }: { label: string; size?: 'sm' | 
           fontSize,
           lineHeight,
           letterSpacing: fontSize * 0.01,
-          color: colors.onOver,
+          color: color === undefined ? colors.onOver : colors.ink,
           fontVariant: ['tabular-nums'],
         }}>
         {label}

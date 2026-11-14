@@ -1,7 +1,7 @@
 import { SymbolView } from 'expo-symbols';
 import { useId } from 'react';
 import type { ColorValue } from 'react-native';
-import Svg, { Circle, Defs, G, LinearGradient, Path, Stop } from 'react-native-svg';
+import Svg, { Circle, Defs, G, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 
 import { colors } from '@/theme';
 
@@ -18,6 +18,19 @@ const DRAWN = {
   ),
   bookmark: <Path d="M7.5 3.8h9a1.7 1.7 0 0 1 1.7 1.7v15l-6.2-4.3-6.2 4.3v-15a1.7 1.7 0 0 1 1.7-1.7z" />,
   pencil: <Path d="M14.2 5.8l4 4M4.8 19.2l1-4.4 10-10a1.8 1.8 0 0 1 2.6 0l.8.8a1.8 1.8 0 0 1 0 2.6l-10 10z" />,
+  day: (
+    <>
+      <Rect x={5} y={3.4} width={14} height={17.2} rx={3.2} />
+      <Path d="M8.8 8.6h6.4M8.8 12.2h6.4M8.8 15.8h3.6" />
+    </>
+  ),
+  week: (
+    <>
+      <Rect x={3.6} y={11.4} width={4.4} height={8.8} rx={1.6} />
+      <Rect x={9.8} y={4.2} width={4.4} height={16} rx={1.6} />
+      <Rect x={16} y={8.2} width={4.4} height={12} rx={1.6} />
+    </>
+  ),
 };
 
 type DrawnName = keyof typeof DRAWN;

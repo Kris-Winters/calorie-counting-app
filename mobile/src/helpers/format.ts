@@ -1,4 +1,5 @@
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const WEEKDAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 export function startOfDay(date: Date): Date {
@@ -55,6 +56,15 @@ export function formatDay(day: Date): string {
   if (ago === 0) return 'Today';
   if (ago === 1) return 'Yesterday';
   const base = `${WEEKDAYS[day.getDay()]} ${day.getDate()} ${MONTHS[day.getMonth()]}`;
+  return day.getFullYear() === today.getFullYear() ? base : `${base} ${day.getFullYear()}`;
+}
+
+export function formatWeekday(day: Date): string {
+  return WEEKDAY_NAMES[day.getDay()];
+}
+
+export function formatLongDay(day: Date, today: Date): string {
+  const base = `${WEEKDAY_NAMES[day.getDay()]} ${day.getDate()} ${MONTHS[day.getMonth()]}`;
   return day.getFullYear() === today.getFullYear() ? base : `${base} ${day.getFullYear()}`;
 }
 
