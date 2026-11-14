@@ -1,19 +1,86 @@
 import { SymbolView } from 'expo-symbols';
+import { useId } from 'react';
 import type { ColorValue } from 'react-native';
+import Svg, { Circle, Defs, G, LinearGradient, Path, Stop } from 'react-native-svg';
 
 import { colors } from '@/theme';
 
-const ICONS = {
-  flame: { ios: 'flame.fill', android: 'local_fire_department' },
+const SYMBOLS = {
   send: { ios: 'arrow.up', android: 'arrow_upward' },
 } as const;
 
-export type IconName = keyof typeof ICONS;
+const DRAWN = {
+  clock: (
+    <>
+      <Circle cx={12} cy={12} r={8.6} />
+      <Path d="M12 7.4V12l3.1 2" />
+    </>
+  ),
+  bookmark: <Path d="M7.5 3.8h9a1.7 1.7 0 0 1 1.7 1.7v15l-6.2-4.3-6.2 4.3v-15a1.7 1.7 0 0 1 1.7-1.7z" />,
+  pencil: <Path d="M14.2 5.8l4 4M4.8 19.2l1-4.4 10-10a1.8 1.8 0 0 1 2.6 0l.8.8a1.8 1.8 0 0 1 0 2.6l-10 10z" />,
+};
 
-export function Icon({ name, size = 24, color }: { name: IconName; size?: number; color: ColorValue }) {
-  return <SymbolView name={ICONS[name]} size={size} tintColor={color} />;
+type DrawnName = keyof typeof DRAWN;
+
+export type IconName = keyof typeof SYMBOLS | DrawnName;
+
+function isDrawn(name: IconName): name is DrawnName {
+  return name in DRAWN;
+}
+
+export function Icon({
+  name,
+  size = 24,
+  color,
+  filled,
+}: {
+  name: IconName;
+  size?: number;
+  color: ColorValue;
+  filled?: boolean;
+}) {
+  if (!isDrawn(name)) {
+    return <SymbolView name={SYMBOLS[name]} size={size} tintColor={color} />;
+  }
+  return (
+    <Svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      accessible={false}
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants">
+      <G fill={filled ? color : 'none'} stroke={color} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+        {DRAWN[name]}
+      </G>
+    </Svg>
+  );
 }
 
 export function Flame({ size }: { size: number }) {
-  return <Icon name="flame" size={size} color={colors.flame} />;
+  const gradientId = `flame${useId()}`;
+  return (
+    <Svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      accessible={false}
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants">
+      <Defs>
+        <LinearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
+          <Stop offset="0" stopColor={colors.flameTop} />
+          <Stop offset="1" stopColor={colors.flameBottom} />
+        </LinearGradient>
+      </Defs>
+      <Path
+        fill={`url(#${gradientId})`}
+        d="M12.6 1.8c.5 3.1 4 4.9 5 8.5 1 3.7-.9 7.9-5.2 8.3-4.5.4-7.1-3.3-6.3-7 .3-1.5 1.1-2.8 2.2-3.7.1 1.5.7 2.5 1.8 2.9-.3-3.4.7-6.6 2.5-9z"
+      />
+      <Path
+        fill={colors.flameCore}
+        d="M12.2 11.5c1.6 1.5 2.3 3 1.9 4.5-.3 1.2-1.2 1.9-2.3 1.9-1.3 0-2.2-1-2.1-2.3.1-1.5 1.5-2.3 2.5-4.1z"
+      />
+    </Svg>
+  );
 }

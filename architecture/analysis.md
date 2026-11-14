@@ -1,20 +1,21 @@
 # Calorie-counting app – Analysis
 
-You type what you ate, an AI estimates the calories and macros, and the app keeps the meal and shows the totals per day. One app for iOS and Android, with all data on the device.
+You type what you ate, an AI estimates the calories and macros, and the app keeps the meal and shows the totals per day. A daily goal gives those totals something to aim at, a saved meal can be logged again without the AI, and a week overview shows seven days at once. One app for iOS and Android, with all data on the device.
 
 ## 1. Subdomains
 
 | Subdomain            | Type    | Rationale                                                                 |
 |----------------------|---------|---------------------------------------------------------------------------|
-| Meal logging         | Core    | The purpose of the app: the diary of what you ate and the totals per day. |
+| Meal logging         | Core    | The purpose of the app: the diary of what you ate, the totals per day, the daily goal they are held against and the meals saved to log again. |
 | Nutrition estimation | Generic | The AI that turns a typed description into calories and macros, used as it is. |
 
 ## 2. Bounded contexts
 
 ```mermaid
+%%{init: {"flowchart": {"wrappingWidth": 400}}}%%
 flowchart LR
     subgraph ML["Meal logging"]
-        M["Meal, MealItem, Nutrition<br/>MealId, MealItemId"]
+        M["Meal, MealItem, Nutrition<br/>GoalPeriod, SavedMeal, ItemDraft<br/>MealId, MealItemId, SavedMealId"]
     end
     subgraph NE["Nutrition estimation"]
         N["External AI"]
@@ -24,6 +25,8 @@ flowchart LR
 ```
 
 One bounded context per subdomain. Meal logging is the app and the only part we build. Nutrition estimation is the AI, outside the app.
+
+The daily goal and the saved meals live in Meal logging too. They speak the same language of calories and macros, so a context of their own would only add an integration between two contexts.
 
 ## 3. Tactical design: Meal logging
 
@@ -42,6 +45,22 @@ classDiagram
         <<Entity>>
         name
     }
+    class GoalPeriod {
+        <<AggregateRoot>>
+        startsOn
+        changeTarget(target, today)
+        removeTarget(today)
+    }
+    class SavedMeal {
+        <<AggregateRoot>>
+        name
+        rename(name)
+        changeItems(items)
+    }
+    class ItemDraft {
+        <<ValueObject>>
+        name
+    }
     class Nutrition {
         <<ValueObject>>
         calories
@@ -55,31 +74,79 @@ classDiagram
     class MealItemId {
         <<ValueObject>>
     }
+    class SavedMealId {
+        <<ValueObject>>
+    }
     Meal --> MealId : identity
     Meal "1" *-- "1..*" MealItem : items
     Meal --> Nutrition : derived total
     MealItem --> MealItemId : identity
     MealItem --> Nutrition
+    GoalPeriod --> "0..1" Nutrition : target
+    SavedMeal --> SavedMealId : identity
+    SavedMeal "1" *-- "1..*" ItemDraft : items
+    ItemDraft --> Nutrition
 ```
 
 | Building block | Elements                                                        |
 |----------------|-----------------------------------------------------------------|
-| Aggregate root | `Meal` (owns its items)                                         |
+| Aggregate root | `Meal` (owns its items), `GoalPeriod`, `SavedMeal` (owns its items) |
 | Entity         | `MealItem`, with a `MealItemId` that is unique within its `Meal` |
-| Value object   | `MealId`, `MealItemId`, `Nutrition` (calories, protein, carbs, fat) |
-| Domain event   | None: no other context needs to know when a meal changes        |
+| Value object   | `MealId`, `MealItemId`, `SavedMealId`, `Nutrition` (calories, protein, carbs, fat), `ItemDraft` (a name and its `Nutrition`) |
+| Domain event   | None: no other context needs to know when a meal, a goal or a saved meal changes |
+
+There are three aggregates because there are three things that change on their own. No rule needs a meal, a goal and a saved meal to be right in the same transaction, so each one is loaded and saved alone. They do not refer to each other.
+
+### Meal
 
 Invariants on `Meal`:
 
 1. A meal has at least one item. To remove everything, delete the meal.
 2. An item's name is not empty.
 3. Calories, protein, carbs and fat are never negative. Zero is allowed.
-4. `eatenAt` is not in the future.
-5. The total of a meal is the sum of its items. It is calculated, never stored.
+4. The total of a meal is the sum of its items. It is calculated, never stored.
 
-A meal logged through the AI and a meal logged by hand are the same `Meal`; only the way the items are filled in differs. Items can be added, changed and removed both before the meal is saved and afterwards. The typed description is not kept: it becomes items, and each item has its own name. `eatenAt` is filled in as now and can be changed to an earlier moment. An item has no separate amount; the portion is part of its name.
+A meal logged through the AI and a meal logged by hand are the same `Meal`; only the way the items are filled in differs. Items can be added, changed and removed both before the meal is saved and afterwards. The typed description is not kept: it becomes items, and each item has its own name. `eatenAt` is filled in as now and can be changed to another moment, earlier or later. A later moment is allowed so that a meal that is still coming can be logged ahead; it counts in the total of its day from the moment it is logged. An item has no separate amount; the portion is part of its name.
+
+### GoalPeriod
+
+A `GoalPeriod` says what the daily goal is from its start day onwards: a target, or no goal. It lasts until the next period starts. The goal of a day is the target of the last period that starts on or before that day. A day before the first period has no goal, so the goal is optional.
+
+Invariants on `GoalPeriod`:
+
+1. Its start day is its identity: only one period can start on a day.
+2. Only the period that starts today can be changed. Earlier periods never change.
+3. A target has more than 0 kcal, and more than 0 g of protein, of carbs and of fat.
+4. "Kcal left" is the goal minus the total of the day. It is calculated, never stored.
+
+- The target is a `Nutrition`: one number each for calories, protein, carbs and fat.
+- Setting or changing the goal makes the period that starts today, or changes its target when that period exists already. So a goal counts from today, and of two changes on one day only the last one is kept.
+- Removing the goal gives the period that starts today no target. A period without a target means: no goal from this day.
+- Earlier days keep the goal they had, because their period is never touched.
+- A period has no end date. With a start and an end date, changing the goal would end one period and start another, which writes two aggregates in one transaction. Now every action writes one period.
+- Each period is an aggregate of its own, not a line in one big goal aggregate. That list would grow forever, and one period needs no other period to check its rules.
+- Nothing stops a day from going over its goal. The goal is only shown next to the total.
+
+### SavedMeal
+
+A `SavedMeal` is a favourite: a name and one or more items, made from a meal that was logged.
+
+Invariants on `SavedMeal`:
+
+1. The name is not empty.
+2. It has at least one item.
+3. It is a copy: it holds no reference to a `Meal`.
+
+- The items are `ItemDraft`s, the same value object the AI estimate returns: a name and its `Nutrition`. We never follow one saved item through time, so it needs no identity. Editing the items replaces the list (`changeItems`).
+- An item of a saved meal follows the same rules as an item of a meal: its name is not empty and its numbers are never negative.
+- Saving a meal copies the name and the nutrition of each of its items. After that the two do not know each other: changing or deleting one never touches the other.
+- Logging a saved meal is not a new action. Its items are shown as drafts to check, the same way as an AI estimate, and saving them makes a normal `Meal`.
+
+### Queries
 
 The total for a day is the sum of the meals with an `eatenAt` on that day. It is a query, not an aggregate: no rule covers a whole day.
+
+The week overview is a query too: the total and the goal of each of the seven days, Monday to Sunday, of the week that holds the chosen day.
 
 ## 4. Class diagram
 
@@ -103,6 +170,21 @@ classDiagram
             name: String
             nutrition: Nutrition
         }
+        class GoalPeriod {
+            <<AggregateRoot>>
+            startsOn: Date
+            target: Nutrition [0..1]
+            changeTarget(target: Nutrition, today: Date)
+            removeTarget(today: Date)
+        }
+        class SavedMeal {
+            <<AggregateRoot>>
+            id: SavedMealId
+            name: String
+            items: List~ItemDraft~
+            rename(name: String)
+            changeItems(items: List~ItemDraft~)
+        }
         class Nutrition {
             <<ValueObject>>
             calories: int
@@ -115,10 +197,19 @@ classDiagram
             name: String
             nutrition: Nutrition
         }
+        class DaySummary {
+            <<ValueObject>>
+            day: Date
+            total: Nutrition
+            goal: Nutrition [0..1]
+        }
         class MealId {
             <<ValueObject>>
         }
         class MealItemId {
+            <<ValueObject>>
+        }
+        class SavedMealId {
             <<ValueObject>>
         }
         class MealRepository {
@@ -127,6 +218,18 @@ classDiagram
             findById(id: MealId) Meal
             findByDay(day: Date) List~Meal~
             delete(id: MealId)
+        }
+        class GoalPeriodRepository {
+            <<interface>>
+            save(period: GoalPeriod)
+            findByDay(day: Date) GoalPeriod
+        }
+        class SavedMealRepository {
+            <<interface>>
+            save(savedMeal: SavedMeal)
+            findById(id: SavedMealId) SavedMeal
+            findAll() List~SavedMeal~
+            delete(id: SavedMealId)
         }
         class NutritionEstimator {
             <<interface>>
@@ -145,38 +248,77 @@ classDiagram
             findMeal(mealId) Meal
             mealsOfDay(day) List~Meal~
             totalOfDay(day) Nutrition
+            weekOverview(day) List~DaySummary~
+        }
+        class GoalService {
+            setGoal(target)
+            removeGoal()
+            goalOfDay(day) Nutrition
+        }
+        class SavedMealService {
+            saveMeal(mealId, name) SavedMeal
+            rename(savedMealId, name)
+            changeItems(savedMealId, items)
+            deleteSavedMeal(savedMealId)
+            findSavedMeal(savedMealId) SavedMeal
+            savedMeals() List~SavedMeal~
         }
     }
     namespace Infrastructure {
         class LocalMealRepository
+        class LocalGoalPeriodRepository
+        class LocalSavedMealRepository
         class AiNutritionEstimator
     }
     Meal --> MealId : identity
     Meal "1" *-- "1..*" MealItem : items
     MealItem --> MealItemId : identity
     MealItem --> Nutrition
+    GoalPeriod --> "0..1" Nutrition : target
+    SavedMeal --> SavedMealId : identity
+    SavedMeal "1" *-- "1..*" ItemDraft : items
     ItemDraft --> Nutrition
+    DaySummary --> Nutrition
     MealRepository ..> Meal : stores
+    GoalPeriodRepository ..> GoalPeriod : stores
+    SavedMealRepository ..> SavedMeal : stores
     NutritionEstimator ..> ItemDraft : returns
     MealService --> MealRepository
     MealService --> NutritionEstimator
+    MealService --> GoalPeriodRepository
     MealService ..> Meal
+    MealService ..> DaySummary
+    GoalService --> GoalPeriodRepository
+    GoalService ..> GoalPeriod
+    SavedMealService --> SavedMealRepository
+    SavedMealService --> MealRepository
+    SavedMealService ..> SavedMeal
     LocalMealRepository ..|> MealRepository
+    LocalGoalPeriodRepository ..|> GoalPeriodRepository
+    LocalSavedMealRepository ..|> SavedMealRepository
     AiNutritionEstimator ..|> NutritionEstimator
 ```
 
 | Layer          | Classes                                                                                   | Role                                                                                   |
 |----------------|-------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------|
-| Domain         | `Meal`, `MealItem`, `Nutrition`, `ItemDraft`, `MealId`, `MealItemId`, `MealRepository`, `NutritionEstimator` | The model, its rules and the two interfaces it needs from outside.     |
-| Application    | `MealService`                                                                             | Carries out one action at a time: loads a `Meal`, calls it, saves it.                  |
-| Infrastructure | `LocalMealRepository`, `AiNutritionEstimator`                                             | The real work behind the interfaces: the database on the phone and the call to the AI. |
+| Domain         | `Meal`, `MealItem`, `GoalPeriod`, `SavedMeal`, `Nutrition`, `ItemDraft`, `DaySummary`, `MealId`, `MealItemId`, `SavedMealId`, `MealRepository`, `GoalPeriodRepository`, `SavedMealRepository`, `NutritionEstimator` | The model, its rules and the interfaces it needs from outside. |
+| Application    | `MealService`, `GoalService`, `SavedMealService`                                          | One service per aggregate. Each carries out one action at a time: loads an aggregate, calls it, saves it. |
+| Infrastructure | `LocalMealRepository`, `LocalGoalPeriodRepository`, `LocalSavedMealRepository`, `AiNutritionEstimator` | The real work behind the interfaces: the database on the phone and the call to the AI. |
 
-- An `ItemDraft` is an item that is not in a meal yet: a name and its `Nutrition`. `estimate` returns a list of them for the typed description; the manual form makes one. `logMeal` turns the checked drafts into a `Meal` with `MealItem`s.
+- An `ItemDraft` is an item that is not in a meal yet: a name and its `Nutrition`. `estimate` returns a list of them for the typed description; the manual form makes one; a `SavedMeal` holds them. `logMeal` turns the checked drafts into a `Meal` with `MealItem`s.
 - `AiNutritionEstimator` is the anti-corruption layer: it translates the AI's answer into `ItemDraft`s, so nothing else in the app knows the AI's format.
-- `MealService` lists its parameters by name only; their types are the ones shown in the domain classes.
-- `findMeal` returns one meal by its id, for the screen that opens a logged meal. It only reads: it calls `findById` on the repository and changes nothing.
+- The services list their parameters by name only; their types are the ones shown in the domain classes.
+- `findMeal` returns one meal by its id, for the screen that opens a logged meal. It only reads: it calls `findById` on the repository and changes nothing. `findSavedMeal` does the same for a saved meal.
 - Calories are a whole number of kcal. Protein, carbs and fat are grams with decimals.
-- Dependencies point inwards: the domain knows nothing of the database or the AI. The screens are not in this diagram; they call `MealService`.
+- There is one repository per aggregate root, and none for an entity or a value object.
+- `[0..1]` means the value can be missing: a `GoalPeriod` without a target, a day without a goal.
+- `GoalPeriodRepository.findByDay` returns the period a day falls in: the last one that starts on or before it, or nothing when there is none.
+- `setGoal` asks for the period of today. If that period starts today, it calls `changeTarget`; otherwise it makes a new period that starts today. `removeGoal` works the same way with `removeTarget`. Either way one period is saved. `goalOfDay` returns the target of the period the day falls in, or nothing.
+- `saveMeal` reads a `Meal` through `MealRepository` and writes a new `SavedMeal`. Reading a second aggregate is allowed; only one is written.
+- Logging a saved meal has no method of its own: the screen shows its items as drafts to check and then calls `logMeal`.
+- `savedMeals` returns the saved meals sorted by name.
+- A `DaySummary` is one day of the week overview: the day, its total and its goal when it has one. It is calculated, never stored. `weekOverview` returns seven of them, Monday to Sunday, for the week that holds the given day. That is why `MealService` also reads the `GoalPeriodRepository`.
+- Dependencies point inwards: the domain knows nothing of the database or the AI. The screens are not in this diagram; they call the services.
 
 ## 5. Actors
 
@@ -187,7 +329,13 @@ classDiagram
 | `User` | `addItem`, `changeItem`, `removeItem`           | `Meal`                                         | -     |
 | `User` | `changeEatenAt`                                 | `Meal`                                         | -     |
 | `User` | `deleteMeal`                                    | `Meal`                                         | -     |
-| `User` | View the daily log (`mealsOfDay`, `totalOfDay`) | - (only reads)                                 | -     |
+| `User` | `setGoal`, `removeGoal`                         | `GoalPeriod`                                   | -     |
+| `User` | `saveMeal` (from a logged meal)                 | `SavedMeal`                                    | -     |
+| `User` | `rename`, `changeItems`                         | `SavedMeal`                                    | -     |
+| `User` | `deleteSavedMeal`                               | `SavedMeal`                                    | -     |
+| `User` | Log a saved meal (`savedMeals`, `findSavedMeal`, then `logMeal` after the check) | `Meal`        | -     |
+| `User` | View the daily log (`mealsOfDay`, `totalOfDay`, `goalOfDay`) | - (only reads)                    | -     |
+| `User` | View the week (`weekOverview`)                  | - (only reads)                                 | -     |
 | `User` | Open a logged meal (`findMeal`)                 | - (only reads)                                 | -     |
 
 There is one actor, the `User`, and no roles: nobody else uses the app. The AI is not an actor: it never starts anything, it only answers when the app asks.
@@ -197,6 +345,7 @@ There is one actor, the `User`, and no roles: nobody else uses the app. The AI i
 ```mermaid
 erDiagram
     MEAL ||--|{ MEAL_ITEM : contains
+    SAVED_MEAL ||--|{ SAVED_MEAL_ITEM : contains
     MEAL {
         uuid id PK
         datetime eaten_at
@@ -210,17 +359,44 @@ erDiagram
         decimal carbs
         decimal fat
     }
+    GOAL_PERIOD {
+        date starts_on PK
+        int calories "empty when there is no goal"
+        decimal protein "empty when there is no goal"
+        decimal carbs "empty when there is no goal"
+        decimal fat "empty when there is no goal"
+    }
+    SAVED_MEAL {
+        uuid id PK
+        string name
+    }
+    SAVED_MEAL_ITEM {
+        uuid saved_meal_id PK, FK
+        int position PK
+        string name
+        int calories
+        decimal protein
+        decimal carbs
+        decimal fat
+    }
 ```
 
 | Class        | In the database                                                        |
 |--------------|------------------------------------------------------------------------|
 | `Meal`       | Table `MEAL`; `MealId` is the primary key `id`                         |
 | `MealItem`   | Table `MEAL_ITEM`; `MealItemId` is the primary key `id`, `meal_id` points to its `Meal` |
-| `Nutrition`  | No table: the columns `calories`, `protein`, `carbs` and `fat` of `MEAL_ITEM` |
-| `ItemDraft`  | Not stored                                                             |
+| `GoalPeriod` | Table `GOAL_PERIOD`; the start day is the primary key `starts_on`      |
+| `SavedMeal`  | Table `SAVED_MEAL`; `SavedMealId` is the primary key `id`              |
+| `Nutrition`  | No table: the columns `calories`, `protein`, `carbs` and `fat` of `MEAL_ITEM`, `GOAL_PERIOD` and `SAVED_MEAL_ITEM` |
+| `ItemDraft`  | In a `SavedMeal`: a row of `SAVED_MEAL_ITEM`. The drafts of an estimate are not stored |
+| `DaySummary` | Not stored                                                             |
 
 - One `MEAL` has one or more `MEAL_ITEM`s; a `MEAL_ITEM` belongs to exactly one `MEAL`. Deleting a meal deletes its items.
-- A value object has no identity, so `Nutrition` lives in the row of the item it belongs to.
+- One `SAVED_MEAL` has one or more `SAVED_MEAL_ITEM`s. Deleting a saved meal deletes its items.
+- An `ItemDraft` is a value object, so a `SAVED_MEAL_ITEM` has no id of its own. Its key is the saved meal it belongs to plus its `position` in the list.
+- `GOAL_PERIOD` stands alone, and no line runs from `SAVED_MEAL` to `MEAL`: the three aggregates do not refer to each other.
+- A `GOAL_PERIOD` without a goal has its four number columns empty.
+- A value object has no identity, so `Nutrition` lives in the row of the thing it belongs to.
 - The ids are UUIDs that the app makes itself.
-- Nothing calculated is stored: no meal total, no day total. Drafts and the typed description are not stored either.
-- The database is SQLite on the device (`expo-sqlite`). `LocalMealRepository` is the only class that talks to it.
+- Nothing calculated is stored: no meal total, no day total, no "kcal left", no week overview. The typed description is not stored either.
+- The database is SQLite on the device (`expo-sqlite`). The three repositories in the infrastructure layer are the only classes that talk to it.

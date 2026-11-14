@@ -1,3 +1,5 @@
+import { DaySummary } from '@/domain/DaySummary';
+import type { GoalPeriodRepository } from '@/domain/GoalPeriodRepository';
 import type { ItemDraft } from '@/domain/ItemDraft';
 import { Meal } from '@/domain/Meal';
 import type { MealId } from '@/domain/MealId';
@@ -9,10 +11,16 @@ import type { NutritionEstimator } from '@/domain/NutritionEstimator';
 export class MealService {
   private readonly repository: MealRepository;
   private readonly estimator: NutritionEstimator;
+  private readonly goalPeriodRepository: GoalPeriodRepository;
 
-  constructor(repository: MealRepository, estimator: NutritionEstimator) {
+  constructor(
+    repository: MealRepository,
+    estimator: NutritionEstimator,
+    goalPeriodRepository: GoalPeriodRepository,
+  ) {
     this.repository = repository;
     this.estimator = estimator;
+    this.goalPeriodRepository = goalPeriodRepository;
   }
 
   async estimate(description: string): Promise<readonly ItemDraft[]> {
@@ -79,6 +87,20 @@ export class MealService {
       sum((n) => n.protein),
       sum((n) => n.carbs),
       sum((n) => n.fat),
+    );
+  }
+
+  async weekOverview(day: Date): Promise<readonly DaySummary[]> {
+    const daysSinceMonday = (day.getDay() + 6) % 7;
+    const days = Array.from(
+      { length: 7 },
+      (_, i) => new Date(day.getFullYear(), day.getMonth(), day.getDate() - daysSinceMonday + i),
+    );
+    return Promise.all(
+      days.map(async (weekDay) => {
+        const period = await this.goalPeriodRepository.findByDay(weekDay);
+        return new DaySummary(weekDay, await this.totalOfDay(weekDay), period?.target ?? null);
+      }),
     );
   }
 

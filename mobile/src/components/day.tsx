@@ -1,78 +1,14 @@
-import { Fragment, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { ActivityIndicator, Pressable, Text, TextInput, View } from 'react-native';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
 
 import type { Meal } from '@/domain/Meal';
-import type { Nutrition } from '@/domain/Nutrition';
-import { formatCalories, formatDay, formatGrams, formatTime } from '@/format';
+import { formatCalories, formatTime } from '@/format';
 import { colors, motion, radius, shadows, sizes, spacing, type } from '@/theme';
 
 import { PressableScale } from './buttons';
 import { Dot } from './cards';
-import { Flame, Icon } from './icon';
-
-export function DayPill({
-  day,
-  onPrevious,
-  onNext,
-  canGoNext,
-}: {
-  day: Date;
-  onPrevious: () => void;
-  onNext: () => void;
-  canGoNext: boolean;
-}) {
-  return (
-    <View style={{ height: 58, alignItems: 'center', justifyContent: 'center' }}>
-      <View
-        style={{
-          height: sizes.pill,
-          flexDirection: 'row',
-          alignItems: 'center',
-          borderRadius: radius.full,
-          backgroundColor: colors.surface,
-          boxShadow: shadows.card,
-        }}>
-        <Chevron glyph="‹" label="Previous day" onPress={onPrevious} />
-        <Text accessibilityRole="header" style={[type.label, { minWidth: 48, textAlign: 'center' }]}>
-          {formatDay(day)}
-        </Text>
-        <Chevron glyph="›" label="Next day" onPress={onNext} disabled={!canGoNext} />
-      </View>
-    </View>
-  );
-}
-
-function Chevron({
-  glyph,
-  label,
-  onPress,
-  disabled,
-}: {
-  glyph: string;
-  label: string;
-  onPress: () => void;
-  disabled?: boolean;
-}) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityState={{ disabled: !!disabled }}
-      disabled={disabled}
-      onPress={onPress}
-      hitSlop={{ top: 5, bottom: 5 }}
-      style={({ pressed }) => ({
-        width: 40,
-        height: sizes.pill,
-        alignItems: 'center',
-        justifyContent: 'center',
-        opacity: disabled ? 0.35 : pressed ? 0.5 : 1,
-      })}>
-      <Text style={type.chevron}>{glyph}</Text>
-    </Pressable>
-  );
-}
+import { Icon, type IconName } from './icon';
 
 function NoteLine({ name, kcal }: { name: string; kcal: ReactNode }) {
   return (
@@ -116,11 +52,11 @@ export function MealNote({ meal, onPress, disabled }: { meal: Meal; onPress: () 
   );
 }
 
-export function PendingNote({ text }: { text: string }) {
+export function PendingNote({ text, time }: { text: string; time?: string }) {
   const reduced = useReducedMotion();
   return (
     <View style={{ paddingTop: 9, paddingBottom: 7 }} accessibilityLiveRegion="polite">
-      <Text style={[type.time, { marginBottom: 1 }]}>Now</Text>
+      <Text style={[type.time, { marginBottom: 1 }]}>{time ?? 'Now'}</Text>
       <NoteLine
         name={text.trim()}
         kcal={
@@ -145,43 +81,83 @@ export function PendingNote({ text }: { text: string }) {
   );
 }
 
-export function TotalsPill({ total }: { total: Nutrition | undefined }) {
-  const value = (pick: (nutrition: Nutrition) => string) => (total ? pick(total) : '–');
-  const macros = [
-    { letter: 'C', color: colors.carbs, label: 'carbs', amount: value((n) => formatGrams(n.carbs)) },
-    { letter: 'P', color: colors.protein, label: 'protein', amount: value((n) => formatGrams(n.protein)) },
-    { letter: 'F', color: colors.fat, label: 'fat', amount: value((n) => formatGrams(n.fat)) },
-  ];
-  const kcal = value((n) => formatCalories(n.calories));
+function ClockButton({ onPress, disabled }: { onPress: () => void; disabled: boolean }) {
+  return (
+    <PressableScale label="Pick a time for the next meal" onPress={onPress} disabled={disabled}>
+      <View
+        style={{
+          width: sizes.clockButton,
+          height: sizes.clockButton,
+          borderRadius: radius.full,
+          alignItems: 'center',
+          justifyContent: 'center',
+          backgroundColor: colors.soft,
+        }}>
+        <Icon name="clock" size={19} color={colors.ink} />
+      </View>
+    </PressableScale>
+  );
+}
+
+function TimeChip({
+  time,
+  onPress,
+  onClear,
+  disabled,
+}: {
+  time: Date;
+  onPress: () => void;
+  onClear: () => void;
+  disabled: boolean;
+}) {
+  const label = formatTime(time);
   return (
     <View
-      accessible
-      accessibilityLabel={`Day total: ${kcal} kcal, ${macros.map((m) => `${m.amount} grams ${m.label}`).join(', ')}`}
       style={{
-        alignSelf: 'center',
-        height: sizes.totals,
+        height: sizes.clockButton,
         flexDirection: 'row',
         alignItems: 'center',
-        gap: 9,
-        paddingHorizontal: 18,
         borderRadius: radius.full,
-        backgroundColor: colors.surface,
-        boxShadow: shadows.card,
+        backgroundColor: colors.greenSoft,
+        opacity: disabled ? 0.45 : 1,
       }}>
-      <Flame size={18} />
-      <Text style={type.totals}>
-        {kcal}
-        <Text style={type.totalsUnit}> kcal</Text>
-      </Text>
-      {macros.map((macro) => (
-        <Fragment key={macro.letter}>
-          <Dot color={colors.divider} size={4} />
-          <Text style={type.totals}>
-            <Text style={[type.totalsLetter, { color: macro.color }]}>{macro.letter} </Text>
-            {macro.amount}
-          </Text>
-        </Fragment>
-      ))}
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`Next meal at ${label}`}
+        accessibilityHint="Changes the time"
+        accessibilityState={{ disabled }}
+        disabled={disabled}
+        onPress={onPress}
+        style={({ pressed }) => ({
+          height: sizes.clockButton,
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: 6,
+          paddingLeft: 10,
+          paddingRight: spacing.xs,
+          opacity: pressed ? 0.55 : 1,
+        })}>
+        <Icon name="clock" size={17} color={colors.greenInk} />
+        <Text style={type.timeChip}>{label}</Text>
+      </Pressable>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Back to now"
+        accessibilityHint="The next meal is logged at the time you log it"
+        accessibilityState={{ disabled }}
+        disabled={disabled}
+        onPress={onClear}
+        hitSlop={{ top: 5, bottom: 5, right: 4 }}
+        style={({ pressed }) => ({
+          width: 28,
+          height: sizes.clockButton,
+          alignItems: 'center',
+          justifyContent: 'center',
+          paddingRight: spacing.xs,
+          opacity: pressed ? 0.55 : 1,
+        })}>
+        <Text style={type.timeChipClear}>×</Text>
+      </Pressable>
     </View>
   );
 }
@@ -191,11 +167,17 @@ export function Composer({
   onChangeText,
   onSend,
   busy,
+  time,
+  onPickTime,
+  onClearTime,
 }: {
   value: string;
   onChangeText: (text: string) => void;
   onSend: () => void;
   busy: boolean;
+  time: Date | null;
+  onPickTime: () => void;
+  onClearTime: () => void;
 }) {
   const empty = value.trim() === '';
   return (
@@ -207,13 +189,16 @@ export function Composer({
         flexDirection: 'row',
         alignItems: 'flex-end',
         gap: 10,
-        paddingVertical: 7,
-        paddingRight: 7,
-        paddingLeft: 18,
+        padding: 7,
         borderRadius: radius.composer,
         backgroundColor: colors.surface,
         boxShadow: shadows.card,
       }}>
+      {time ? (
+        <TimeChip time={time} onPress={onPickTime} onClear={onClearTime} disabled={busy} />
+      ) : (
+        <ClockButton onPress={onPickTime} disabled={busy} />
+      )}
       <TextInput
         value={value}
         onChangeText={onChangeText}
@@ -229,7 +214,10 @@ export function Composer({
         cursorColor={colors.green}
         selectionColor={colors.greenSoft}
         selectionHandleColor={colors.green}
-        style={[type.body, { flex: 1, maxHeight: 120, paddingVertical: 9, paddingHorizontal: 0 }]}
+        style={[
+          value === '' ? type.body : type.bodyMedium,
+          { flex: 1, maxHeight: 120, paddingVertical: 9, paddingHorizontal: 0 },
+        ]}
       />
       <PressableScale label="Count it" onPress={onSend} disabled={empty && !busy} busy={busy}>
         <View
@@ -244,6 +232,47 @@ export function Composer({
           {busy ? <ActivityIndicator size="small" color={colors.onGreen} /> : <Icon name="send" size={18} color={colors.onGreen} />}
         </View>
       </PressableScale>
+    </View>
+  );
+}
+
+function DayLink({
+  label,
+  icon,
+  onPress,
+  disabled,
+}: {
+  label: string;
+  icon?: IconName;
+  onPress: () => void;
+  disabled: boolean;
+}) {
+  return (
+    <PressableScale
+      label={label}
+      onPress={onPress}
+      disabled={disabled}
+      style={{ flexDirection: 'row', alignItems: 'center', gap: 5, paddingVertical: 7, paddingHorizontal: spacing.sm }}>
+      {icon ? <Icon name={icon} size={15} color={colors.green} /> : null}
+      <Text style={type.linkSmall}>{label}</Text>
+    </PressableScale>
+  );
+}
+
+export function DayLinks({
+  onAddByHand,
+  onSavedMeals,
+  disabled,
+}: {
+  onAddByHand: () => void;
+  onSavedMeals: () => void;
+  disabled: boolean;
+}) {
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.sm, marginBottom: 10 }}>
+      <DayLink label="+ Add a meal by hand" onPress={onAddByHand} disabled={disabled} />
+      <Dot color={colors.chevron} size={3} />
+      <DayLink label="Saved meals" icon="bookmark" onPress={onSavedMeals} disabled={disabled} />
     </View>
   );
 }

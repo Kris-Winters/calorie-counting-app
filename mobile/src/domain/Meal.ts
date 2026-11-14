@@ -19,7 +19,7 @@ export class Meal {
 
   static log(eatenAt: Date, drafts: readonly ItemDraft[]): Meal {
     Meal.requireItems(drafts.length);
-    Meal.requireNotInFuture(eatenAt);
+    Meal.requireValidDate(eatenAt);
     const items = drafts.map(
       (draft) => new MealItem(new MealItemId(randomUUID()), draft.name, draft.nutrition),
     );
@@ -62,7 +62,7 @@ export class Meal {
   }
 
   changeEatenAt(eatenAt: Date): void {
-    Meal.requireNotInFuture(eatenAt);
+    Meal.requireValidDate(eatenAt);
     this._eatenAt = new Date(eatenAt.getTime());
   }
 
@@ -96,13 +96,6 @@ export class Meal {
   private static requireValidDate(eatenAt: Date): void {
     if (Number.isNaN(eatenAt.getTime())) {
       throw new Error('The time the meal was eaten is not a valid date.');
-    }
-  }
-
-  private static requireNotInFuture(eatenAt: Date): void {
-    Meal.requireValidDate(eatenAt);
-    if (eatenAt.getTime() > Date.now()) {
-      throw new Error('The time the meal was eaten cannot be in the future.');
     }
   }
 }

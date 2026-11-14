@@ -1,10 +1,12 @@
 import { type ReactNode, useState } from 'react';
 import { Pressable, type StyleProp, Text, View, type ViewStyle } from 'react-native';
+import Animated, { Extrapolation, interpolate, type SharedValue, useAnimatedStyle } from 'react-native-reanimated';
 
 import { formatCalories, formatGrams } from '@/format';
-import { colors, radius, shadows, spacing, type } from '@/theme';
+import { colors, fonts, radius, shadows, spacing, type } from '@/theme';
 
 import { Flame } from './icon';
+import { MinusGlyph, SwipeToRemove, useSwipeRow } from './swipe-to-remove';
 
 type Totals = { calories: number; protein: number; carbs: number; fat: number };
 
@@ -65,23 +67,69 @@ export function NutritionCard({ totals }: { totals: Totals }) {
   );
 }
 
+export function NutritionMeta({ nutrition }: { nutrition: Totals }) {
+  return (
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 10, marginTop: spacing.xs }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}>
+        <Flame size={13} />
+        <Text style={type.meta}>{formatCalories(nutrition.calories)} kcal</Text>
+      </View>
+      {MACROS.map((macro) => (
+        <Text key={macro.key} style={type.meta}>
+          <Text style={[type.metaLetter, { color: macro.color }]}>{macro.letter}:</Text>{' '}
+          {formatGrams(nutrition[macro.key])}g
+        </Text>
+      ))}
+    </View>
+  );
+}
+
 export function ItemCard({
   name,
   nutrition,
   onPress,
+  onRemove,
+  removeLabel = `Remove ${name}`,
   disabled,
 }: {
   name: string;
   nutrition: Totals;
   onPress: () => void;
+  onRemove: () => Promise<boolean>;
+  removeLabel?: string;
+  disabled?: boolean;
+}) {
+  return (
+    <SwipeToRemove disabled={disabled} onRemove={onRemove} style={{ paddingBottom: spacing.sm }}>
+      <ItemRow name={name} nutrition={nutrition} onPress={onPress} removeLabel={removeLabel} disabled={disabled} />
+    </SwipeToRemove>
+  );
+}
+
+function ItemRow({
+  name,
+  nutrition,
+  onPress,
+  removeLabel,
+  disabled,
+}: {
+  name: string;
+  nutrition: Totals;
+  onPress: () => void;
+  removeLabel: string;
   disabled?: boolean;
 }) {
   const [pressed, setPressed] = useState(false);
+  const { drag, remove } = useSwipeRow();
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityHint="Change this item"
       accessibilityState={{ disabled: !!disabled }}
+      accessibilityActions={remove ? [{ name: 'remove', label: removeLabel }] : undefined}
+      onAccessibilityAction={(event) => {
+        if (event.nativeEvent.actionName === 'remove') remove?.();
+      }}
       disabled={disabled}
       onPress={onPress}
       onPressIn={() => setPressed(true)}
@@ -92,29 +140,63 @@ export function ItemCard({
           alignItems: 'center',
           gap: 10,
           paddingVertical: 12,
-          paddingLeft: spacing.md,
+          paddingLeft: 12,
           paddingRight: 14,
-          marginBottom: spacing.sm,
           backgroundColor: pressed ? colors.soft : colors.surface,
         }}>
+        <SwipeMark drag={drag} dimmed={!!disabled} />
         <View style={{ flex: 1 }}>
           <Text style={type.itemName}>{name}</Text>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 10, marginTop: spacing.xs }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}>
-              <Flame size={13} />
-              <Text style={type.meta}>{formatCalories(nutrition.calories)} kcal</Text>
-            </View>
-            {MACROS.map((macro) => (
-              <Text key={macro.key} style={type.meta}>
-                <Text style={[type.metaLetter, { color: macro.color }]}>{macro.letter}:</Text>{' '}
-                {formatGrams(nutrition[macro.key])}g
-              </Text>
-            ))}
-          </View>
+          <NutritionMeta nutrition={nutrition} />
         </View>
         <Text style={type.itemChevron}>›</Text>
       </Card>
     </Pressable>
+  );
+}
+
+function SwipeMark({ drag, dimmed }: { drag: SharedValue<number>; dimmed: boolean }) {
+  const rest = dimmed ? 0.45 : 1;
+  const style = useAnimatedStyle(() => ({
+    opacity: rest * interpolate(drag.get(), [0, 28], [1, 0], Extrapolation.CLAMP),
+  }));
+  return (
+    <Animated.View style={style}>
+      <MinusGlyph fill={colors.danger} bar={colors.onDanger} />
+    </Animated.View>
+  );
+}
+
+const OVER_PILL = {
+  sm: { height: 18, paddingHorizontal: 7, fontSize: 11, lineHeight: 14 },
+  md: { height: 21, paddingHorizontal: 9, fontSize: 12, lineHeight: 15 },
+} as const;
+
+export function OverPill({ label, size = 'sm' }: { label: string; size?: 'sm' | 'md' }) {
+  const { height, paddingHorizontal, fontSize, lineHeight } = OVER_PILL[size];
+  return (
+    <View
+      style={{
+        height,
+        paddingHorizontal,
+        flexDirection: 'row',
+        alignItems: 'center',
+        borderRadius: radius.full,
+        backgroundColor: colors.over,
+      }}>
+      <Text
+        numberOfLines={1}
+        style={{
+          fontFamily: fonts.bold,
+          fontSize,
+          lineHeight,
+          letterSpacing: fontSize * 0.01,
+          color: colors.onOver,
+          fontVariant: ['tabular-nums'],
+        }}>
+        {label}
+      </Text>
+    </View>
   );
 }
 

@@ -17,6 +17,38 @@ export function isSameDay(a: Date, b: Date): boolean {
   );
 }
 
+export function startOfWeek(day: Date): Date {
+  return addDays(day, -((day.getDay() + 6) % 7));
+}
+
+export function toDayKey(day: Date): string {
+  const month = String(day.getMonth() + 1).padStart(2, '0');
+  const date = String(day.getDate()).padStart(2, '0');
+  return `${day.getFullYear()}-${month}-${date}`;
+}
+
+export function fromDayKey(text: string): Date | null {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(text);
+  if (!match) return null;
+  const [year, month, date] = [Number(match[1]), Number(match[2]) - 1, Number(match[3])];
+  const day = new Date(year, month, date);
+  return day.getFullYear() === year && day.getMonth() === month && day.getDate() === date ? day : null;
+}
+
+export function formatWeek(day: Date): string {
+  const monday = startOfWeek(day);
+  const sunday = addDays(monday, 6);
+  const withYear = sunday.getFullYear() !== new Date().getFullYear();
+  const end = `${sunday.getDate()} ${MONTHS[sunday.getMonth()]}${withYear ? ` ${sunday.getFullYear()}` : ''}`;
+  let start = String(monday.getDate());
+  if (monday.getFullYear() !== sunday.getFullYear()) {
+    start += ` ${MONTHS[monday.getMonth()]}${withYear ? ` ${monday.getFullYear()}` : ''}`;
+  } else if (monday.getMonth() !== sunday.getMonth()) {
+    start += ` ${MONTHS[monday.getMonth()]}`;
+  }
+  return `${start} – ${end}`;
+}
+
 export function formatDay(day: Date): string {
   const today = startOfDay(new Date());
   const ago = Math.round((today.getTime() - startOfDay(day).getTime()) / 86_400_000);
@@ -32,12 +64,38 @@ export function formatTime(date: Date): string {
   return `${hours}:${minutes}`;
 }
 
+function groupThousands(whole: number): string {
+  return String(whole).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+}
+
 export function formatCalories(calories: number): string {
-  return String(Math.round(calories)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+  return groupThousands(Math.round(calories));
 }
 
 export function formatGrams(grams: number): string {
   return String(Math.round(grams * 10) / 10);
+}
+
+function wholeGrams(grams: number): number {
+  // A sum of decimals carries float noise (0.1 + 4.6 + 2.8 = 7.499999999999999); clear it before rounding.
+  return Math.round(Math.round(grams * 1_000_000) / 1_000_000);
+}
+
+export function formatWholeGrams(grams: number): string {
+  return groupThousands(wholeGrams(grams));
+}
+
+export type GramsAgainstGoal = { eaten: number; goal: number; over: boolean; difference: number };
+
+export function gramsAgainstGoal(eaten: number, goal: number): GramsAgainstGoal {
+  const wholeEaten = wholeGrams(eaten);
+  const wholeGoal = wholeGrams(goal);
+  return {
+    eaten: wholeEaten,
+    goal: wholeGoal,
+    over: wholeEaten > wholeGoal,
+    difference: Math.abs(wholeGoal - wholeEaten),
+  };
 }
 
 export function formatNumberInput(value: number): string {

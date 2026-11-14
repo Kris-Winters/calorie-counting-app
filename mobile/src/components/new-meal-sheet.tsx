@@ -1,17 +1,19 @@
 import { useState } from 'react';
 import { Text } from 'react-native';
+import Animated, { FadeIn, ReduceMotion } from 'react-native-reanimated';
 
 import { ItemDraft } from '@/domain/ItemDraft';
 import type { Meal } from '@/domain/Meal';
 import { errorMessage } from '@/error-message';
 import { mealService } from '@/meal-service';
-import { spacing, type } from '@/theme';
+import { motion, spacing, type } from '@/theme';
 
 import { SheetIntro } from './burger';
 import { PillButton, TextButton } from './buttons';
 import { Card, ErrorText, ItemCard, NutritionCard, SectionLabel } from './cards';
 import { EatenAtRow } from './eaten-at-row';
 import { ItemSheet } from './item-sheet';
+import { rowKey } from './row-key';
 import { Sheet, SheetHeader } from './sheet';
 
 type Editing = { index: number; draft: ItemDraft } | 'new' | null;
@@ -28,15 +30,19 @@ function sumDrafts(drafts: readonly ItemDraft[]) {
 
 export function NewMealSheet({
   estimated,
+  eatenAt: startsAt,
+  intro,
   onSaved,
   onClosed,
 }: {
   estimated: readonly ItemDraft[];
+  eatenAt?: Date;
+  intro?: { title: string; text: string };
   onSaved: (meal: Meal) => void;
   onClosed: () => void;
 }) {
   const [drafts, setDrafts] = useState<readonly ItemDraft[]>(estimated);
-  const [eatenAt, setEatenAt] = useState(() => new Date());
+  const [eatenAt, setEatenAt] = useState(() => (startsAt ? new Date(startsAt.getTime()) : new Date()));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [closing, setClosing] = useState(false);
@@ -67,8 +73,8 @@ export function NewMealSheet({
     );
   };
 
-  const removeDraft = (index: number) => () => {
-    setDrafts((current) => current.filter((_, i) => i !== index));
+  const removeDraft = (draft: ItemDraft) => {
+    setDrafts((current) => current.filter((existing) => existing !== draft));
   };
 
   return (
@@ -94,24 +100,30 @@ export function NewMealSheet({
           />
         }>
         <SheetIntro
-          title={byHand ? 'What did you eat?' : "Here's what I counted"}
-          text={byHand ? "Add each item. I'll do the adding up." : 'Tap anything I got wrong.'}
+          title={intro?.title ?? (byHand ? 'What did you eat?' : "Here's what I counted")}
+          text={intro?.text ?? (byHand ? "Add each item. I'll do the adding up." : 'Tap anything I got wrong.')}
         />
         <NutritionCard totals={sumDrafts(drafts)} />
-        <SectionLabel>Items</SectionLabel>
+        <SectionLabel>Items · swipe right to remove, tap to change</SectionLabel>
         {drafts.map((draft, index) => (
           <ItemCard
-            key={`${index}-${draft.name}`}
+            key={rowKey(draft)}
             name={draft.name}
             nutrition={draft.nutrition}
             onPress={() => setEditing({ index, draft })}
+            onRemove={async () => {
+              removeDraft(draft);
+              return true;
+            }}
             disabled={saving}
           />
         ))}
         {drafts.length === 0 ? (
-          <Card style={{ paddingVertical: 14, paddingHorizontal: spacing.md, marginBottom: spacing.sm }}>
-            <Text style={type.bodyMute}>No items yet. A meal needs at least one.</Text>
-          </Card>
+          <Animated.View entering={FadeIn.duration(motion.fade).reduceMotion(ReduceMotion.System)}>
+            <Card style={{ paddingVertical: 14, paddingHorizontal: spacing.md, marginBottom: spacing.sm }}>
+              <Text style={type.bodyMute}>No items yet. A meal needs at least one.</Text>
+            </Card>
+          </Animated.View>
         ) : null}
         <TextButton label="+ Add an item by hand" onPress={() => setEditing('new')} disabled={saving} />
         <EatenAtRow value={eatenAt} onChange={setEatenAt} disabled={saving} />
@@ -123,7 +135,7 @@ export function NewMealSheet({
           initialName={editing === 'new' ? undefined : editing.draft.name}
           initialNutrition={editing === 'new' ? undefined : editing.draft.nutrition}
           onSave={putDraft}
-          onRemove={editing === 'new' ? undefined : removeDraft(editing.index)}
+          onRemove={editing === 'new' ? undefined : () => removeDraft(editing.draft)}
           onClosed={() => setEditing(null)}
         />
       ) : null}

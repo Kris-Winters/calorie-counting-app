@@ -2,7 +2,7 @@ import { DateTimePicker, type DateTimePickerEvent } from '@expo/ui/community/dat
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
-import { formatDay, formatTime } from '@/format';
+import { addDays, formatDay, formatTime, startOfDay } from '@/format';
 import { colors, sizes, spacing, type } from '@/theme';
 
 import { Card } from './cards';
@@ -23,6 +23,7 @@ function withTime(base: Date, picked: Date): Date {
 
 export function EatenAtRow({ value, onChange, disabled }: Props) {
   const [picking, setPicking] = useState<'date' | 'time' | null>(null);
+  const endOfToday = new Date(addDays(startOfDay(new Date()), 1).getTime() - 1);
 
   const picked = (mode: 'date' | 'time') => (event: DateTimePickerEvent, date?: Date) => {
     setPicking(null);
@@ -48,7 +49,7 @@ export function EatenAtRow({ value, onChange, disabled }: Props) {
               value={value}
               mode="date"
               display="compact"
-              maximumDate={new Date()}
+              maximumDate={endOfToday}
               disabled={disabled}
               accentColor={colors.green}
               themeVariant="light"
@@ -84,7 +85,7 @@ export function EatenAtRow({ value, onChange, disabled }: Props) {
                 value={value}
                 mode={picking}
                 is24Hour
-                maximumDate={picking === 'date' ? new Date() : undefined}
+                maximumDate={picking === 'date' ? endOfToday : undefined}
                 themeVariant="light"
                 accentColor={colors.green}
                 onChange={picked(picking)}

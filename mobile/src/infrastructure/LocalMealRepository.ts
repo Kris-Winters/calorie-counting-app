@@ -1,4 +1,4 @@
-import { openDatabaseAsync, type SQLiteBindValue, type SQLiteDatabase } from 'expo-sqlite';
+import type { SQLiteBindValue } from 'expo-sqlite';
 
 import { Meal } from '@/domain/Meal';
 import { MealId } from '@/domain/MealId';
@@ -7,24 +7,7 @@ import { MealItemId } from '@/domain/MealItemId';
 import type { MealRepository } from '@/domain/MealRepository';
 import { Nutrition } from '@/domain/Nutrition';
 
-const DATABASE_NAME = 'meals.db';
-
-const CREATE_TABLES = `
-  PRAGMA foreign_keys = ON;
-  CREATE TABLE IF NOT EXISTS MEAL (
-    id TEXT PRIMARY KEY NOT NULL,
-    eaten_at TEXT NOT NULL
-  );
-  CREATE TABLE IF NOT EXISTS MEAL_ITEM (
-    id TEXT PRIMARY KEY NOT NULL,
-    meal_id TEXT NOT NULL REFERENCES MEAL (id) ON DELETE CASCADE,
-    name TEXT NOT NULL,
-    calories INTEGER NOT NULL,
-    protein REAL NOT NULL,
-    carbs REAL NOT NULL,
-    fat REAL NOT NULL
-  );
-`;
+import { withDatabase } from './database';
 
 const SELECT_MEALS_WITH_ITEMS = `
   SELECT MEAL.id AS meal_id, MEAL.eaten_at, MEAL_ITEM.id AS item_id,
@@ -45,11 +28,8 @@ type MealItemRow = {
 };
 
 export class LocalMealRepository implements MealRepository {
-  private database: Promise<SQLiteDatabase> | null = null;
-  private queue: Promise<unknown> = Promise.resolve();
-
   async save(meal: Meal): Promise<void> {
-    await this.serialize((db) =>
+    await withDatabase((db) =>
       db.withTransactionAsync(async () => {
         await db.runAsync(
           'INSERT INTO MEAL (id, eaten_at) VALUES (?, ?) ON CONFLICT (id) DO UPDATE SET eaten_at = excluded.eaten_at',
@@ -89,11 +69,11 @@ export class LocalMealRepository implements MealRepository {
   }
 
   async delete(id: MealId): Promise<void> {
-    await this.serialize((db) => db.runAsync('DELETE FROM MEAL WHERE id = ?', [id.value]));
+    await withDatabase((db) => db.runAsync('DELETE FROM MEAL WHERE id = ?', [id.value]));
   }
 
   private async findWhere(condition: string, params: SQLiteBindValue[]): Promise<Meal[]> {
-    const rows = await this.serialize((db) =>
+    const rows = await withDatabase((db) =>
       db.getAllAsync<MealItemRow>(
         `${SELECT_MEALS_WITH_ITEMS} WHERE ${condition} ORDER BY MEAL.eaten_at, MEAL.rowid, MEAL_ITEM.rowid`,
         params,
@@ -119,27 +99,5 @@ export class LocalMealRepository implements MealRepository {
         ),
       ),
     );
-  }
-
-  // One database call at a time, so no other query slips into an open transaction.
-  private serialize<T>(task: (db: SQLiteDatabase) => Promise<T>): Promise<T> {
-    const result = this.queue.then(async () => task(await this.open()));
-    this.queue = result.catch(() => undefined);
-    return result;
-  }
-
-  private open(): Promise<SQLiteDatabase> {
-    if (this.database === null) {
-      this.database = openDatabaseAsync(DATABASE_NAME)
-        .then(async (db) => {
-          await db.execAsync(CREATE_TABLES);
-          return db;
-        })
-        .catch((error: unknown) => {
-          this.database = null;
-          throw error;
-        });
-    }
-    return this.database;
   }
 }

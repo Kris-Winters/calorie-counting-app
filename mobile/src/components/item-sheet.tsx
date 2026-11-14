@@ -21,6 +21,7 @@ type ItemSheetProps = {
   initialNutrition?: Nutrition;
   onSave: (name: string, nutrition: Nutrition) => Promise<void> | void;
   onRemove?: () => Promise<void> | void;
+  removeLabel?: string;
   onClosed: () => void;
 };
 
@@ -44,7 +45,14 @@ function readItem(fields: Fields): { name: string; nutrition: Nutrition } {
   return { name: fields.name.replace(/\s*\n\s*/g, ' '), nutrition };
 }
 
-export function ItemSheet({ initialName, initialNutrition, onSave, onRemove, onClosed }: ItemSheetProps) {
+export function ItemSheet({
+  initialName,
+  initialNutrition,
+  onSave,
+  onRemove,
+  removeLabel = 'Remove item',
+  onClosed,
+}: ItemSheetProps) {
   const isNew = initialName === undefined;
   const [fields, setFields] = useState<Fields>(() => initialFields(initialName, initialNutrition));
   const [busy, setBusy] = useState<'save' | 'remove' | null>(null);
@@ -191,7 +199,7 @@ export function ItemSheet({ initialName, initialNutrition, onSave, onRemove, onC
       <View style={{ flex: 1, minHeight: spacing.lg }} />
       {onRemove ? (
         <TextButton
-          label="Remove item"
+          label={removeLabel}
           tone="danger"
           align="center"
           onPress={() => run('remove', onRemove)}

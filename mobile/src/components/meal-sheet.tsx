@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { Text, TextInput, View } from 'react-native';
+import Animated, { FadeIn, ReduceMotion } from 'react-native-reanimated';
 
 import type { Meal } from '@/domain/Meal';
 import type { MealId } from '@/domain/MealId';
@@ -8,12 +9,14 @@ import type { Nutrition } from '@/domain/Nutrition';
 import { errorMessage } from '@/error-message';
 import { formatDay, formatTime } from '@/format';
 import { mealService } from '@/meal-service';
-import { spacing, type } from '@/theme';
+import { savedMealService } from '@/saved-meal-service';
+import { colors, motion, radius, sizes, spacing, type } from '@/theme';
 import { useLoader } from '@/use-loader';
 
-import { CloseButton, TextButton } from './buttons';
+import { CloseButton, PillButton, TextButton } from './buttons';
 import { Card, ErrorText, ItemCard, NutritionCard, SectionLabel } from './cards';
 import { EatenAtRow } from './eaten-at-row';
+import { Icon } from './icon';
 import { ItemSheet } from './item-sheet';
 import { ErrorState, LoadingState } from './screen-state';
 import { Sheet, SheetHeader } from './sheet';
@@ -31,7 +34,7 @@ export function MealSheet({
 }) {
   const loaded = useLoader(mealId.value, () => mealService.findMeal(mealId));
   const meal = loaded.data;
-  const [busy, setBusy] = useState<'time' | 'delete' | null>(null);
+  const [busy, setBusy] = useState<'time' | 'remove' | 'delete' | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
   const [closing, setClosing] = useState(false);
@@ -81,9 +84,30 @@ export function MealSheet({
     afterChange();
   };
 
-  const removeItem = (current: Meal, itemId: MealItemId) => async () => {
+  const removeItem = async (current: Meal, itemId: MealItemId) => {
+    if (current.items.length === 1) {
+      await mealService.deleteMeal(current.id);
+      onChanged();
+      setClosing(true);
+      return;
+    }
     await mealService.removeItem(current.id, itemId);
     afterChange();
+  };
+
+  const swipeAway = async (current: Meal, itemId: MealItemId) => {
+    if (busy || loaded.loading) return false;
+    setBusy(current.items.length === 1 ? 'delete' : 'remove');
+    setError(null);
+    try {
+      await removeItem(current, itemId);
+      return true;
+    } catch (failure) {
+      setError(errorMessage(failure));
+      return false;
+    } finally {
+      setBusy(null);
+    }
   };
 
   return (
@@ -123,13 +147,15 @@ export function MealSheet({
             </Text>
             <NutritionCard totals={meal.total()} />
             {loaded.error ? <ErrorText message={loaded.error} /> : null}
-            <SectionLabel>Items · tap one to change it</SectionLabel>
+            <SectionLabel>Items · swipe right to remove, tap to change</SectionLabel>
             {meal.items.map((item) => (
               <ItemCard
                 key={item.id.value}
                 name={item.name}
                 nutrition={item.nutrition}
                 onPress={() => setEditing({ itemId: item.id, name: item.name, nutrition: item.nutrition })}
+                onRemove={() => swipeAway(meal, item.id)}
+                removeLabel={meal.items.length === 1 ? `Remove ${item.name} and delete the meal` : undefined}
                 disabled={busy !== null}
               />
             ))}
@@ -139,6 +165,7 @@ export function MealSheet({
               onChange={(eatenAt) => changeEatenAt(meal, eatenAt)}
               disabled={busy !== null}
             />
+            <KeepCard key={meal.id.value} mealId={meal.id} disabled={busy !== null} />
             {error ? <ErrorText message={error} /> : null}
             <View style={{ flex: 1, minHeight: spacing.lg }} />
             {confirming ? (
@@ -176,10 +203,89 @@ export function MealSheet({
           initialName={editing === 'new' ? undefined : editing.name}
           initialNutrition={editing === 'new' ? undefined : editing.nutrition}
           onSave={saveItem(meal)}
-          onRemove={editing === 'new' ? undefined : removeItem(meal, editing.itemId)}
+          onRemove={editing === 'new' ? undefined : () => removeItem(meal, editing.itemId)}
+          removeLabel={meal.items.length === 1 ? 'Remove item and delete meal' : undefined}
           onClosed={() => setEditing(null)}
         />
       ) : null}
     </>
+  );
+}
+
+function KeepCard({ mealId, disabled }: { mealId: MealId; disabled: boolean }) {
+  const [name, setName] = useState('');
+  const [keeping, setKeeping] = useState(false);
+  const [kept, setKept] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const empty = name.trim() === '';
+  const fade = FadeIn.duration(motion.fade).reduceMotion(ReduceMotion.System);
+
+  const keep = async () => {
+    if (keeping || empty) return;
+    setKeeping(true);
+    setError(null);
+    try {
+      const savedMeal = await savedMealService.saveMeal(mealId, name);
+      setKept(savedMeal.name);
+    } catch (failure) {
+      setError(errorMessage(failure));
+    } finally {
+      setKeeping(false);
+    }
+  };
+
+  return (
+    <Card style={{ marginTop: 10, paddingVertical: 12, paddingLeft: spacing.md, paddingRight: 14 }}>
+      {kept === null ? (
+        <>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7, marginBottom: spacing.sm }}>
+            <Icon name="bookmark" size={16} color={colors.green} />
+            <Text style={type.keepLabel}>Keep as a saved meal</Text>
+          </View>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
+            <TextInput
+              value={name}
+              onChangeText={setName}
+              onSubmitEditing={keep}
+              placeholder="Give it a name"
+              placeholderTextColor={colors.mute}
+              returnKeyType="done"
+              submitBehavior="blurAndSubmit"
+              autoCapitalize="sentences"
+              editable={!keeping && !disabled}
+              accessibilityLabel="Name for the saved meal"
+              cursorColor={colors.green}
+              selectionColor={colors.greenSoft}
+              selectionHandleColor={colors.green}
+              style={[
+                type.bodyMedium,
+                {
+                  flex: 1,
+                  minHeight: sizes.pill + 2,
+                  paddingVertical: 10,
+                  paddingHorizontal: 12,
+                  borderRadius: radius.field,
+                  borderCurve: 'continuous',
+                  backgroundColor: colors.soft,
+                },
+              ]}
+            />
+            <PillButton label="Keep" variant="go" onPress={keep} busy={keeping} disabled={empty || disabled} />
+          </View>
+          {error ? <ErrorText message={error} /> : null}
+        </>
+      ) : (
+        <Animated.View entering={fade} accessibilityLiveRegion="polite">
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7, marginBottom: 6 }}>
+            <Icon name="bookmark" size={16} color={colors.green} filled />
+            <Text style={type.keepLabel}>Kept!</Text>
+          </View>
+          <Text style={type.bodyMedium}>{kept} is one of your regulars now.</Text>
+          <Text style={[type.note, { marginTop: spacing.xxs }]}>
+            Next time it&apos;s under Saved meals, right below where you type.
+          </Text>
+        </Animated.View>
+      )}
+    </Card>
   );
 }
