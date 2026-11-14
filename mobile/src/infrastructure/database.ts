@@ -15,7 +15,8 @@ const CREATE_TABLES = `
     calories INTEGER NOT NULL,
     protein REAL NOT NULL,
     carbs REAL NOT NULL,
-    fat REAL NOT NULL
+    fat REAL NOT NULL,
+    portion REAL NOT NULL DEFAULT 1
   );
   CREATE TABLE IF NOT EXISTS GOAL_PERIOD (
     starts_on TEXT PRIMARY KEY NOT NULL,
@@ -36,6 +37,7 @@ const CREATE_TABLES = `
     protein REAL NOT NULL,
     carbs REAL NOT NULL,
     fat REAL NOT NULL,
+    portion REAL NOT NULL DEFAULT 1,
     PRIMARY KEY (saved_meal_id, position)
   );
 `;
@@ -55,6 +57,8 @@ function open(): Promise<SQLiteDatabase> {
     database = openDatabaseAsync(DATABASE_NAME)
       .then(async (db) => {
         await db.execAsync(CREATE_TABLES);
+        await addPortionColumn(db, 'MEAL_ITEM');
+        await addPortionColumn(db, 'SAVED_MEAL_ITEM');
         return db;
       })
       .catch((error: unknown) => {
@@ -63,4 +67,15 @@ function open(): Promise<SQLiteDatabase> {
       });
   }
   return database;
+}
+
+// A database made before the portion existed lacks the column; its rows get portion 1.
+async function addPortionColumn(
+  db: SQLiteDatabase,
+  table: 'MEAL_ITEM' | 'SAVED_MEAL_ITEM',
+): Promise<void> {
+  const columns = await db.getAllAsync<{ name: string }>(`PRAGMA table_info(${table})`);
+  if (!columns.some((column) => column.name === 'portion')) {
+    await db.execAsync(`ALTER TABLE ${table} ADD COLUMN portion REAL NOT NULL DEFAULT 1`);
+  }
 }

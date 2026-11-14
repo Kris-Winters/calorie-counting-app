@@ -37,6 +37,10 @@ export const colors = {
   proteinTint: 'rgba(229, 83, 75, 0.2)',
   carbsTint: 'rgba(235, 168, 0, 0.26)',
   fatTint: 'rgba(59, 134, 222, 0.2)',
+  portionChoice: '#5E6762',
+  portionChoicePressed: 'rgba(255, 255, 255, 0.6)',
+  portionCaptionOn: '#4C8B66',
+  struck: '#B4BDB7',
   scrim: 'rgba(12, 40, 24, 0.3)',
 } as const;
 
@@ -50,6 +54,7 @@ export const shadows = {
   card: '0 6px 22px rgba(30, 90, 60, 0.09), 0 0 0 1px rgba(16, 60, 36, 0.035)',
   go: '0 6px 16px rgba(30, 158, 90, 0.3)',
   nav: '0 -8px 24px rgba(30, 90, 60, 0.08), 0 0 0 1px rgba(16, 60, 36, 0.035)',
+  portionChoice: '0 3px 10px rgba(30, 90, 60, 0.12)',
 } as const;
 
 export const fonts = {
@@ -73,6 +78,9 @@ export const spacing = {
 
 export const radius = {
   pressed: 12,
+  portionChoice: 12,
+  portionTrack: 16,
+  portionChip: 10,
   field: 14,
   weekDay: 14,
   chartBarTop: 7,
@@ -116,6 +124,9 @@ export const sizes = {
   minus: 22,
   minusBar: { width: 10, height: 2 },
   pencilBadge: 34,
+  portionChoice: 44,
+  portionStep: 40,
+  portionChip: 20,
   burgerWeek: 58,
   navBar: 60,
   navBarBottom: 24,
@@ -174,6 +185,7 @@ export const type = {
   meta: { fontFamily: fonts.regular, fontSize: 12, lineHeight: 16, color: colors.mute, ...tabular },
   metaLetter: { fontFamily: fonts.bold, fontSize: 12, lineHeight: 16 },
   itemName: { fontFamily: fonts.semibold, fontSize: 14, lineHeight: 18, color: colors.ink },
+  portionTag: { fontFamily: fonts.semibold, color: colors.green, ...tabular },
   itemList: { fontFamily: fonts.regular, fontSize: 12.5, lineHeight: 17, color: colors.mute },
   note: { fontFamily: fonts.medium, fontSize: 12, lineHeight: 17, color: colors.mute },
   keepLabel: { fontFamily: fonts.semibold, fontSize: 13, lineHeight: 18, color: colors.greenInk },
@@ -219,4 +231,19 @@ export const type = {
   weekDetailGoal: { fontFamily: fonts.medium, fontSize: 12, lineHeight: 16, color: colors.mute, ...tabular },
   weekDetailLeft: { fontFamily: fonts.medium, fontSize: 11.5, lineHeight: 16, color: colors.mute, ...tabular },
   error: { fontFamily: fonts.medium, fontSize: 13, lineHeight: 18, color: colors.danger },
+  portionChoice: { fontFamily: fonts.bold, fontSize: 17, lineHeight: 20, color: colors.portionChoice, ...tabular },
+  portionCaption: { fontFamily: fonts.semibold, fontSize: 9.5, lineHeight: 12, letterSpacing: 0.19, color: colors.mute },
+  portionFineTune: { fontFamily: fonts.medium, fontSize: 13, lineHeight: 18, color: colors.mute },
+  portionStep: { fontFamily: fonts.medium, fontSize: 22, lineHeight: 26, color: colors.ink },
+  portionValue: { fontFamily: fonts.bold, fontSize: 16, lineHeight: 20, color: colors.ink, ...tabular },
+  portionChip: { fontFamily: fonts.bold, fontSize: 12.5, lineHeight: 16, color: colors.greenInk, ...tabular },
+  struck: {
+    fontFamily: fonts.medium,
+    fontSize: 13,
+    lineHeight: 18,
+    color: colors.struck,
+    textDecorationLine: 'line-through',
+    textDecorationColor: colors.struck,
+    ...tabular,
+  },
 } as const satisfies Record<string, TextStyle>;

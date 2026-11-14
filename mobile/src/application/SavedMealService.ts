@@ -19,7 +19,7 @@ export class SavedMealService {
     if (meal === null) {
       throw new Error('This meal does not exist anymore.');
     }
-    const items = meal.items.map((item) => new ItemDraft(item.name, item.nutrition));
+    const items = meal.items.map((item) => new ItemDraft(item.name, item.nutrition, item.portion));
     const savedMeal = SavedMeal.create(name, items);
     await this.repository.save(savedMeal);
     return savedMeal;

@@ -11,7 +11,7 @@ import { withDatabase } from './database';
 const SELECT_SAVED_MEALS_WITH_ITEMS = `
   SELECT SAVED_MEAL.id AS saved_meal_id, SAVED_MEAL.name AS saved_meal_name,
          SAVED_MEAL_ITEM.name AS item_name, SAVED_MEAL_ITEM.calories, SAVED_MEAL_ITEM.protein,
-         SAVED_MEAL_ITEM.carbs, SAVED_MEAL_ITEM.fat
+         SAVED_MEAL_ITEM.carbs, SAVED_MEAL_ITEM.fat, SAVED_MEAL_ITEM.portion
   FROM SAVED_MEAL
   JOIN SAVED_MEAL_ITEM ON SAVED_MEAL_ITEM.saved_meal_id = SAVED_MEAL.id
 `;
@@ -24,6 +24,7 @@ type SavedMealItemRow = {
   protein: number;
   carbs: number;
   fat: number;
+  portion: number;
 };
 
 export class LocalSavedMealRepository implements SavedMealRepository {
@@ -39,7 +40,7 @@ export class LocalSavedMealRepository implements SavedMealRepository {
         ]);
         for (const [position, item] of savedMeal.items.entries()) {
           await db.runAsync(
-            'INSERT INTO SAVED_MEAL_ITEM (saved_meal_id, position, name, calories, protein, carbs, fat) VALUES (?, ?, ?, ?, ?, ?, ?)',
+            'INSERT INTO SAVED_MEAL_ITEM (saved_meal_id, position, name, calories, protein, carbs, fat, portion) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
             [
               savedMeal.id.value,
               position,
@@ -48,6 +49,7 @@ export class LocalSavedMealRepository implements SavedMealRepository {
               item.nutrition.protein,
               item.nutrition.carbs,
               item.nutrition.fat,
+              item.portion,
             ],
           );
         }
@@ -91,6 +93,7 @@ export class LocalSavedMealRepository implements SavedMealRepository {
             new ItemDraft(
               row.item_name,
               new Nutrition(row.calories, row.protein, row.carbs, row.fat),
+              row.portion,
             ),
         ),
       ),
