@@ -1,10 +1,20 @@
 import { type ComponentRef, type ReactNode, useEffect, useRef, useState } from 'react';
-import { Keyboard, Pressable, Text, TextInput, View } from 'react-native';
+import {
+  Keyboard,
+  type LayoutChangeEvent,
+  Pressable,
+  type StyleProp,
+  Text,
+  TextInput,
+  type TextStyle,
+  View,
+} from 'react-native';
 import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 
 import { Nutrition } from '@/domain/shared/Nutrition';
 import { errorMessage } from '@/helpers/error-message';
 import { addDays, formatCalories, formatGrams, formatNumberInput, parseNumberInput, startOfDay } from '@/helpers/format';
+import { macroCalories } from '@/helpers/macro-split';
 import { goalService } from '@/setup/goal-service';
 import { colors, motion, sizes, spacing, type } from '@/theme';
 import { useLoader } from '@/helpers/use-loader';
@@ -19,20 +29,25 @@ import { Sheet, SheetHeader } from './sheet';
 type Key = 'calories' | 'protein' | 'carbs' | 'fat';
 type Fields = Record<Key, string>;
 type Input = ComponentRef<typeof TextInput>;
-type Row = { key: Key; label: string; unit: 'kcal' | 'g'; marker: ReactNode };
+type Row = { key: Key; label: string; unit: 'kcal' | 'g'; marker: ReactNode; widest: string };
 
 const EMPTY: Fields = { calories: '', protein: '', carbs: '', fat: '' };
 const MAX_LENGTH = 6;
 const UNDERLINE = 2;
+const PLACEHOLDER = '–';
+const VALUE_MIN_WIDTH = 28;
+const MARKER_WIDTH = 18;
+const ROW_GAP = 10;
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 const ROWS: readonly Row[] = [
-  { key: 'calories', label: 'Calories', unit: 'kcal', marker: <Flame size={18} /> },
+  { key: 'calories', label: 'Calories', unit: 'kcal', marker: <Flame size={MARKER_WIDTH} />, widest: '99 999' },
   ...MACROS.map((macro) => ({
     key: macro.key,
     label: macro.label,
     unit: 'g' as const,
+    widest: '9'.repeat(MAX_LENGTH),
     marker: (
       <View style={{ marginHorizontal: spacing.xs }}>
         <Dot color={macro.color} size={9} />
@@ -40,6 +55,26 @@ const ROWS: readonly Row[] = [
     ),
   })),
 ];
+
+function Unseen({
+  children,
+  style,
+  onLayout,
+}: {
+  children: string;
+  style?: StyleProp<TextStyle>;
+  onLayout?: (event: LayoutChangeEvent) => void;
+}) {
+  return (
+    <Text
+      accessible={false}
+      importantForAccessibility="no"
+      onLayout={onLayout}
+      style={[type.value, { opacity: 0 }, style]}>
+      {children}
+    </Text>
+  );
+}
 
 function shortDate(day: Date): string {
   return `${WEEKDAYS[day.getDay()]} ${day.getDate()} ${MONTHS[day.getMonth()]}`;
@@ -78,6 +113,11 @@ function initialFields(goal: Nutrition): Fields {
   };
 }
 
+function caloriesOfMacros(fields: Fields): number {
+  const grams = (key: Key) => readNumber(fields[key]) ?? 0;
+  return macroCalories({ protein: grams('protein'), carbs: grams('carbs'), fat: grams('fat') });
+}
+
 function readTarget(fields: Fields): { target: Nutrition | null; zeros: readonly Row[] } {
   const read = (key: Key) => readNumber(fields[key]);
   const zeros = ROWS.filter((row) => read(row.key) === 0);
@@ -111,6 +151,7 @@ export function GoalSheet({ onChanged, onClosed }: { onChanged: () => void; onCl
   const [confirming, setConfirming] = useState(false);
   const [closing, setClosing] = useState(false);
   const [slow, setSlow] = useState(false);
+  const [inputWidths, setInputWidths] = useState<Partial<Record<Key, number>>>({});
   const inputs = useRef<Partial<Record<Key, Input | null>>>({});
 
   if (fields === null && current !== undefined) {
@@ -126,6 +167,7 @@ export function GoalSheet({ onChanged, onClosed }: { onChanged: () => void; onCl
   const yesterday = shortDate(addDays(today, -1));
   const { target, zeros } = fields ? readTarget(fields) : { target: null, zeros: [] };
   const hint = zeroHint(zeros.filter((row) => row.key !== focused));
+  const fromMacros = fields ? caloriesOfMacros(fields) : 0;
   const changed = (goal: Nutrition | null, key: Key) =>
     goal !== null && fields !== null && readNumber(fields[key]) !== shownValue(goal, key);
   const canSave =
@@ -202,69 +244,95 @@ export function GoalSheet({ onChanged, onClosed }: { onChanged: () => void; onCl
               const next = ROWS[index + 1]?.key;
               const was = current !== null && changed(current, row.key) ? wasLabel(current, row.key) : null;
               const isFocused = focused === row.key;
+              const inputWidth = inputWidths[row.key];
               return (
                 <Pressable
                   key={row.key}
                   accessible={false}
                   onPress={() => inputs.current[row.key]?.focus()}
                   style={{
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    gap: 10,
-                    minHeight: sizes.touch,
                     paddingHorizontal: spacing.md,
                     borderBottomWidth: index < ROWS.length - 1 ? 1 : 0,
                     borderColor: colors.soft,
                   }}>
-                  {row.marker}
-                  <Text style={[type.bodyMedium, { flex: 1 }]}>{row.label}</Text>
-                  {was !== null ? (
+                  <Unseen
+                    style={{ position: 'absolute', paddingLeft: spacing.xs }}
+                    onLayout={(event) => {
+                      const width = event.nativeEvent.layout.width;
+                      setInputWidths((widths) => (widths[row.key] === width ? widths : { ...widths, [row.key]: width }));
+                    }}>
+                    {row.widest}
+                  </Unseen>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: ROW_GAP, minHeight: sizes.touch }}>
+                    {row.marker}
+                    <Text style={[type.bodyMedium, { flex: 1 }]}>{row.label}</Text>
+                    {was !== null ? (
+                      <Animated.Text
+                        entering={FadeIn.duration(motion.fade)}
+                        exiting={FadeOut.duration(motion.fade)}
+                        style={[type.smallLabel, { marginRight: -spacing.xxs }]}>
+                        was {was}
+                      </Animated.Text>
+                    ) : null}
+                    <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                      <View
+                        style={{
+                          paddingHorizontal: 1,
+                          paddingTop: UNDERLINE + 1,
+                          paddingBottom: 1,
+                          borderBottomWidth: UNDERLINE,
+                          borderColor: isFocused ? colors.green : 'transparent',
+                        }}>
+                        <Unseen style={{ minWidth: VALUE_MIN_WIDTH }}>{fields[row.key] || PLACEHOLDER}</Unseen>
+                        <TextInput
+                          ref={(input) => {
+                            inputs.current[row.key] = input;
+                          }}
+                          value={fields[row.key]}
+                          onChangeText={change(row.key)}
+                          onFocus={() => setFocused(row.key)}
+                          onBlur={() => setFocused((key) => (key === row.key ? null : key))}
+                          keyboardType={row.key === 'calories' ? 'number-pad' : 'decimal-pad'}
+                          maxLength={MAX_LENGTH}
+                          returnKeyType={next ? 'next' : 'done'}
+                          submitBehavior={next ? 'submit' : 'blurAndSubmit'}
+                          onSubmitEditing={() => (next ? inputs.current[next]?.focus() : undefined)}
+                          autoFocus={current === null && row.key === 'calories'}
+                          placeholder={PLACEHOLDER}
+                          placeholderTextColor={colors.chevron}
+                          selectTextOnFocus
+                          editable={busy === null}
+                          accessibilityLabel={`${row.label} goal in ${row.unit === 'g' ? 'grams' : 'kcal'}${was !== null ? `, was ${was}` : ''}`}
+                          cursorColor={colors.green}
+                          selectionColor={colors.greenSoft}
+                          selectionHandleColor={colors.green}
+                          style={[
+                            type.value,
+                            {
+                              position: 'absolute',
+                              top: UNDERLINE + 1,
+                              bottom: 1,
+                              right: 1,
+                              ...(inputWidth === undefined ? { left: 1 } : { width: inputWidth }),
+                              padding: 0,
+                              textAlign: 'right',
+                              color: isFocused ? colors.green : colors.ink,
+                            },
+                          ]}
+                        />
+                      </View>
+                      <Text style={[type.valueMute, { marginLeft: 5 }]}>{row.unit}</Text>
+                    </View>
+                  </View>
+                  {row.key === 'calories' && fromMacros > 0 ? (
                     <Animated.Text
                       entering={FadeIn.duration(motion.fade)}
                       exiting={FadeOut.duration(motion.fade)}
-                      style={[type.smallLabel, { marginRight: -spacing.xxs }]}>
-                      was {was}
+                      accessibilityLabel={`Macros add up to ${fromMacros} kcal`}
+                      style={[type.meta, { marginLeft: MARKER_WIDTH + ROW_GAP, marginTop: -spacing.sm, paddingBottom: spacing.sm }]}>
+                      Macros add up to {formatCalories(fromMacros)} kcal
                     </Animated.Text>
                   ) : null}
-                  <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                    <View
-                      style={{
-                        paddingHorizontal: 1,
-                        paddingTop: UNDERLINE + 1,
-                        paddingBottom: 1,
-                        borderBottomWidth: UNDERLINE,
-                        borderColor: isFocused ? colors.green : 'transparent',
-                      }}>
-                      <TextInput
-                        ref={(input) => {
-                          inputs.current[row.key] = input;
-                        }}
-                        value={fields[row.key]}
-                        onChangeText={change(row.key)}
-                        onFocus={() => setFocused(row.key)}
-                        onBlur={() => setFocused((key) => (key === row.key ? null : key))}
-                        keyboardType={row.key === 'calories' ? 'number-pad' : 'decimal-pad'}
-                        maxLength={MAX_LENGTH}
-                        returnKeyType={next ? 'next' : 'done'}
-                        submitBehavior={next ? 'submit' : 'blurAndSubmit'}
-                        onSubmitEditing={() => (next ? inputs.current[next]?.focus() : undefined)}
-                        autoFocus={current === null && row.key === 'calories'}
-                        placeholder="–"
-                        placeholderTextColor={colors.chevron}
-                        selectTextOnFocus
-                        editable={busy === null}
-                        accessibilityLabel={`${row.label} goal in ${row.unit === 'g' ? 'grams' : 'kcal'}${was !== null ? `, was ${was}` : ''}`}
-                        cursorColor={colors.green}
-                        selectionColor={colors.greenSoft}
-                        selectionHandleColor={colors.green}
-                        style={[
-                          type.value,
-                          { minWidth: 28, padding: 0, textAlign: 'right', color: isFocused ? colors.green : colors.ink },
-                        ]}
-                      />
-                    </View>
-                    <Text style={[type.valueMute, { marginLeft: 5 }]}>{row.unit}</Text>
-                  </View>
                 </Pressable>
               );
             })}

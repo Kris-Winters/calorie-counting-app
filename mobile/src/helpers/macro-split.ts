@@ -6,6 +6,11 @@ const KCAL_PER_GRAM = { protein: 4, carbs: 4, fat: 9 } as const;
 
 const ORDER = ['protein', 'carbs', 'fat'] as const;
 
+export function macroCalories(grams: MacroGrams): number {
+  const total = ORDER.reduce((sum, macro) => sum + Math.max(0, grams[macro]) * KCAL_PER_GRAM[macro], 0);
+  return Math.round(Math.round(total * 1_000_000) / 1_000_000);
+}
+
 export function macroSplit(grams: MacroGrams): MacroSplit | null {
   const energy = ORDER.map((macro) => Math.max(0, grams[macro]) * KCAL_PER_GRAM[macro]);
   const total = energy.reduce((sum, value) => sum + value, 0);
