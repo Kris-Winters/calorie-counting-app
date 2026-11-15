@@ -286,7 +286,7 @@ function KeepCard({ mealId, disabled }: { mealId: MealId; disabled: boolean }) {
           </View>
           <Text style={type.bodyMedium}>{kept} is one of your regulars now.</Text>
           <Text style={[type.note, { marginTop: spacing.xxs }]}>
-            Next time it&apos;s under Saved meals, right below where you type.
+            Next time it&apos;s behind the bookmark, right next to where you type.
           </Text>
         </Animated.View>
       )}
