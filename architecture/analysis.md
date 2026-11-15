@@ -1,12 +1,12 @@
 # Calorie-counting app – Analysis
 
-You type what you ate, an AI estimates the calories and macros, and the micronutrients where it knows them, and the app keeps the meal and shows the totals per day. A daily goal gives those totals something to aim at, a saved meal can be logged again without the AI, a week overview shows seven days at once, and a calories trend shows the last weeks and months. One app for iOS and Android, with all data on the device.
+You type what you ate, an AI estimates the calories and macros, and the micronutrients where it knows them, and the app keeps the meal and shows the totals per day. A daily goal gives those totals something to aim at, a saved meal can be logged again without the AI, a week overview shows seven days at once, a calories trend shows the last weeks and months, and a caffeine curve shows hour by hour how much caffeine is still in you. One app for iOS and Android, with all data on the device.
 
 ## 1. Subdomains
 
 | Subdomain            | Type    | Rationale                                                                 |
 |----------------------|---------|---------------------------------------------------------------------------|
-| Meal logging         | Core    | The purpose of the app: the diary of what you ate, the totals per day, the daily goal they are held against and the meals saved to log again. |
+| Meal logging         | Core    | The purpose of the app: the diary of what you ate, the totals per day, the daily goal they are held against, the meals saved to log again and the caffeine curve worked out from the diary. |
 | Nutrition estimation | Generic | The AI that turns a typed description into calories, macros and the micronutrients it knows, used as it is. |
 
 ## 2. Bounded contexts
@@ -15,7 +15,7 @@ You type what you ate, an AI estimates the calories and macros, and the micronut
 %%{init: {"flowchart": {"wrappingWidth": 400}}}%%
 flowchart LR
     subgraph ML["Meal logging"]
-        M["Meal, MealItem, Nutrition, Micronutrients<br/>GoalPeriod, SavedMeal, ItemDraft<br/>MealId, MealItemId, SavedMealId"]
+        M["Meal, MealItem, Nutrition, Micronutrients<br/>GoalPeriod, SavedMeal, ItemDraft<br/>CaffeineCurve, CaffeineDose, SleepSchedule<br/>MealId, MealItemId, SavedMealId"]
     end
     subgraph NE["Nutrition estimation"]
         N["External AI"]
@@ -27,6 +27,8 @@ flowchart LR
 One bounded context per subdomain. Meal logging is the app and the only part we build. Nutrition estimation is the AI, outside the app.
 
 The daily goal and the saved meals live in Meal logging too. They speak the same language of calories and macros, so a context of their own would only add an integration between two contexts.
+
+The caffeine curve and the bedtime live in Meal logging as well. The curve is worked out from the meals, and the bedtime is only there to be drawn on it.
 
 ## 3. Tactical design: Meal logging
 
@@ -59,6 +61,12 @@ classDiagram
         rename(name)
         changeItems(items)
     }
+    class SleepSchedule {
+        <<AggregateRoot>>
+        bedtime
+        changeBedtime(bedtime)
+        removeBedtime()
+    }
     class ItemDraft {
         <<ValueObject>>
         name
@@ -72,6 +80,15 @@ classDiagram
         carbs
         fat
         micros
+    }
+    class CaffeineCurve {
+        <<ValueObject>>
+        levelAt(moment)
+    }
+    class CaffeineDose {
+        <<ValueObject>>
+        takenAt
+        amount
     }
     class MealId {
         <<ValueObject>>
@@ -107,16 +124,17 @@ classDiagram
     SavedMeal "1" *-- "1..*" ItemDraft : items
     ItemDraft --> Nutrition
     Nutrition --> Micronutrients
+    CaffeineCurve "1" *-- "0..*" CaffeineDose : doses
 ```
 
 | Building block | Elements                                                        |
 |----------------|-----------------------------------------------------------------|
-| Aggregate root | `Meal` (owns its items), `GoalPeriod`, `SavedMeal` (owns its items) |
+| Aggregate root | `Meal` (owns its items), `GoalPeriod`, `SavedMeal` (owns its items), `SleepSchedule` |
 | Entity         | `MealItem`, with a `MealItemId` that is unique within its `Meal` |
-| Value object   | `MealId`, `MealItemId`, `SavedMealId`, `Nutrition` (calories, protein, carbs, fat and its `Micronutrients`), `Micronutrients` (twelve amounts that can each be empty), `ItemDraft` (a name, its `Nutrition` and a portion) |
-| Domain event   | None: no other context needs to know when a meal, a goal or a saved meal changes |
+| Value object   | `MealId`, `MealItemId`, `SavedMealId`, `Nutrition` (calories, protein, carbs, fat and its `Micronutrients`), `Micronutrients` (twelve amounts that can each be empty), `ItemDraft` (a name, its `Nutrition` and a portion), `CaffeineDose` (a moment and an amount of caffeine), `CaffeineCurve` (the doses around a day, with the level at any moment) |
+| Domain event   | None: no other context needs to know when a meal, a goal, a saved meal or the bedtime changes |
 
-There are three aggregates because there are three things that change on their own. No rule needs a meal, a goal and a saved meal to be right in the same transaction, so each one is loaded and saved alone. They do not refer to each other.
+There are four aggregates because there are four things that change on their own. No rule needs a meal, a goal, a saved meal and the bedtime to be right in the same transaction, so each one is loaded and saved alone. They do not refer to each other.
 
 ### Meal
 
@@ -173,6 +191,40 @@ Invariants on `SavedMeal`:
 - A saved meal made from scratch gets its name and its items typed in. No meal is logged for it, and it follows the same invariants.
 - Logging a saved meal is not a new action. Its items become a normal `Meal` at once, without a check: you chose them yourself, so there is nothing to verify.
 
+### SleepSchedule
+
+A `SleepSchedule` holds the bedtime: a time of day such as 23:00, the same for every day. It is optional.
+
+Invariants on `SleepSchedule`:
+
+1. There is one sleep schedule. It has no id, because there is no second one to tell it apart from.
+2. The bedtime is either empty or a time of day, from 00:00 up to and including 23:59.
+
+- The bedtime is only there to mark a moment on the caffeine curve. No rule of a meal, a goal or a saved meal looks at it.
+- A change counts for every day, earlier days included. There is no history of bedtimes, unlike the goal: nothing is held against the bedtime of an earlier day.
+- Removing the bedtime leaves the schedule without one. The caffeine curve is then shown without a bedtime.
+
+### Caffeine curve
+
+The caffeine curve says how much caffeine is still in the body at any moment. It is worked out from the meals.
+
+Rules of the caffeine curve:
+
+1. A meal with known caffeine above 0 is one dose, at its `eatenAt`.
+2. A dose counts in full from its moment and halves every 5 hours.
+3. The level at a moment is the sum of what is left of every dose taken at or before it.
+4. A meal without known caffeine counts as nothing.
+5. The curve is calculated, never stored.
+
+- A `CaffeineDose` is a moment and an amount of caffeine in mg, above 0. The amount is the caffeine in the total of its meal, so the portion of each item is counted.
+- A `CaffeineCurve` holds the doses and answers `levelAt(moment)`. After 5 hours half of a dose is left and after 10 hours a quarter: 95 mg at 08:00 is 47.5 mg at 13:00.
+- The 5 hours is the half-life of caffeine in an average healthy adult. It is one fixed number, not a setting. In real people it runs from about 1.5 to 9.5 hours, so the curve is an estimate and not a measurement.
+- A dose counts in full from its moment. In the body the caffeine arrives over about half an hour; the curve leaves that out, so it is only off for that first stretch.
+- A meal with a time in the future is a dose too, so a coffee that is logged ahead already shows in the curve.
+- The part of the curve after now is a prediction: what is left if nothing more is taken.
+- The curve only counts what is known, like the micronutrient totals, so it can be lower than what is really in the body.
+- The curve does not know the bedtime. A screen asks the curve for the level at the bedtime.
+
 ### Queries
 
 The total for a day is the sum of the meals with an `eatenAt` on that day. It is a query, not an aggregate: no rule covers a whole day.
@@ -180,6 +232,8 @@ The total for a day is the sum of the meals with an `eatenAt` on that day. It is
 The week overview is a query too: the total and the goal of each of the seven days, Monday to Sunday, of the week that holds the chosen day.
 
 The days overview is the same for any stretch of days: the total and the goal of each day from a first day up to and including a last day. The calories trend reads it for the last weeks or months. The week overview is the days overview of one week.
+
+The caffeine curve of a day is a query as well: the curve of the doses from two days before the day up to and including the day after it. Two days back is enough, because after 48 hours less than 0.2% of a dose is left.
 
 ## 4. Class diagram
 
@@ -220,6 +274,12 @@ classDiagram
             rename(name: String)
             changeItems(items: List~ItemDraft~)
         }
+        class SleepSchedule {
+            <<AggregateRoot>>
+            bedtime: Time [0..1]
+            changeBedtime(bedtime: Time)
+            removeBedtime()
+        }
         class Nutrition {
             <<ValueObject>>
             calories: int
@@ -240,6 +300,16 @@ classDiagram
             day: Date
             total: Nutrition
             goal: Nutrition [0..1]
+        }
+        class CaffeineCurve {
+            <<ValueObject>>
+            doses: List~CaffeineDose~
+            levelAt(moment: DateTime) decimal
+        }
+        class CaffeineDose {
+            <<ValueObject>>
+            takenAt: DateTime
+            amount: decimal
         }
         class MealId {
             <<ValueObject>>
@@ -270,6 +340,11 @@ classDiagram
             findById(id: SavedMealId) SavedMeal
             findAll() List~SavedMeal~
             delete(id: SavedMealId)
+        }
+        class SleepScheduleRepository {
+            <<interface>>
+            save(schedule: SleepSchedule)
+            find() SleepSchedule
         }
         class NutritionEstimator {
             <<interface>>
@@ -305,6 +380,7 @@ classDiagram
             totalOfDay(day) Nutrition
             weekOverview(day) List~DaySummary~
             daysOverview(from, to) List~DaySummary~
+            caffeineCurve(day) CaffeineCurve
         }
         class GoalService {
             setGoal(target)
@@ -320,11 +396,17 @@ classDiagram
             findSavedMeal(savedMealId) SavedMeal
             savedMeals() List~SavedMeal~
         }
+        class SleepService {
+            setBedtime(bedtime)
+            removeBedtime()
+            bedtime() Time
+        }
     }
     namespace Infrastructure {
         class LocalMealRepository
         class LocalGoalPeriodRepository
         class LocalSavedMealRepository
+        class LocalSleepScheduleRepository
         class AiNutritionEstimator
     }
     Meal --> MealId : identity
@@ -337,31 +419,37 @@ classDiagram
     ItemDraft --> Nutrition
     DaySummary --> Nutrition
     Nutrition --> Micronutrients
+    CaffeineCurve "1" *-- "0..*" CaffeineDose : doses
     MealRepository ..> Meal : stores
     GoalPeriodRepository ..> GoalPeriod : stores
     SavedMealRepository ..> SavedMeal : stores
+    SleepScheduleRepository ..> SleepSchedule : stores
     NutritionEstimator ..> ItemDraft : returns
     MealService --> MealRepository
     MealService --> NutritionEstimator
     MealService --> GoalPeriodRepository
     MealService ..> Meal
     MealService ..> DaySummary
+    MealService ..> CaffeineCurve
     GoalService --> GoalPeriodRepository
     GoalService ..> GoalPeriod
     SavedMealService --> SavedMealRepository
     SavedMealService --> MealRepository
     SavedMealService ..> SavedMeal
+    SleepService --> SleepScheduleRepository
+    SleepService ..> SleepSchedule
     LocalMealRepository ..|> MealRepository
     LocalGoalPeriodRepository ..|> GoalPeriodRepository
     LocalSavedMealRepository ..|> SavedMealRepository
+    LocalSleepScheduleRepository ..|> SleepScheduleRepository
     AiNutritionEstimator ..|> NutritionEstimator
 ```
 
 | Layer          | Classes                                                                                   | Role                                                                                   |
 |----------------|-------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------|
-| Domain         | `Meal`, `MealItem`, `GoalPeriod`, `SavedMeal`, `Nutrition`, `Micronutrients`, `ItemDraft`, `DaySummary`, `MealId`, `MealItemId`, `SavedMealId`, `MealRepository`, `GoalPeriodRepository`, `SavedMealRepository`, `NutritionEstimator` | The model, its rules and the interfaces it needs from outside. |
-| Application    | `MealService`, `GoalService`, `SavedMealService`                                          | One service per aggregate. Each carries out one action at a time: loads an aggregate, calls it, saves it. |
-| Infrastructure | `LocalMealRepository`, `LocalGoalPeriodRepository`, `LocalSavedMealRepository`, `AiNutritionEstimator` | The real work behind the interfaces: the database on the phone and the call to the AI. |
+| Domain         | `Meal`, `MealItem`, `GoalPeriod`, `SavedMeal`, `SleepSchedule`, `Nutrition`, `Micronutrients`, `ItemDraft`, `DaySummary`, `CaffeineCurve`, `CaffeineDose`, `MealId`, `MealItemId`, `SavedMealId`, `MealRepository`, `GoalPeriodRepository`, `SavedMealRepository`, `SleepScheduleRepository`, `NutritionEstimator` | The model, its rules and the interfaces it needs from outside. |
+| Application    | `MealService`, `GoalService`, `SavedMealService`, `SleepService`                          | One service per aggregate. Each carries out one action at a time: loads an aggregate, calls it, saves it. |
+| Infrastructure | `LocalMealRepository`, `LocalGoalPeriodRepository`, `LocalSavedMealRepository`, `LocalSleepScheduleRepository`, `AiNutritionEstimator` | The real work behind the interfaces: the database on the phone and the call to the AI. |
 
 - An `ItemDraft` is an item that is not in a meal yet: a name, its `Nutrition` and a portion. `estimate` returns a list of them for the typed description, each with portion 1; the manual form makes one; a `SavedMeal` holds them. `logMeal` turns the checked drafts into a `Meal` with `MealItem`s.
 - `AiNutritionEstimator` is the anti-corruption layer: it translates the AI's answer into `ItemDraft`s, so nothing else in the app knows the AI's format.
@@ -372,7 +460,7 @@ classDiagram
 - `total()` on a `MealItem` and on an `ItemDraft` is what the item counts for: its `Nutrition` times its portion, with the calories rounded to a whole kcal. A known micronutrient is multiplied too; an empty one stays empty. `Meal.total()` is the sum of the `total()` of its items. In a sum, each micronutrient adds up the known amounts. A screen that shows drafts before they are saved, or the items of a saved meal, adds up the same `total()`.
 - The portion travels with the name and the numbers: `addItem` and `changeItem` take all three, so one Save in the item sheet is one action. There is no separate action for the portion.
 - There is one repository per aggregate root, and none for an entity or a value object.
-- `[0..1]` means the value can be missing: a `GoalPeriod` without a target, a day without a goal, a micronutrient that is not known.
+- `[0..1]` means the value can be missing: a `GoalPeriod` without a target, a day without a goal, a micronutrient that is not known, a `SleepSchedule` without a bedtime.
 - `micros` on `Nutrition` is always there; only the twelve amounts inside it can be empty. A `Nutrition` of which no micronutrient is known has a `Micronutrients` with twelve empty amounts.
 - `GoalPeriodRepository.findByDay` returns the period a day falls in: the last one that starts on or before it, or nothing when there is none.
 - `setGoal` asks for the period of today. If that period starts today, it calls `changeTarget`; otherwise it makes a new period that starts today. `removeGoal` works the same way with `removeTarget`. Either way one period is saved. `goalOfDay` returns the target of the period the day falls in, or nothing.
@@ -383,6 +471,12 @@ classDiagram
 - A `DaySummary` is one day of an overview: the day, its total and its goal when it has one. It is calculated, never stored. `weekOverview` returns seven of them, Monday to Sunday, for the week that holds the given day. That is why `MealService` also reads the `GoalPeriodRepository`.
 - `daysOverview` returns one `DaySummary` for each day from the first up to and including the last. It reads the meals of those days in one go (`findByDays`) and every goal period (`findAll`), and works out each day's total and goal from them.
 - `findByDays` returns the meals with an `eatenAt` from the first day up to and including the last. `findAll` returns every goal period, sorted by start day.
+- `caffeineCurve` returns the caffeine curve around a day. It reads the meals from two days before the day up to and including the day after it in one go (`findByDays`), makes a `CaffeineDose` of every meal with known caffeine above 0, and returns them as one `CaffeineCurve`.
+- `levelAt` returns the mg of caffeine left at a moment: every dose taken at or before it, halved once for every 5 hours since. A dose taken after the moment does not count yet. A curve without doses is 0 everywhere.
+- `Time` is a time of day without a date, such as 23:00. It is kept as the whole minutes after midnight, from 0 to 1439.
+- `SleepScheduleRepository.find` returns the one sleep schedule. When no bedtime was ever saved, it returns a schedule without a bedtime, so it never returns nothing.
+- `setBedtime` loads the schedule, calls `changeBedtime` and saves it. `removeBedtime` works the same way with `removeBedtime`. `bedtime` returns the bedtime, or nothing.
+- The curve and the bedtime meet in the screen: it asks `caffeineCurve` for the curve and `bedtime` for the bedtime, and then asks the curve for the level at that moment.
 - Dependencies point inwards: the domain knows nothing of the database or the AI. The screens are not in this diagram; they call the services.
 
 ## 5. Actors
@@ -400,9 +494,11 @@ classDiagram
 | `User` | `rename`, `changeItems`                         | `SavedMeal`                                    | -     |
 | `User` | `deleteSavedMeal`                               | `SavedMeal`                                    | -     |
 | `User` | Log a saved meal (`savedMeals`, then `logMeal`) | `Meal`                                         | -     |
+| `User` | `setBedtime`, `removeBedtime`                   | `SleepSchedule`                                | -     |
 | `User` | View the daily log (`mealsOfDay`, `totalOfDay`, `goalOfDay`) | - (only reads)                    | -     |
 | `User` | View the week (`weekOverview`)                  | - (only reads)                                 | -     |
 | `User` | View the calories trend (`daysOverview`)        | - (only reads)                                 | -     |
+| `User` | View the caffeine curve (`caffeineCurve`, `bedtime`) | - (only reads)                            | -     |
 | `User` | Open a logged meal (`findMeal`)                 | - (only reads)                                 | -     |
 
 There is one actor, the `User`, and no roles: nobody else uses the app. The AI is not an actor: it never starts anything, it only answers when the app asks.
@@ -472,6 +568,10 @@ erDiagram
         decimal zinc "empty when not known"
         decimal portion
     }
+    SLEEP_SCHEDULE {
+        int id PK "always 1"
+        time bedtime "empty when not set"
+    }
 ```
 
 | Class        | In the database                                                        |
@@ -483,16 +583,19 @@ erDiagram
 | `Nutrition`  | No table: the columns `calories`, `protein`, `carbs` and `fat` of `MEAL_ITEM`, `GOAL_PERIOD` and `SAVED_MEAL_ITEM` |
 | `Micronutrients` | No table: the twelve columns from `caffeine` to `zinc` of `MEAL_ITEM` and `SAVED_MEAL_ITEM`. `GOAL_PERIOD` has none, because a target has no micronutrients |
 | `ItemDraft`  | In a `SavedMeal`: a row of `SAVED_MEAL_ITEM`. The drafts of an estimate are not stored |
+| `SleepSchedule` | Table `SLEEP_SCHEDULE`, with at most one row                        |
 | `DaySummary` | Not stored                                                             |
+| `CaffeineDose`, `CaffeineCurve` | Not stored                                          |
 
 - One `MEAL` has one or more `MEAL_ITEM`s; a `MEAL_ITEM` belongs to exactly one `MEAL`. Deleting a meal deletes its items.
 - One `SAVED_MEAL` has one or more `SAVED_MEAL_ITEM`s. Deleting a saved meal deletes its items.
 - An `ItemDraft` is a value object, so a `SAVED_MEAL_ITEM` has no id of its own. Its key is the saved meal it belongs to plus its `position` in the list.
-- `GOAL_PERIOD` stands alone, and no line runs from `SAVED_MEAL` to `MEAL`: the three aggregates do not refer to each other.
+- `GOAL_PERIOD` and `SLEEP_SCHEDULE` stand alone, and no line runs from `SAVED_MEAL` to `MEAL`: the four aggregates do not refer to each other.
+- `SLEEP_SCHEDULE` holds at most one row, with the fixed key 1, because there is only one sleep schedule. No row yet means the same as an empty `bedtime`: no bedtime.
 - A `GOAL_PERIOD` without a goal has its four number columns empty.
 - A value object has no identity, so `Nutrition` lives in the row of the thing it belongs to.
 - The ids are UUIDs that the app makes itself.
 - Both item tables have a `portion` column, next to the numbers for the whole portion. An item that was stored before the portion existed has portion 1.
 - Both item tables have twelve micronutrient columns. A column is empty when the amount is not known, which is different from 0. An item that was stored before the micronutrients existed has all twelve empty.
-- Nothing calculated is stored: no item total, no meal total, no day total, no "kcal left", no week or days overview. The typed description is not stored either.
-- The database is SQLite on the device (`expo-sqlite`). The three repositories in the infrastructure layer are the only classes that talk to it.
+- Nothing calculated is stored: no item total, no meal total, no day total, no "kcal left", no week or days overview, no caffeine dose or curve. The typed description is not stored either.
+- The database is SQLite on the device (`expo-sqlite`). The four repositories in the infrastructure layer are the only classes that talk to it.

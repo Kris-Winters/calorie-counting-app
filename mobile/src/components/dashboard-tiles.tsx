@@ -2,12 +2,14 @@ import type { ReactNode } from 'react';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 
+import type { CaffeineCurve } from '@/domain/meal/CaffeineCurve';
 import type { DaySummary } from '@/domain/shared/DaySummary';
 import { daysWithinGoal, type GoalRing, goalRing } from '@/helpers/dashboard';
 import { isSameDay } from '@/helpers/format';
 import type { Loaded } from '@/helpers/use-loader';
 import { colors, fonts, sizes, type } from '@/theme';
 
+import { CaffeineTile } from './caffeine-tile';
 import { CaloriesTrendTile } from './calories-trend-tile';
 import { Card } from './cards';
 import { MicrosTile } from './micros-tile';
@@ -176,15 +178,23 @@ function WithinTile({ summaries, today }: { summaries: readonly DaySummary[]; to
 export function DashboardTiles({
   summaries,
   today,
+  now,
   trend,
+  caffeine,
+  bedtime,
   onOpenTrend,
   onOpenMicros,
+  onOpenCaffeine,
 }: {
   summaries: readonly DaySummary[];
   today: Date;
+  now: Date;
   trend: Loaded<readonly DaySummary[]>;
+  caffeine: Loaded<CaffeineCurve>;
+  bedtime: number | null;
   onOpenTrend: () => void;
   onOpenMicros: () => void;
+  onOpenCaffeine: () => void;
 }) {
   const todaySummary = summaries.find((summary) => isSameDay(summary.day, today));
   return (
@@ -194,6 +204,7 @@ export function DashboardTiles({
         <WithinTile summaries={summaries} today={today} />
       </View>
       <MicrosTile total={todaySummary?.total ?? null} onPress={onOpenMicros} />
+      <CaffeineTile curve={caffeine} bedtime={bedtime} day={today} now={now} onPress={onOpenCaffeine} />
     </>
   );
 }

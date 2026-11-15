@@ -52,6 +52,10 @@ const CREATE_TABLES = `
     ${ITEM_COLUMNS},
     PRIMARY KEY (saved_meal_id, position)
   );
+  CREATE TABLE IF NOT EXISTS SLEEP_SCHEDULE (
+    id INTEGER PRIMARY KEY NOT NULL CHECK (id = 1),
+    bedtime TEXT
+  );
 `;
 
 let database: Promise<SQLiteDatabase> | null = null;

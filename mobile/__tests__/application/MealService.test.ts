@@ -1,6 +1,7 @@
 import { MealService } from '@/application/MealService';
 import { GoalPeriod } from '@/domain/goal-period/GoalPeriod';
 import type { GoalPeriodRepository } from '@/domain/goal-period/GoalPeriodRepository';
+import { CaffeineDose } from '@/domain/meal/CaffeineDose';
 import type { Meal } from '@/domain/meal/Meal';
 import type { MealId } from '@/domain/meal/MealId';
 import type { MealRepository } from '@/domain/meal/MealRepository';
@@ -316,5 +317,51 @@ describe('MealService', () => {
     const week = await service.weekOverview(new Date(2026, 10, 14));
 
     expect(week[4].total.micros.fibre).toBe(2.2);
+  });
+  it('makes the caffeine curve of a day from its meals with known caffeine', async () => {
+    const service = new MealService(new InMemoryMealRepository(), unusedEstimator, noGoals);
+    await service.logMeal(new Date(2026, 10, 14, 8, 10), [
+      new ItemDraft('Coffee (1 cup)', new Nutrition(2, 0, 0, 0, new Micronutrients({ caffeine: 95 }))),
+    ]);
+    await service.logMeal(new Date(2026, 10, 14, 12, 45), [
+      new ItemDraft('Chicken wrap (1 large)', new Nutrition(530, 32, 52, 21)),
+    ]);
+
+    const curve = await service.caffeineCurve(new Date(2026, 10, 14));
+
+    expect(curve.doses).toEqual([new CaffeineDose(new Date(2026, 10, 14, 8, 10), 95)]);
+  });
+
+  it('counts a dose from two days before in the caffeine curve of a day', async () => {
+    const service = new MealService(new InMemoryMealRepository(), unusedEstimator, noGoals);
+    await service.logMeal(new Date(2026, 10, 12, 0, 0), [
+      new ItemDraft('Espresso (1 cup)', new Nutrition(2, 0, 0, 0, new Micronutrients({ caffeine: 65 }))),
+    ]);
+
+    const curve = await service.caffeineCurve(new Date(2026, 10, 14));
+
+    expect(curve.doses).toEqual([new CaffeineDose(new Date(2026, 10, 12, 0, 0), 65)]);
+  });
+
+  it('leaves a dose from three days before out of the caffeine curve of a day', async () => {
+    const service = new MealService(new InMemoryMealRepository(), unusedEstimator, noGoals);
+    await service.logMeal(new Date(2026, 10, 11, 23, 59), [
+      new ItemDraft('Espresso (1 cup)', new Nutrition(2, 0, 0, 0, new Micronutrients({ caffeine: 65 }))),
+    ]);
+
+    const curve = await service.caffeineCurve(new Date(2026, 10, 14));
+
+    expect(curve.doses).toEqual([]);
+  });
+
+  it('counts a dose that is logged ahead for the next day in the caffeine curve of a day', async () => {
+    const service = new MealService(new InMemoryMealRepository(), unusedEstimator, noGoals);
+    await service.logMeal(new Date(2026, 10, 15, 0, 30), [
+      new ItemDraft('Cola (1 can)', new Nutrition(139, 0, 35, 0, new Micronutrients({ caffeine: 32 }))),
+    ]);
+
+    const curve = await service.caffeineCurve(new Date(2026, 10, 14));
+
+    expect(curve.doses).toEqual([new CaffeineDose(new Date(2026, 10, 15, 0, 30), 32)]);
   });
 });

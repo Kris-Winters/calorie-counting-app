@@ -1,3 +1,4 @@
+import { CaffeineCurve } from '@/domain/meal/CaffeineCurve';
 import { DaySummary } from '@/domain/shared/DaySummary';
 import type { GoalPeriodRepository } from '@/domain/goal-period/GoalPeriodRepository';
 import type { ItemDraft } from '@/domain/shared/ItemDraft';
@@ -110,6 +111,12 @@ export class MealService {
       summaries.push(new DaySummary(day, totalOf(mealsOfDay), goal));
     }
     return summaries;
+  }
+
+  async caffeineCurve(day: Date): Promise<CaffeineCurve> {
+    const from = new Date(day.getFullYear(), day.getMonth(), day.getDate() - 2);
+    const to = new Date(day.getFullYear(), day.getMonth(), day.getDate() + 1);
+    return CaffeineCurve.fromMeals(await this.repository.findByDays(from, to));
   }
 
   private async load(mealId: MealId): Promise<Meal> {
