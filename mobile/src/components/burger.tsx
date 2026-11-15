@@ -17,7 +17,17 @@ export function Burger({ size }: { size: number }) {
   );
 }
 
-export function BurgerSays({ size, children, tone = 'plain' }: { size: number; children: string; tone?: 'plain' | 'error' }) {
+export function BurgerSays({
+  size,
+  children,
+  tone = 'plain',
+  small = false,
+}: {
+  size: number;
+  children: string;
+  tone?: 'plain' | 'error';
+  small?: boolean;
+}) {
   return (
     <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 6 }}>
       <Burger size={size} />
@@ -25,9 +35,9 @@ export function BurgerSays({ size, children, tone = 'plain' }: { size: number; c
         accessibilityLiveRegion="polite"
         style={{
           flexShrink: 1,
-          marginBottom: 14,
-          paddingVertical: 9,
-          paddingHorizontal: 14,
+          marginBottom: small ? 7 : 14,
+          paddingVertical: small ? 6 : 9,
+          paddingHorizontal: small ? 11 : 14,
           backgroundColor: colors.surface,
           borderTopLeftRadius: radius.bubble,
           borderTopRightRadius: radius.bubble,
@@ -35,7 +45,9 @@ export function BurgerSays({ size, children, tone = 'plain' }: { size: number; c
           borderBottomLeftRadius: radius.bubbleTail,
           boxShadow: shadows.card,
         }}>
-        <Text selectable style={[type.bodyMedium, tone === 'error' ? { color: colors.danger } : null]}>
+        <Text
+          selectable
+          style={[small ? type.bubbleSmall : type.bodyMedium, tone === 'error' ? { color: colors.danger } : null]}>
           {children}
         </Text>
       </View>

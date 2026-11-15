@@ -44,6 +44,8 @@ type NewMeal = { items: readonly ItemDraft[]; eatenAt?: Date };
 type Pending = { text: string; eatenAt?: Date };
 type Panel = 'goal' | 'time' | null;
 
+const SHADOW_ROOM = 16;
+
 function openableDay(key: string | undefined, today: Date): Date | null {
   const day = key ? fromDayKey(key) : null;
   return day !== null && day.getTime() <= today.getTime() ? day : null;
@@ -251,9 +253,15 @@ export default function DayScreen() {
           <View style={{ flex: 1 }}>
             <ScrollView
               ref={scrollRef}
-              style={{ flex: 1 }}
+              style={{ flex: 1, marginHorizontal: -spacing.screen, marginBottom: -SHADOW_ROOM }}
               keyboardShouldPersistTaps="handled"
-              contentContainerStyle={{ flexGrow: 1, justifyContent: 'flex-end', paddingTop: spacing.xs, paddingBottom: spacing.md }}
+              contentContainerStyle={{
+                flexGrow: 1,
+                justifyContent: 'flex-end',
+                paddingTop: spacing.xs,
+                paddingHorizontal: spacing.screen,
+                paddingBottom: spacing.md + SHADOW_ROOM,
+              }}
               scrollEventThrottle={16}
               onLayout={(event) => setListHeight(event.nativeEvent.layout.height)}
               onScroll={(event) => setAtTop(event.nativeEvent.contentOffset.y <= 1)}
@@ -313,8 +321,8 @@ export default function DayScreen() {
               <Animated.View
                 key={said.text}
                 entering={FadeIn.duration(motion.fade)}
-                style={{ marginBottom: 10 }}>
-                <BurgerSays size={sizes.burgerDaySays} tone={said.tone}>
+                style={{ marginBottom: 8 }}>
+                <BurgerSays size={sizes.burgerDaySmall} tone={said.tone} small>
                   {said.text}
                 </BurgerSays>
               </Animated.View>
