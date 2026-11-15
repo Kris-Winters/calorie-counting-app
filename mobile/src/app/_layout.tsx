@@ -37,6 +37,7 @@ export default function RootLayout() {
         <Stack.Screen name="calories-trend" />
         <Stack.Screen name="micros" />
         <Stack.Screen name="caffeine" />
+        <Stack.Screen name="scan" options={{ animation: 'slide_from_bottom', contentStyle: { backgroundColor: colors.camera } }} />
       </Stack>
     </GestureHandlerRootView>
   );

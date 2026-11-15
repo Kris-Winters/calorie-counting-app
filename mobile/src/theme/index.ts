@@ -77,6 +77,16 @@ export const colors = {
   addModuleFill: 'rgba(226, 244, 233, 0.45)',
   dropSlotBorder: '#B5D9C3',
   dropSlotFill: 'rgba(226, 244, 233, 0.5)',
+  camera: '#161613',
+  onCamera: '#FFFFFF',
+  cameraScrim: 'rgba(8, 12, 10, 0.3)',
+  glass: 'rgba(255, 255, 255, 0.16)',
+  glassOn: 'rgba(255, 255, 255, 0.9)',
+  scanLine: '#47D98A',
+  quickChoice: '#F5F7F5',
+  quickChoiceText: '#3E4842',
+  quietLink: '#4A544E',
+  fieldHint: '#B4BDB7',
 } as const;
 
 export const gradients = {
@@ -99,6 +109,14 @@ export const shadows = {
   microEditing: 'inset 0 0 0 1.5px rgba(30, 158, 90, 0.5)',
   doneBar: '0 12px 28px rgba(30, 158, 90, 0.32), 0 0 0 1px rgba(16, 60, 36, 0.05)',
   lifted: '0 34px 50px -18px rgba(12, 48, 28, 0.42), 0 10px 22px rgba(12, 48, 28, 0.12), 0 0 0 1px rgba(16, 60, 36, 0.05)',
+  glass: 'inset 0 0 0 1px rgba(255, 255, 255, 0.14)',
+  tray: '0 16px 34px rgba(0, 0, 0, 0.35)',
+  scanFrame: '0 0 0 999px rgba(8, 10, 9, 0.5)',
+  scanLine: '0 0 10px 2px rgba(71, 217, 138, 0.65)',
+  logButton: '0 8px 20px rgba(30, 158, 90, 0.3)',
+  quickChoice: 'inset 0 0 0 1px #E6ECE8',
+  quickChoiceOn: 'inset 0 0 0 1.5px rgba(30, 158, 90, 0.5)',
+  fieldOn: 'inset 0 0 0 1.5px rgba(30, 158, 90, 0.55), 0 0 0 4px #E2F4E9',
 } as const;
 
 export const fonts = {
@@ -147,6 +165,10 @@ export const radius = {
   trendStatPill: 11,
   microEditing: 13,
   microDay: 13,
+  scanFrame: 24,
+  tray: 24,
+  amountField: 15,
+  logButton: 26,
   full: 9999,
 } as const;
 
@@ -222,6 +244,15 @@ export const sizes = {
   addModulePlus: 26,
   modulePreview: 132,
   edgeScroll: { zone: 76, arm: 24 },
+  glassButton: 40,
+  scanFrame: { width: 236, height: 146, corner: 34, stroke: 4 },
+  labelFrame: { width: 276, height: 252 },
+  shutter: { outer: 72, inner: 56, ring: 4 },
+  burgerTray: 54,
+  burgerUnknown: 82,
+  amountField: 44,
+  logButton: 52,
+  unitSwitch: 28,
 } as const;
 
 export const motion = {
@@ -388,6 +419,29 @@ export const type = {
   caffeineTileAt: { fontFamily: fonts.medium, fontSize: 11, lineHeight: 14, color: colors.mute, ...tabular },
   caffeineTileAtStrong: { fontFamily: fonts.bold, fontSize: 11, lineHeight: 14, color: colors.ink, ...tabular },
   caffeineRowTime: { fontFamily: fonts.semibold, fontSize: 12, lineHeight: 16, color: colors.mute, ...tabular },
+  cameraTitle: { fontFamily: fonts.bold, fontSize: 15, lineHeight: 20, letterSpacing: -0.15, color: colors.onCamera },
+  trayTitle: { fontFamily: fonts.bold, fontSize: 15, lineHeight: 19, letterSpacing: -0.15, color: colors.ink },
+  trayText: { fontFamily: fonts.medium, fontSize: 12.5, lineHeight: 17, color: colors.mute },
+  trayAction: { fontFamily: fonts.bold, fontSize: 13, lineHeight: 16, color: colors.greenInk },
+  bubbleLine: { fontFamily: fonts.semibold, fontSize: 14, lineHeight: 18, color: colors.ink },
+  unknownTitle: { fontFamily: fonts.bold, fontSize: 21, lineHeight: 25, letterSpacing: -0.42, color: colors.ink },
+  unknownText: { fontFamily: fonts.medium, fontSize: 13.5, lineHeight: 19, color: colors.mute },
+  quietLink: { fontFamily: fonts.semibold, fontSize: 14, lineHeight: 20, color: colors.quietLink },
+  logButton: { fontFamily: fonts.bold, fontSize: 15, lineHeight: 20, letterSpacing: -0.075, color: colors.onGreen },
+  logButtonTime: { fontFamily: fonts.medium, fontSize: 15, lineHeight: 20, color: 'rgba(255, 255, 255, 0.8)', ...tabular },
+  logsAs: { fontFamily: fonts.medium, fontSize: 12, lineHeight: 16, color: colors.mute },
+  logsAsName: { fontFamily: fonts.semibold, fontSize: 12, lineHeight: 16, color: colors.ink },
+  fieldHint: { fontFamily: fonts.medium, fontSize: 12, lineHeight: 18, color: colors.fieldHint },
+  fieldHintOn: { fontFamily: fonts.semibold, fontSize: 12, lineHeight: 18, color: colors.greenInk },
+  per100Label: { fontFamily: fonts.semibold, fontSize: 12, lineHeight: 15, color: colors.mute },
+  per100Value: { fontFamily: fonts.semibold, fontSize: 17, lineHeight: 21, letterSpacing: -0.17, color: colors.ink, ...tabular },
+  per100Unit: { fontFamily: fonts.medium, fontSize: 12, lineHeight: 16, color: colors.mute },
+  amountValue: { fontFamily: fonts.bold, fontSize: 20, lineHeight: 24, letterSpacing: -0.4, color: colors.ink, ...tabular },
+  amountUnit: { fontFamily: fonts.medium, fontSize: 14, lineHeight: 20, color: colors.mute },
+  quickChoice: { fontFamily: fonts.bold, fontSize: 13, lineHeight: 15, color: colors.quickChoiceText, ...tabular },
+  quickChoiceUnit: { fontFamily: fonts.semibold, fontSize: 10.5, lineHeight: 13, color: colors.mute, ...tabular },
+  amountKcal: { fontFamily: fonts.bold, fontSize: 16, lineHeight: 20, letterSpacing: -0.32, color: colors.ink, ...tabular },
+  amountMacro: { fontFamily: fonts.semibold, fontSize: 12.5, lineHeight: 16, color: colors.ink, ...tabular },
   struck: {
     fontFamily: fonts.medium,
     fontSize: 13,
