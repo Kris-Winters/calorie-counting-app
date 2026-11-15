@@ -1,22 +1,21 @@
-import { router } from 'expo-router';
+import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Keyboard, Platform, Pressable, Text, View } from 'react-native';
 import Animated, { cubicBezier } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { toDayKey } from '@/helpers/format';
-import { colors, motion, radius, shadows, sizes, spacing, type } from '@/theme';
+import { colors, motion, radius, shadows, sizes, type } from '@/theme';
 
+import { PressableScale } from './buttons';
 import { Icon, type IconName } from './icon';
 
 const PRESS_EASING = cubicBezier(0.23, 1, 0.32, 1);
 
-export type TabName = 'day' | 'week' | 'savedMeals';
+export type TabName = 'dashboard' | 'day';
 
 const TABS: readonly { name: TabName; label: string; icon: IconName }[] = [
+  { name: 'dashboard', label: 'Dashboard', icon: 'dashboard' },
   { name: 'day', label: 'Day', icon: 'day' },
-  { name: 'week', label: 'Week', icon: 'week' },
-  { name: 'savedMeals', label: 'Saved meals', icon: 'bookmark' },
 ];
 
 export function useKeyboardShown(): boolean {
@@ -33,62 +32,56 @@ export function useKeyboardShown(): boolean {
   return shown;
 }
 
-export function useNavBarHeight(): number {
+function usePillBottom(): number {
   const insets = useSafeAreaInsets();
-  return sizes.navBar + Math.max(insets.bottom, sizes.navBarBottom);
+  return Math.max(insets.bottom + sizes.navPill.aboveSafeArea, sizes.navPill.bottom);
 }
 
-function open(tab: TabName, weekOf: Date | undefined) {
-  if (tab === 'day') router.navigate('/');
-  else if (tab === 'savedMeals') router.navigate('/saved-meals');
-  else if (weekOf) router.navigate({ pathname: '/week', params: { day: toDayKey(weekOf) } });
-  else router.navigate('/week');
+export function useNavBarHeight(): number {
+  return usePillBottom() + sizes.navPill.height;
 }
 
-export function NavBar({
-  active,
-  weekOf,
-  onReselect,
-}: {
-  active: TabName;
-  weekOf?: Date;
-  onReselect?: () => void;
-}) {
-  const height = useNavBarHeight();
+export function NavBar({ active, onReselect }: { active: TabName; onReselect?: () => void }) {
+  const router = useRouter();
+  const bottom = usePillBottom();
   const keyboardShown = useKeyboardShown();
   if (keyboardShown) return null;
 
+  const open = (tab: TabName) => {
+    if (tab === active) onReselect?.();
+    else if (tab === 'dashboard') router.navigate('/');
+    else router.navigate('/day');
+  };
+
   return (
-    <View
-      accessibilityRole="tablist"
-      style={{
-        position: 'absolute',
-        left: 0,
-        right: 0,
-        bottom: 0,
-        height,
-        flexDirection: 'row',
-        paddingTop: spacing.sm,
-        paddingHorizontal: 14,
-        backgroundColor: colors.surface,
-        borderTopLeftRadius: radius.nav,
-        borderTopRightRadius: radius.nav,
-        boxShadow: shadows.nav,
-      }}>
-      {TABS.map((tab) => (
-        <NavTab
-          key={tab.name}
-          label={tab.label}
-          icon={tab.icon}
-          selected={tab.name === active}
-          onPress={() => (tab.name === active ? onReselect?.() : open(tab.name, weekOf))}
-        />
-      ))}
+    <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 0, bottom, alignItems: 'center' }}>
+      <View
+        accessibilityRole="tablist"
+        style={{
+          height: sizes.navPill.height,
+          flexDirection: 'row',
+          gap: 2,
+          padding: (sizes.navPill.height - sizes.navPill.item) / 2,
+          borderRadius: radius.navPill,
+          borderCurve: 'continuous',
+          backgroundColor: colors.surface,
+          boxShadow: shadows.navPill,
+        }}>
+        {TABS.map((tab) => (
+          <PillTab
+            key={tab.name}
+            label={tab.label}
+            icon={tab.icon}
+            selected={tab.name === active}
+            onPress={() => open(tab.name)}
+          />
+        ))}
+      </View>
     </View>
   );
 }
 
-function NavTab({
+function PillTab({
   label,
   icon,
   selected,
@@ -108,26 +101,49 @@ function NavTab({
       onPress={onPress}
       onPressIn={() => setPressed(true)}
       onPressOut={() => setPressed(false)}
-      pressRetentionOffset={16}
-      style={{ flex: 1, alignItems: 'center', gap: 3, height: sizes.navBar - spacing.sm }}>
+      hitSlop={{ top: 4, bottom: 8 }}
+      pressRetentionOffset={16}>
       <Animated.View
         style={{
-          width: sizes.navTab.width,
-          height: sizes.navTab.height,
-          borderRadius: radius.navTab,
+          height: sizes.navPill.item,
+          flexDirection: 'row',
           alignItems: 'center',
-          justifyContent: 'center',
+          gap: 7,
+          paddingLeft: 14,
+          paddingRight: 17,
+          borderRadius: radius.navPillItem,
+          borderCurve: 'continuous',
           backgroundColor: selected ? colors.greenSoft : pressed ? colors.soft : colors.surface,
           transform: [{ scale: pressed ? 0.94 : 1 }],
           transitionProperty: ['transform', 'backgroundColor'],
           transitionDuration: motion.press,
           transitionTimingFunction: PRESS_EASING,
         }}>
-        <Icon name={icon} size={sizes.navIcon} color={selected ? colors.green : colors.navInactive} />
+        <Icon name={icon} size={sizes.navPill.icon} color={selected ? colors.green : colors.navInactive} />
+        <Text numberOfLines={1} style={selected ? type.navLabelActive : type.navLabel}>
+          {label}
+        </Text>
       </Animated.View>
-      <Text numberOfLines={1} style={selected ? type.navLabelActive : type.navLabel}>
-        {label}
-      </Text>
     </Pressable>
+  );
+}
+
+export function BackButton() {
+  const router = useRouter();
+  return (
+    <PressableScale
+      label="Back"
+      onPress={() => router.back()}
+      style={{
+        width: sizes.back,
+        height: sizes.back,
+        borderRadius: sizes.back / 2,
+        alignItems: 'center',
+        justifyContent: 'center',
+        backgroundColor: colors.surface,
+        boxShadow: shadows.card,
+      }}>
+      <Icon name="back" size={20} color={colors.ink} />
+    </PressableScale>
   );
 }

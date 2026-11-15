@@ -9,6 +9,7 @@ import { type MacroSplit, macroSplit } from '@/helpers/macro-split';
 import { colors, motion, radius, shadows, sizes, spacing, type } from '@/theme';
 
 import { Card, Dot, MACROS, OverPill } from './cards';
+import { BackButton } from './nav-bar';
 
 const CHART = sizes.weekChart;
 const VALUE_GAP = 6;
@@ -108,7 +109,8 @@ export function WeekTopBar({
 }) {
   const label = formatWeek(weekStart);
   return (
-    <View style={{ height: 40, flexDirection: 'row', alignItems: 'center', justifyContent: 'center' }}>
+    <View style={{ height: 54, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+      <BackButton />
       <View
         style={{
           height: sizes.pill,
@@ -127,6 +129,7 @@ export function WeekTopBar({
         </Text>
         <Chevron glyph="›" label="Next week" onPress={onNext} disabled={!canGoNext} />
       </View>
+      <View style={{ width: sizes.back }} />
     </View>
   );
 }
@@ -162,7 +165,7 @@ function Chevron({
   );
 }
 
-function Hatch({ width, height, stroke, period }: { width: number; height: number; stroke: number; period: number }) {
+export function Hatch({ width, height, stroke, period }: { width: number; height: number; stroke: number; period: number }) {
   const step = period * Math.SQRT2;
   const lines: string[] = [];
   for (let x = -height; x < width + step; x += step) {
@@ -341,7 +344,9 @@ function DayColumn({
               </Text>
             ) : null}
           </View>
+          {/* Android draws square corners when a mounted view gets its first background, so the label remounts. */}
           <View
+            key={selected ? 'selected' : pressed ? 'pressed' : 'rest'}
             style={{
               marginTop: 6,
               paddingTop: 4,

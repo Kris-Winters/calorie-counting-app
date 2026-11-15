@@ -1,11 +1,10 @@
-import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BurgerSays } from '@/components/burger';
-import { NavBar, useNavBarHeight } from '@/components/nav-bar';
 import { ErrorState } from '@/components/screen-state';
 import { Scribbles } from '@/components/scribbles';
 import { DayDetail, WeekChart, WeekTopBar, weekSpeech } from '@/components/week';
@@ -23,22 +22,11 @@ function shownDay(key: string | undefined, today: Date): Date | null {
 
 export default function WeekScreen() {
   const insets = useSafeAreaInsets();
-  const navBarHeight = useNavBarHeight();
+  const router = useRouter();
   const params = useLocalSearchParams<{ day?: string }>();
   const today = startOfDay(new Date());
 
   const [selected, setSelected] = useState(() => shownDay(params.day, today) ?? today);
-  const [seenParam, setSeenParam] = useState(params.day);
-
-  if (params.day !== seenParam) {
-    setSeenParam(params.day);
-    const asked = shownDay(params.day, today);
-    if (asked !== null) setSelected(asked);
-  }
-
-  useEffect(() => {
-    if (params.day !== undefined) router.setParams({ day: undefined });
-  }, [params.day]);
 
   const weekStart = startOfWeek(selected);
   const canGoNext = weekStart.getTime() < startOfWeek(today).getTime();
@@ -53,7 +41,7 @@ export default function WeekScreen() {
     setSelected(next.getTime() > today.getTime() ? today : next);
   };
 
-  const openDay = () => router.navigate({ pathname: '/', params: { day: toDayKey(selected) } });
+  const openDay = () => router.dismissTo({ pathname: '/day', params: { day: toDayKey(selected) } });
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.page, backgroundImage: gradients.page }}>
@@ -73,7 +61,7 @@ export default function WeekScreen() {
           flexGrow: 1,
           paddingTop: SHADOW_ROOM,
           paddingHorizontal: spacing.screen,
-          paddingBottom: navBarHeight,
+          paddingBottom: Math.max(insets.bottom, spacing.md),
         }}>
         <WeekChart
           weekStart={weekStart}
@@ -102,7 +90,6 @@ export default function WeekScreen() {
           </Animated.View>
         ) : null}
       </ScrollView>
-      <NavBar active="week" />
     </View>
   );
 }
