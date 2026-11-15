@@ -36,6 +36,7 @@ export default function RootLayout() {
         <Stack.Screen name="saved-meals" />
         <Stack.Screen name="calories-trend" />
         <Stack.Screen name="micros" />
+        <Stack.Screen name="caffeine" />
       </Stack>
     </GestureHandlerRootView>
   );

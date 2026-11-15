@@ -201,6 +201,10 @@ export const sizes = {
   microDisclosure: 26,
   microClear: 24,
   microSpark: { height: 18, bar: 4, gap: 2.5, stub: 3, least: 2 },
+  caffeineChart: { height: 172, left: 28, right: 52, top: 30, bottom: 148, hours: 154 },
+  caffeineTileChart: { width: 150, height: 50, left: 4, right: 4, top: 6, bottom: 46 },
+  caffeineBedtimePill: { width: 64, height: 20, top: 3 },
+  caffeineRow: 38,
 } as const;
 
 export const motion = {
@@ -348,6 +352,15 @@ export const type = {
   microRowName: { fontFamily: fonts.medium, fontSize: 13.5, lineHeight: 17, color: colors.ink },
   microRowAmount: { fontFamily: fonts.semibold, fontSize: 14, lineHeight: 18, color: colors.ink, ...tabular },
   microRowUnit: { fontFamily: fonts.medium, fontSize: 12, lineHeight: 16, color: colors.mute },
+  caffeineNow: { fontFamily: fonts.bold, fontSize: 30, lineHeight: 34, letterSpacing: -0.9, color: colors.ink, ...tabular },
+  caffeineNowUnit: { fontFamily: fonts.medium, fontSize: 13, lineHeight: 18, color: colors.mute },
+  caffeineAt: { fontFamily: fonts.medium, fontSize: 12.5, lineHeight: 18, color: colors.chipText, ...tabular },
+  caffeineAtStrong: { fontFamily: fonts.bold, fontSize: 12.5, lineHeight: 18, color: colors.ink, ...tabular },
+  caffeinePill: { fontFamily: fonts.bold, fontSize: 10.5, lineHeight: 13, color: colors.onOver, ...tabular },
+  caffeineHour: { fontFamily: fonts.semibold, fontSize: 10, lineHeight: 12, color: colors.mute, ...tabular },
+  caffeineTileAt: { fontFamily: fonts.medium, fontSize: 11, lineHeight: 14, color: colors.mute, ...tabular },
+  caffeineTileAtStrong: { fontFamily: fonts.bold, fontSize: 11, lineHeight: 14, color: colors.ink, ...tabular },
+  caffeineRowTime: { fontFamily: fonts.semibold, fontSize: 12, lineHeight: 16, color: colors.mute, ...tabular },
   struck: {
     fontFamily: fonts.medium,
     fontSize: 13,

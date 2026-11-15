@@ -15,6 +15,7 @@ import { burgerLine, type Metric } from '@/helpers/dashboard';
 import { fromDayKey, startOfDay, startOfWeek, toDayKey } from '@/helpers/format';
 import { useLoader } from '@/helpers/use-loader';
 import { mealService } from '@/setup/meal-service';
+import { sleepService } from '@/setup/sleep-service';
 import { colors, gradients, motion, shadows, sizes, spacing, type } from '@/theme';
 
 function chosenDay(key: string, weekStart: Date, today: Date): Date {
@@ -71,10 +72,13 @@ export default function DashboardScreen() {
   const router = useRouter();
   const navBarHeight = useNavBarHeight();
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
-  const today = startOfDay(new Date());
+  const now = new Date();
+  const today = startOfDay(now);
   const weekStart = startOfWeek(today);
   const [chosenKey, setChosenKey] = useState(() => toDayKey(today));
   const [metric, setMetric] = useState<Metric>('kcal');
+  const caffeine = useLoader(`caffeine ${toDayKey(today)}`, () => mealService.caffeineCurve(today));
+  const bedtime = useLoader('bedtime', () => sleepService.bedtime());
 
   const week = useLoader(`dashboard ${toDayKey(weekStart)}`, () => mealService.weekOverview(today));
   const trend = useLoader(`calories trend ${toDayKey(today)}`, () => {
@@ -125,9 +129,13 @@ export default function DashboardScreen() {
             <DashboardTiles
               summaries={summaries}
               today={today}
+              now={now}
               trend={trend}
+              caffeine={caffeine}
+              bedtime={bedtime.data ?? null}
               onOpenTrend={() => router.push('/calories-trend')}
               onOpenMicros={() => router.push('/micros')}
+              onOpenCaffeine={() => router.push('/caffeine')}
             />
             {week.error !== undefined ? (
               <ErrorState title="This week may be out of date." message={week.error} onRetry={week.reload} />

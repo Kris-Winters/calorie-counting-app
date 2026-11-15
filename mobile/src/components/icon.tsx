@@ -59,6 +59,7 @@ const DRAWN = {
       <Circle cx={12} cy={12} r={0.8} />
     </>
   ),
+  moon: <Path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z" />,
   week: (
     <>
       <Rect x={3.6} y={11.4} width={4.4} height={8.8} rx={1.6} />

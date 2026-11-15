@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 import type { Nutrition } from '@/domain/shared/Nutrition';
+import { formatBedtime } from '@/helpers/caffeine';
 import { formatCalories, formatGrams } from '@/helpers/format';
 import { colors, radius, sizes, type } from '@/theme';
 
@@ -109,20 +110,75 @@ export function GoalRow({
         </Text>
       ) : null}
       {goal === null ? (
-        <View
-          style={{
-            height: sizes.goalChip,
-            flexDirection: 'row',
-            alignItems: 'center',
-            gap: 5,
-            paddingLeft: 12,
-            paddingRight: 9,
-            borderRadius: radius.full,
-            backgroundColor: colors.greenSoft,
-          }}>
-          <Text style={type.goalChipStrong}>Set a goal</Text>
-          <Text style={type.goalChipChevron}>›</Text>
-        </View>
+        <SetChip label="Set a goal" />
+      ) : (
+        <Text style={[type.settingsChevron, { marginLeft: -4 }]}>›</Text>
+      )}
+    </Pressable>
+  );
+}
+
+function SetChip({ label }: { label: string }) {
+  return (
+    <View
+      style={{
+        height: sizes.goalChip,
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 5,
+        paddingLeft: 12,
+        paddingRight: 9,
+        borderRadius: radius.full,
+        backgroundColor: colors.greenSoft,
+      }}>
+      <Text style={type.goalChipStrong}>{label}</Text>
+      <Text style={type.goalChipChevron}>›</Text>
+    </View>
+  );
+}
+
+export function RowDivider() {
+  return (
+    <View
+      style={{
+        height: 1,
+        marginLeft: ROW.left + sizes.settingsIconTile + ROW.gap,
+        marginRight: ROW.right,
+        backgroundColor: colors.soft,
+      }}
+    />
+  );
+}
+
+export function BedtimeRow({
+  bedtime,
+  failed,
+  onPress,
+}: {
+  bedtime: number | null | undefined;
+  failed: boolean;
+  onPress: () => void;
+}) {
+  let sub = 'A line on your caffeine curve';
+  if (bedtime === undefined) sub = failed ? "I couldn't find your bedtime" : 'Finding your bedtime…';
+  else if (bedtime === null) sub = 'None set';
+  const time = typeof bedtime === 'number' ? formatBedtime(bedtime) : null;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={time !== null ? `Bedtime, ${time}` : bedtime === null ? 'Bedtime, none set' : 'Bedtime'}
+      accessibilityHint={
+        bedtime === undefined ? (failed ? 'Tries to find your bedtime again' : undefined) : bedtime === null ? 'Sets a bedtime' : 'Changes the bedtime'
+      }
+      accessibilityState={{ disabled: bedtime === undefined && !failed }}
+      disabled={bedtime === undefined && !failed}
+      onPress={onPress}
+      style={({ pressed }) => rowStyle(pressed)}>
+      <IconTile name="moon" green />
+      <RowText label="Bedtime">{sub}</RowText>
+      {time !== null ? <Text style={type.value}>{time}</Text> : null}
+      {bedtime === null ? (
+        <SetChip label="Set a time" />
       ) : (
         <Text style={[type.settingsChevron, { marginLeft: -4 }]}>›</Text>
       )}
