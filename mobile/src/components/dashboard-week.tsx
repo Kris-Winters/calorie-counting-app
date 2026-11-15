@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import Animated, { cubicBezier, FadeIn, ReduceMotion, useReducedMotion } from 'react-native-reanimated';
+import Svg, { Path } from 'react-native-svg';
 
 import type { DaySummary } from '@/domain/shared/DaySummary';
 import { type ChartBar, chartBars, dayHeading, type Metric, showsNoGoalNote } from '@/helpers/dashboard';
@@ -8,10 +9,8 @@ import { formatCalories, formatLongDay, formatWholeGrams, isSameDay } from '@/he
 import { macroSplit } from '@/helpers/macro-split';
 import { colors, motion, radius, sizes, type } from '@/theme';
 
-import { PressableScale } from './buttons';
 import { Card, Dot, MACROS } from './cards';
 import { GoalStrip } from './goal-card';
-import { Hatch } from './week';
 
 const CHART = sizes.dashboardChart;
 const VALUE_GAP = 6;
@@ -47,7 +46,26 @@ function describeColumn(summary: DaySummary, bar: ChartBar, metric: Metric, toda
   return `${name}, ${value}, goal ${shownGoal}${bar.hatch > 0 ? ', over the goal' : ''}`;
 }
 
-function Header({ day, today, onOpenWeek }: { day: Date; today: Date; onOpenWeek: () => void }) {
+function Hatch({ width, height, stroke, period }: { width: number; height: number; stroke: number; period: number }) {
+  const step = period * Math.SQRT2;
+  const lines: string[] = [];
+  for (let x = -height; x < width + step; x += step) {
+    lines.push(`M${x.toFixed(2)} ${height}L${(x + height).toFixed(2)} 0`);
+  }
+  return (
+    <Svg
+      width={width}
+      height={height}
+      pointerEvents="none"
+      accessible={false}
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants">
+      <Path d={lines.join('')} stroke={colors.over} strokeWidth={stroke} />
+    </Svg>
+  );
+}
+
+function Header({ day, today }: { day: Date; today: Date }) {
   const heading = dayHeading(day, today);
   return (
     <View
@@ -57,7 +75,6 @@ function Header({ day, today, onOpenWeek }: { day: Date; today: Date; onOpenWeek
         paddingLeft: 2,
         flexDirection: 'row',
         alignItems: 'center',
-        justifyContent: 'space-between',
       }}>
       <View
         accessible
@@ -71,25 +88,6 @@ function Header({ day, today, onOpenWeek }: { day: Date; today: Date; onOpenWeek
           {heading.date}
         </Text>
       </View>
-      <PressableScale
-        label="Open the week"
-        onPress={onOpenWeek}
-        hitSlop={{ top: 12, bottom: 12, left: 8, right: 8 }}
-        style={{
-          height: 24,
-          marginRight: -4,
-          paddingLeft: 11,
-          paddingRight: 9,
-          flexDirection: 'row',
-          alignItems: 'center',
-          gap: 4,
-          borderRadius: 12,
-          borderCurve: 'continuous',
-          backgroundColor: colors.greenSoft,
-        }}>
-        <Text style={type.setGoal}>Week</Text>
-        <Text style={[type.weekButtonChevron, { marginTop: -2 }]}>›</Text>
-      </PressableScale>
     </View>
   );
 }
@@ -329,7 +327,6 @@ export function DashboardWeek({
   metric,
   onChoose,
   onMetric,
-  onOpenWeek,
   onOpenGoal,
 }: {
   summaries: readonly DaySummary[];
@@ -338,7 +335,6 @@ export function DashboardWeek({
   metric: Metric;
   onChoose: (day: Date) => void;
   onMetric: (metric: Metric) => void;
-  onOpenWeek: () => void;
   onOpenGoal: () => void;
 }) {
   const bars = chartBars(summaries, today, metric, CHART.barSpace);
@@ -346,7 +342,7 @@ export function DashboardWeek({
 
   return (
     <Card style={{ marginTop: 2, paddingTop: 11, paddingHorizontal: 14, paddingBottom: 12 }}>
-      <Header day={chosen} today={today} onOpenWeek={onOpenWeek} />
+      <Header day={chosen} today={today} />
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 5 }}>
         {METRICS.map((item) => (
           <Chip

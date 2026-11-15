@@ -241,7 +241,6 @@ export default function DayScreen() {
             week={week.data}
             onOpenDay={goTo}
             onMoveWeek={(weeks) => goTo(addDays(day, weeks * 7))}
-            onOpenWeek={() => router.push({ pathname: '/week', params: { day: toDayKey(day) } })}
           />
           <GoalCard
             summary={summary}

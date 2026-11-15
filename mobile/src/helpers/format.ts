@@ -36,20 +36,6 @@ export function fromDayKey(text: string): Date | null {
   return day.getFullYear() === year && day.getMonth() === month && day.getDate() === date ? day : null;
 }
 
-export function formatWeek(day: Date): string {
-  const monday = startOfWeek(day);
-  const sunday = addDays(monday, 6);
-  const withYear = sunday.getFullYear() !== new Date().getFullYear();
-  const end = `${sunday.getDate()} ${MONTHS[sunday.getMonth()]}${withYear ? ` ${sunday.getFullYear()}` : ''}`;
-  let start = String(monday.getDate());
-  if (monday.getFullYear() !== sunday.getFullYear()) {
-    start += ` ${MONTHS[monday.getMonth()]}${withYear ? ` ${monday.getFullYear()}` : ''}`;
-  } else if (monday.getMonth() !== sunday.getMonth()) {
-    start += ` ${MONTHS[monday.getMonth()]}`;
-  }
-  return `${start} – ${end}`;
-}
-
 export function formatDay(day: Date): string {
   const today = startOfDay(new Date());
   const ago = Math.round((today.getTime() - startOfDay(day).getTime()) / 86_400_000);

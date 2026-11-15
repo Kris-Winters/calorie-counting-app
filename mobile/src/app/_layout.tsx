@@ -33,7 +33,6 @@ export default function RootLayout() {
           contentStyle: { backgroundColor: colors.page },
         }}>
         <Stack.Screen name="(tabs)" />
-        <Stack.Screen name="week" />
         <Stack.Screen name="saved-meals" />
       </Stack>
     </GestureHandlerRootView>
