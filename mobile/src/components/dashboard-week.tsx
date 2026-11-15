@@ -327,7 +327,6 @@ export function DashboardWeek({
   metric,
   onChoose,
   onMetric,
-  onOpenGoal,
 }: {
   summaries: readonly DaySummary[];
   today: Date;
@@ -335,7 +334,6 @@ export function DashboardWeek({
   metric: Metric;
   onChoose: (day: Date) => void;
   onMetric: (metric: Metric) => void;
-  onOpenGoal: () => void;
 }) {
   const bars = chartBars(summaries, today, metric, CHART.barSpace);
   const chosenSummary = summaries.find((summary) => isSameDay(summary.day, chosen));
@@ -371,7 +369,7 @@ export function DashboardWeek({
       </View>
       {chosenSummary !== undefined ? (
         <View style={{ marginTop: 8 }}>
-          <GoalStrip summary={chosenSummary} isToday={isSameDay(chosen, today)} onOpenGoal={onOpenGoal} />
+          <GoalStrip summary={chosenSummary} isToday={isSameDay(chosen, today)} />
         </View>
       ) : null}
     </Card>

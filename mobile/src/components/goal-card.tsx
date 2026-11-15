@@ -7,9 +7,8 @@ import type { Nutrition } from '@/domain/shared/Nutrition';
 import { formatCalories, formatWholeGrams, gramsAgainstGoal } from '@/helpers/format';
 import { colors, motion, radius, shadows, sizes, spacing, type } from '@/theme';
 
-import { PressableScale, TextButton } from './buttons';
+import { TextButton } from './buttons';
 import { MACROS, OverPill } from './cards';
-import { Icon } from './icon';
 
 type Macro = (typeof MACROS)[number];
 type Showing = 'left' | 'eaten';
@@ -189,37 +188,6 @@ function ShowingSwitch({
   );
 }
 
-function GoalChip({ goal, isToday, onPress }: { goal: Nutrition | null; isToday: boolean; onPress: () => void }) {
-  const reach = (sizes.touch - sizes.goalChip) / 2;
-  const sets = goal === null && isToday;
-  let spoken = 'Daily goal';
-  if (goal !== null) spoken = `Daily goal, ${formatCalories(goal.calories)} kcal`;
-  else if (sets) spoken = 'Set a daily goal';
-  return (
-    <PressableScale
-      label={spoken}
-      onPress={onPress}
-      hitSlop={{ top: reach, bottom: reach, left: spacing.xs, right: spacing.xs }}
-      style={{
-        height: sizes.goalChip,
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 5,
-        paddingLeft: sets ? 12 : 9,
-        paddingRight: 9,
-        borderRadius: radius.full,
-        backgroundColor: colors.greenSoft,
-      }}>
-      {sets ? null : <Icon name="target" size={15} color={colors.green} />}
-      <Text numberOfLines={1} style={sets ? type.goalChipStrong : type.goalChip}>
-        {sets ? 'Set a goal' : 'Goal'}
-        {goal === null ? null : <Text style={type.goalChipStrong}> {formatCalories(goal.calories)}</Text>}
-      </Text>
-      <Text style={type.goalChipChevron}>›</Text>
-    </PressableScale>
-  );
-}
-
 function MacroPill({
   macro,
   total,
@@ -291,17 +259,7 @@ function describe(summary: DaySummary, isToday: boolean, showing: Showing): stri
   return [head, ...macros].join('. ');
 }
 
-function Strip({
-  summary,
-  isToday,
-  onOpenGoal,
-  inset = false,
-}: {
-  summary: DaySummary;
-  isToday: boolean;
-  onOpenGoal: () => void;
-  inset?: boolean;
-}) {
+function Strip({ summary, isToday, inset = false }: { summary: DaySummary; isToday: boolean; inset?: boolean }) {
   const [showing, show] = useShowing();
   const { total, goal } = summary;
   const padding = inset ? PADDING.inset : PADDING.card;
@@ -337,21 +295,18 @@ function Strip({
           <Bar value={total.calories} goal={goal.calories} track={inset ? colors.insetStripTrack : colors.soft} />
         </Static>
       )}
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
-        <Static style={{ flex: 1, minWidth: 0, flexDirection: 'row', gap: spacing.xs, overflow: 'hidden' }}>
-          {MACROS.map((macro) => (
-            <MacroPill
-              key={macro.key}
-              macro={macro}
-              total={total[macro.key]}
-              goal={goal === null ? null : goal[macro.key]}
-              showing={showing}
-              track={pillTrack}
-            />
-          ))}
-        </Static>
-        <GoalChip goal={goal} isToday={isToday} onPress={onOpenGoal} />
-      </View>
+      <Static style={{ flexDirection: 'row', gap: spacing.xs, overflow: 'hidden' }}>
+        {MACROS.map((macro) => (
+          <MacroPill
+            key={macro.key}
+            macro={macro}
+            total={total[macro.key]}
+            goal={goal === null ? null : goal[macro.key]}
+            showing={showing}
+            track={pillTrack}
+          />
+        ))}
+      </Static>
     </View>
   );
 }
@@ -399,13 +354,11 @@ export function GoalCard({
   error,
   isToday,
   onRetry,
-  onOpenGoal,
 }: {
   summary: DaySummary | undefined;
   error: string | undefined;
   isToday: boolean;
   onRetry: () => void;
-  onOpenGoal: () => void;
 }) {
   const [held, setHeld] = useState(summary);
   if (summary !== undefined && summary !== held) setHeld(summary);
@@ -414,7 +367,7 @@ export function GoalCard({
   const stale = summary === undefined && shown !== undefined;
 
   let content: ReactNode;
-  if (shown !== undefined) content = <Strip summary={shown} isToday={isToday} onOpenGoal={onOpenGoal} />;
+  if (shown !== undefined) content = <Strip summary={shown} isToday={isToday} />;
   else if (error !== undefined) content = <Failed error={error} onRetry={onRetry} />;
   else content = <Loading />;
 
@@ -440,18 +393,10 @@ export function GoalCard({
   );
 }
 
-export function GoalStrip({
-  summary,
-  isToday,
-  onOpenGoal,
-}: {
-  summary: DaySummary;
-  isToday: boolean;
-  onOpenGoal: () => void;
-}) {
+export function GoalStrip({ summary, isToday }: { summary: DaySummary; isToday: boolean }) {
   return (
     <View style={{ backgroundColor: colors.insetStrip, borderRadius: radius.insetStrip, borderCurve: 'continuous' }}>
-      <Strip summary={summary} isToday={isToday} onOpenGoal={onOpenGoal} inset />
+      <Strip summary={summary} isToday={isToday} inset />
     </View>
   );
 }

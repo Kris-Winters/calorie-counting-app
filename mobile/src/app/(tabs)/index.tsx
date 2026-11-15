@@ -7,7 +7,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Burger } from '@/components/burger';
 import { DashboardTiles } from '@/components/dashboard-tiles';
 import { DashboardWeek } from '@/components/dashboard-week';
-import { GoalSheet } from '@/components/goal-sheet';
 import { NavBar, useNavBarHeight } from '@/components/nav-bar';
 import { ErrorState } from '@/components/screen-state';
 import { Scribbles } from '@/components/scribbles';
@@ -76,7 +75,6 @@ export default function DashboardScreen() {
   const weekStart = startOfWeek(today);
   const [chosenKey, setChosenKey] = useState(() => toDayKey(today));
   const [metric, setMetric] = useState<Metric>('kcal');
-  const [goalOpen, setGoalOpen] = useState(false);
 
   const week = useLoader(`dashboard ${toDayKey(weekStart)}`, () => mealService.weekOverview(today));
   const trend = useLoader(`calories trend ${toDayKey(today)}`, () => {
@@ -123,7 +121,6 @@ export default function DashboardScreen() {
               metric={metric}
               onChoose={(day) => setChosenKey(toDayKey(day))}
               onMetric={setMetric}
-              onOpenGoal={() => setGoalOpen(true)}
             />
             <DashboardTiles
               summaries={summaries}
@@ -139,15 +136,6 @@ export default function DashboardScreen() {
         )}
       </ScrollView>
       <NavBar active="dashboard" onReselect={backToToday} />
-      {goalOpen ? (
-        <GoalSheet
-          onChanged={() => {
-            week.reload();
-            trend.reload();
-          }}
-          onClosed={() => setGoalOpen(false)}
-        />
-      ) : null}
     </View>
   );
 }

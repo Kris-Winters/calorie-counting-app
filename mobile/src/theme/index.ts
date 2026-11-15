@@ -150,7 +150,7 @@ export const sizes = {
   burgerDay: 62,
   burgerDaySays: 50,
   burgerDaySmall: 34,
-  goalStrip: 101,
+  goalStrip: 95,
   goalSwitch: 30,
   goalChip: 30,
   goalPill: 24,
