@@ -1,4 +1,3 @@
-import { useRouter } from 'expo-router';
 import { type ComponentRef, useRef, useState } from 'react';
 import { ActivityIndicator, ScrollView, Text, View } from 'react-native';
 import Animated, { FadeIn, ReduceMotion } from 'react-native-reanimated';
@@ -69,7 +68,6 @@ function Title({ says }: { says: string | null }) {
 export default function DashboardScreen() {
   const insets = useSafeAreaInsets();
   const navBarHeight = useNavBarHeight();
-  const router = useRouter();
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
   const today = startOfDay(new Date());
   const weekStart = startOfWeek(today);
@@ -118,7 +116,6 @@ export default function DashboardScreen() {
               metric={metric}
               onChoose={(day) => setChosenKey(toDayKey(day))}
               onMetric={setMetric}
-              onOpenWeek={() => router.push({ pathname: '/week', params: { day: toDayKey(chosen) } })}
               onOpenGoal={() => setGoalOpen(true)}
             />
             <DashboardTiles summaries={summaries} today={today} />

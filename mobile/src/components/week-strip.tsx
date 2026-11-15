@@ -4,9 +4,9 @@ import Animated, { cubicBezier, useReducedMotion } from 'react-native-reanimated
 import Svg, { Circle, Path } from 'react-native-svg';
 
 import type { DaySummary } from '@/domain/shared/DaySummary';
-import { addDays, formatCalories, formatWeek, isSameDay, startOfWeek } from '@/helpers/format';
+import { addDays, formatCalories, isSameDay, startOfWeek } from '@/helpers/format';
 import { type MacroSplit, macroSplit } from '@/helpers/macro-split';
-import { colors, motion, radius, shadows, sizes, type } from '@/theme';
+import { colors, motion, radius, sizes, type } from '@/theme';
 
 import { Card, MACROS } from './cards';
 
@@ -450,8 +450,6 @@ function LineContent({
         importantForAccessibility="no-hide-descendants"
         style={{ flexDirection: 'row', alignItems: 'center', gap: 7, pointerEvents: 'none' }}>
         {line.spark ? <Spark bars={bars} duration={duration} /> : null}
-        <Text style={type.weekLineLabel}>Week</Text>
-        <Text style={[type.weekLineChevron, { marginLeft: -1, marginTop: -2 }]}>›</Text>
       </View>
     </View>
   );
@@ -473,14 +471,12 @@ export function WeekStrip({
   week,
   onOpenDay,
   onMoveWeek,
-  onOpenWeek,
 }: {
   day: Date;
   today: Date;
   week: readonly DaySummary[] | undefined;
   onOpenDay: (day: Date) => void;
   onMoveWeek: (weeks: -1 | 1) => void;
-  onOpenWeek: () => void;
 }) {
   const reduceMotion = useReducedMotion();
   const duration = reduceMotion ? 0 : motion.press;
@@ -501,7 +497,6 @@ export function WeekStrip({
   const key = options.map((option) => `${option.name}|${option.date}|${option.spark}`).join('/');
   const spoken = `${isToday ? 'Today, ' : ''}${DAY_NAMES[day.getDay()]} ${day.getDate()} ${MONTH_NAMES[day.getMonth()]}`;
 
-  const [pressed, setPressed] = useState(false);
   const [room, setRoom] = useState<number | null>(null);
   const [measured, setMeasured] = useState<{ key: string; widths: (number | undefined)[] }>({ key: '', widths: [] });
   const widths = measured.key === key ? measured.widths : [];
@@ -542,18 +537,13 @@ export function WeekStrip({
           </View>
         ))}
       </View>
-      <Animated.View
+      <View
         style={{
           height: sizes.weekLine,
           marginBottom: 4,
           borderRadius: radius.weekLine,
           borderCurve: 'continuous',
-          backgroundColor: pressed ? colors.greenSoft : colors.weekLine,
-          boxShadow: pressed ? shadows.weekLinePressed : undefined,
-          transform: [{ scale: pressed ? 0.985 : 1 }],
-          transitionProperty: ['transform', 'backgroundColor'],
-          transitionDuration: duration,
-          transitionTimingFunction: PRESS_EASING,
+          backgroundColor: colors.weekLine,
         }}>
         <View
           onLayout={(event) => setRoom(event.nativeEvent.layout.width - LINE_PADDING.left - LINE_PADDING.right)}
@@ -568,17 +558,7 @@ export function WeekStrip({
           }}>
           {content(line)}
         </View>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={`Open the week of ${formatWeek(day)}`}
-          onPress={onOpenWeek}
-          onPressIn={() => setPressed(true)}
-          onPressOut={() => setPressed(false)}
-          hitSlop={{ top: 7, left: 8, right: 8, bottom: 0 }}
-          pressRetentionOffset={16}
-          style={StyleSheet.absoluteFill}
-        />
-      </Animated.View>
+      </View>
       <View style={{ flexDirection: 'row' }}>
         <WeekArrow glyph="‹" label="Previous week" side="left" onPress={() => onMoveWeek(-1)} />
         {cells.map((cell) => (
