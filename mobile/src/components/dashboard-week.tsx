@@ -282,19 +282,31 @@ function Column({
               </Animated.Text>
             ) : null}
           </View>
-          {/* Android draws square corners when a mounted view gets its first background, so the label remounts. */}
           <View
-            key={selected ? 'selected' : pressed ? 'pressed' : 'rest'}
             style={{
               marginTop: 5,
               marginHorizontal: 3,
               paddingTop: 3,
               paddingBottom: 2,
               alignItems: 'center',
-              borderRadius: radius.chartLabel,
-              borderCurve: 'continuous',
-              backgroundColor: selected ? colors.greenSoft : pressed ? colors.soft : 'transparent',
             }}>
+            {/* Android draws square corners when a mounted view gets its first background, so the backdrop remounts. The label must not: removing the view under the finger cancels the tap. */}
+            {selected || pressed ? (
+              <View
+                key={selected ? 'selected' : 'pressed'}
+                pointerEvents="none"
+                style={{
+                  position: 'absolute',
+                  top: 0,
+                  right: 0,
+                  bottom: 0,
+                  left: 0,
+                  borderRadius: radius.chartLabel,
+                  borderCurve: 'continuous',
+                  backgroundColor: selected ? colors.greenSoft : colors.soft,
+                }}
+              />
+            ) : null}
             <Text style={[type.dashboardLetter, selected ? { color: colors.greenInk } : null]}>
               {WEEKDAY_LETTERS[day.getDay()]}
             </Text>
