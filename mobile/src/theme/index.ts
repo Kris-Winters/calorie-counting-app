@@ -62,6 +62,9 @@ export const colors = {
   trendGhost: '#D3DAD5',
   segmentText: '#7F8A83',
   segmentOff: '#CDD4CF',
+  gear: '#4A544E',
+  settingsIcon: '#3E4842',
+  settingsIconTile: '#F1F5F2',
 } as const;
 
 export const gradients = {
@@ -116,6 +119,7 @@ export const radius = {
   popover: 24,
   quickRow: 14,
   insetStrip: 18,
+  settingsIconTile: 11,
   composer: 26,
   navPill: 25,
   navPillItem: 21,
@@ -178,6 +182,10 @@ export const sizes = {
   trendTodayPill: { width: 36, height: 15, top: 184 },
   trendStatPill: 22,
   burgerTrend: 50,
+  gear: 32,
+  settingsRow: 58,
+  settingsIconTile: 34,
+  comingLater: 26,
 } as const;
 
 export const motion = {
@@ -295,6 +303,13 @@ export const type = {
   trendStatEmpty: { fontFamily: fonts.semibold, fontSize: 15, lineHeight: 21, letterSpacing: -0.15, color: colors.mute },
   trendStatSub: { fontFamily: fonts.medium, fontSize: 11.5, lineHeight: 15, color: colors.mute },
   trendSetGoal: { fontFamily: fonts.bold, fontSize: 11.5, lineHeight: 14, color: colors.greenInk },
+  settingsGroup: { fontFamily: fonts.semibold, fontSize: 12.5, lineHeight: 17, color: colors.mute },
+  settingsLabel: { fontFamily: fonts.semibold, fontSize: 14.5, lineHeight: 18, color: colors.ink },
+  settingsSub: { fontFamily: fonts.medium, fontSize: 12, lineHeight: 16, color: colors.mute, ...tabular },
+  settingsSubLetter: { fontFamily: fonts.bold, fontSize: 12, lineHeight: 16 },
+  settingsUnit: { fontFamily: fonts.medium, fontSize: 12.5, lineHeight: 20, color: colors.mute },
+  settingsChevron: { fontFamily: fonts.medium, fontSize: 21, lineHeight: 22, color: colors.weekArrow },
+  comingLater: { fontFamily: fonts.bold, fontSize: 12.5, lineHeight: 16, color: colors.chipText },
   struck: {
     fontFamily: fonts.medium,
     fontSize: 13,
