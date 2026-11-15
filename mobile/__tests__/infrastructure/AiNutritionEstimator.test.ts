@@ -1,7 +1,11 @@
+import { Barcode } from '@/domain/product/Barcode';
+import { Unit } from '@/domain/product/Unit';
 import { ItemDraft } from '@/domain/shared/ItemDraft';
 import { Micronutrients } from '@/domain/shared/Micronutrients';
 import { Nutrition } from '@/domain/shared/Nutrition';
 import { AiNutritionEstimator } from '@/infrastructure/AiNutritionEstimator';
+
+const photo = { base64: 'aGVsbG8=', mediaType: 'image/jpeg' } as const;
 
 afterEach(() => {
   jest.restoreAllMocks();
@@ -161,5 +165,244 @@ describe('AiNutritionEstimator', () => {
     await expect(estimator.estimate('one medium apple')).rejects.toThrow(
       'The AI gave impossible numbers for "Apple (1 medium)"; try again.',
     );
+  });
+
+  it('turns the label the AI read into a product with its values per 100', async () => {
+    const answer = JSON.stringify({
+      stop_reason: 'end_turn',
+      content: [
+        {
+          type: 'text',
+          text: '{"found":true,"name":"Alpro Soya Original","per":"100ml","calories":39,"protein":3,"carbs":2.5,"fat":1.8,"serving_size":200}',
+        },
+      ],
+    });
+    jest
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValue({ ok: true, status: 200, text: async () => answer } as Response);
+    const estimator = new AiNutritionEstimator('test-key');
+
+    const product = await estimator.readLabel(new Barcode('5411188080213'), photo);
+
+    expect(product.draftFor(100)).toEqual(
+      new ItemDraft('Alpro Soya Original, 100 ml', new Nutrition(39, 3, 2.5, 1.8)),
+    );
+  });
+
+  it('gives the product read from a label the barcode it was asked for', async () => {
+    const answer = JSON.stringify({
+      stop_reason: 'end_turn',
+      content: [
+        {
+          type: 'text',
+          text: '{"found":true,"name":"Alpro Soya Original","per":"100ml","calories":39,"protein":3,"carbs":2.5,"fat":1.8,"serving_size":200}',
+        },
+      ],
+    });
+    jest
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValue({ ok: true, status: 200, text: async () => answer } as Response);
+    const estimator = new AiNutritionEstimator('test-key');
+
+    const product = await estimator.readLabel(new Barcode('5411188080213'), photo);
+
+    expect(product.barcode).toEqual(new Barcode('5411188080213'));
+  });
+
+  it('counts a label per 100 g in grams', async () => {
+    const answer = JSON.stringify({
+      stop_reason: 'end_turn',
+      content: [
+        {
+          type: 'text',
+          text: '{"found":true,"name":"Dark chocolate","per":"100g","calories":580,"protein":9,"carbs":31,"fat":44,"serving_size":null}',
+        },
+      ],
+    });
+    jest
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValue({ ok: true, status: 200, text: async () => answer } as Response);
+    const estimator = new AiNutritionEstimator('test-key');
+
+    const product = await estimator.readLabel(new Barcode('96385074'), photo);
+
+    expect(product.unit).toBe(Unit.GRAM);
+  });
+
+  it('takes the serving size printed on the label', async () => {
+    const answer = JSON.stringify({
+      stop_reason: 'end_turn',
+      content: [
+        {
+          type: 'text',
+          text: '{"found":true,"name":"Alpro Soya Original","per":"100ml","calories":39,"protein":3,"carbs":2.5,"fat":1.8,"serving_size":200}',
+        },
+      ],
+    });
+    jest
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValue({ ok: true, status: 200, text: async () => answer } as Response);
+    const estimator = new AiNutritionEstimator('test-key');
+
+    const product = await estimator.readLabel(new Barcode('5411188080213'), photo);
+
+    expect(product.servingSize).toBe(200);
+  });
+
+  it('reads the micronutrients printed on a label', async () => {
+    const answer = JSON.stringify({
+      stop_reason: 'end_turn',
+      content: [
+        {
+          type: 'text',
+          text: '{"found":true,"name":"Alpro Soya Original","per":"100ml","calories":39,"protein":3,"carbs":2.5,"fat":1.8,"serving_size":null,"caffeine_mg":null,"fibre_g":0.6,"sugar_g":2.5,"salt_g":0.09,"vitamin_c_mg":null,"vitamin_d_ug":0.75,"vitamin_b12_ug":0.38,"calcium_mg":120,"iron_mg":null,"magnesium_mg":null,"potassium_mg":null,"zinc_mg":null}',
+        },
+      ],
+    });
+    jest
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValue({ ok: true, status: 200, text: async () => answer } as Response);
+    const estimator = new AiNutritionEstimator('test-key');
+
+    const product = await estimator.readLabel(new Barcode('5411188080213'), photo);
+
+    expect(product.per100.micros).toEqual(
+      new Micronutrients({
+        fibre: 0.6,
+        sugar: 2.5,
+        salt: 0.09,
+        vitaminD: 0.75,
+        vitaminB12: 0.38,
+        calcium: 120,
+      }),
+    );
+  });
+
+  it('calls a product without a name a scanned product', async () => {
+    const answer = JSON.stringify({
+      stop_reason: 'end_turn',
+      content: [
+        {
+          type: 'text',
+          text: '{"found":true,"name":"  ","per":"100g","calories":580,"protein":9,"carbs":31,"fat":44,"serving_size":null}',
+        },
+      ],
+    });
+    jest
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValue({ ok: true, status: 200, text: async () => answer } as Response);
+    const estimator = new AiNutritionEstimator('test-key');
+
+    const product = await estimator.readLabel(new Barcode('96385074'), photo);
+
+    expect(product.name).toBe('Scanned product');
+  });
+
+  it('says so when the photo shows no nutrition table', async () => {
+    const answer = JSON.stringify({
+      stop_reason: 'end_turn',
+      content: [
+        {
+          type: 'text',
+          text: '{"found":false,"name":"","per":"100g","calories":0,"protein":0,"carbs":0,"fat":0,"serving_size":null}',
+        },
+      ],
+    });
+    jest
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValue({ ok: true, status: 200, text: async () => answer } as Response);
+    const estimator = new AiNutritionEstimator('test-key');
+
+    await expect(estimator.readLabel(new Barcode('96385074'), photo)).rejects.toThrow(
+      'No nutrition table could be read on this photo; take a sharp photo of the table on the package.',
+    );
+  });
+
+  it('does not take impossible numbers from a label', async () => {
+    const answer = JSON.stringify({
+      stop_reason: 'end_turn',
+      content: [
+        {
+          type: 'text',
+          text: '{"found":true,"name":"Dark chocolate","per":"100g","calories":580,"protein":-9,"carbs":31,"fat":44,"serving_size":null}',
+        },
+      ],
+    });
+    jest
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValue({ ok: true, status: 200, text: async () => answer } as Response);
+    const estimator = new AiNutritionEstimator('test-key');
+
+    await expect(estimator.readLabel(new Barcode('96385074'), photo)).rejects.toThrow(
+      'The AI read impossible numbers from this label; take the photo again.',
+    );
+  });
+
+  it('does not take a serving size of 0 from a label', async () => {
+    const answer = JSON.stringify({
+      stop_reason: 'end_turn',
+      content: [
+        {
+          type: 'text',
+          text: '{"found":true,"name":"Dark chocolate","per":"100g","calories":580,"protein":9,"carbs":31,"fat":44,"serving_size":0}',
+        },
+      ],
+    });
+    jest
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValue({ ok: true, status: 200, text: async () => answer } as Response);
+    const estimator = new AiNutritionEstimator('test-key');
+
+    await expect(estimator.readLabel(new Barcode('96385074'), photo)).rejects.toThrow(
+      'The AI read impossible numbers from this label; take the photo again.',
+    );
+  });
+
+  it('does not take a label per something other than 100 g or 100 ml', async () => {
+    const answer = JSON.stringify({
+      stop_reason: 'end_turn',
+      content: [
+        {
+          type: 'text',
+          text: '{"found":true,"name":"Dark chocolate","per":"serving","calories":580,"protein":9,"carbs":31,"fat":44,"serving_size":null}',
+        },
+      ],
+    });
+    jest
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValue({ ok: true, status: 200, text: async () => answer } as Response);
+    const estimator = new AiNutritionEstimator('test-key');
+
+    await expect(estimator.readLabel(new Barcode('96385074'), photo)).rejects.toThrow(
+      'The AI read impossible numbers from this label; take the photo again.',
+    );
+  });
+
+  it('says so when the AI declines to read a label', async () => {
+    const answer = JSON.stringify({ stop_reason: 'refusal', content: [] });
+    jest
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValue({ ok: true, status: 200, text: async () => answer } as Response);
+    const estimator = new AiNutritionEstimator('test-key');
+
+    await expect(estimator.readLabel(new Barcode('96385074'), photo)).rejects.toThrow(
+      'The AI declined to read this label; try another photo.',
+    );
+  });
+
+  it('does not read a label without an API key', async () => {
+    const estimator = new AiNutritionEstimator('');
+
+    await expect(estimator.readLabel(new Barcode('96385074'), photo)).rejects.toThrow(
+      'The AI is not set up: add your Claude API key as EXPO_PUBLIC_ANTHROPIC_API_KEY in mobile/.env and restart Expo.',
+    );
+  });
+
+  it('does not send an empty photo', async () => {
+    const estimator = new AiNutritionEstimator('test-key');
+
+    await expect(
+      estimator.readLabel(new Barcode('96385074'), { base64: '', mediaType: 'image/jpeg' }),
+    ).rejects.toThrow('There is no photo to read; take it again.');
   });
 });

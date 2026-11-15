@@ -59,7 +59,12 @@ class InMemoryGoalPeriodRepository implements GoalPeriodRepository {
   }
 }
 
-const unusedEstimator: NutritionEstimator = { estimate: async () => [] };
+const unusedEstimator: NutritionEstimator = {
+  estimate: async () => [],
+  readLabel: async () => {
+    throw new Error('Reading a label is not used in these tests.');
+  },
+};
 const noGoals: GoalPeriodRepository = {
   save: async () => {},
   findByDay: async () => null,
