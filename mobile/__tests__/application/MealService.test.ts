@@ -1,4 +1,5 @@
 import { MealService } from '@/application/MealService';
+import { GoalPeriod } from '@/domain/goal-period/GoalPeriod';
 import type { GoalPeriodRepository } from '@/domain/goal-period/GoalPeriodRepository';
 import type { Meal } from '@/domain/meal/Meal';
 import type { MealId } from '@/domain/meal/MealId';
@@ -24,13 +25,44 @@ class InMemoryMealRepository implements MealRepository {
     );
   }
 
+  async findByDays(from: Date, to: Date): Promise<readonly Meal[]> {
+    const start = new Date(from.getFullYear(), from.getMonth(), from.getDate());
+    const end = new Date(to.getFullYear(), to.getMonth(), to.getDate() + 1);
+    return [...this.meals.values()].filter(
+      (meal) => meal.eatenAt >= start && meal.eatenAt < end,
+    );
+  }
+
   async delete(id: MealId): Promise<void> {
     this.meals.delete(id.value);
   }
 }
 
+class InMemoryGoalPeriodRepository implements GoalPeriodRepository {
+  private readonly periods = new Map<number, GoalPeriod>();
+
+  async save(period: GoalPeriod): Promise<void> {
+    this.periods.set(period.startsOn.getTime(), period);
+  }
+
+  async findByDay(day: Date): Promise<GoalPeriod | null> {
+    const started = (await this.findAll()).filter((period) => period.startsOn <= day);
+    return started[started.length - 1] ?? null;
+  }
+
+  async findAll(): Promise<readonly GoalPeriod[]> {
+    return [...this.periods.values()].sort(
+      (a, b) => a.startsOn.getTime() - b.startsOn.getTime(),
+    );
+  }
+}
+
 const unusedEstimator: NutritionEstimator = { estimate: async () => [] };
-const noGoals: GoalPeriodRepository = { save: async () => {}, findByDay: async () => null };
+const noGoals: GoalPeriodRepository = {
+  save: async () => {},
+  findByDay: async () => null,
+  findAll: async () => [],
+};
 
 describe('MealService', () => {
   it('adds up the meals of a day', async () => {
@@ -118,5 +150,118 @@ describe('MealService', () => {
 
     const stored = await service.findMeal(meal.id);
     expect(stored?.items[0].portion).toBe(1.5);
+  });
+
+  it('gives the days overview a summary for each day from the first to the last, oldest first', async () => {
+    const service = new MealService(new InMemoryMealRepository(), unusedEstimator, noGoals);
+
+    const days = await service.daysOverview(new Date(2026, 10, 10), new Date(2026, 10, 12));
+
+    expect(days.map((summary) => summary.day)).toEqual([
+      new Date(2026, 10, 10),
+      new Date(2026, 10, 11),
+      new Date(2026, 10, 12),
+    ]);
+  });
+
+  it('gives a day without meals a total of zero in the days overview', async () => {
+    const service = new MealService(new InMemoryMealRepository(), unusedEstimator, noGoals);
+    await service.logMeal(new Date(2026, 10, 10, 12, 30), [
+      new ItemDraft('Chicken wrap large', new Nutrition(530, 34, 55, 19)),
+    ]);
+
+    const days = await service.daysOverview(new Date(2026, 10, 10), new Date(2026, 10, 11));
+
+    expect(days[1].total).toEqual(new Nutrition(0, 0, 0, 0));
+  });
+
+  it('adds up the meals of a day in the days overview', async () => {
+    const service = new MealService(new InMemoryMealRepository(), unusedEstimator, noGoals);
+    await service.logMeal(new Date(2026, 10, 11, 8, 0), [
+      new ItemDraft('Chicken wrap large', new Nutrition(530, 34, 55, 19)),
+    ]);
+    await service.logMeal(new Date(2026, 10, 11, 13, 0), [
+      new ItemDraft('Banana', new Nutrition(105, 1, 27, 0)),
+    ]);
+
+    const days = await service.daysOverview(new Date(2026, 10, 10), new Date(2026, 10, 12));
+
+    expect(days[1].total).toEqual(new Nutrition(635, 35, 82, 19));
+  });
+
+  it('gives each day of the days overview the goal that held on it', async () => {
+    const goals = new InMemoryGoalPeriodRepository();
+    await goals.save(GoalPeriod.start(new Date(2026, 10, 10), new Nutrition(2200, 140, 200, 70)));
+    await goals.save(GoalPeriod.start(new Date(2026, 10, 12), new Nutrition(2000, 150, 180, 60)));
+    const service = new MealService(new InMemoryMealRepository(), unusedEstimator, goals);
+
+    const days = await service.daysOverview(new Date(2026, 10, 11), new Date(2026, 10, 13));
+
+    expect(days.map((summary) => summary.goal)).toEqual([
+      new Nutrition(2200, 140, 200, 70),
+      new Nutrition(2000, 150, 180, 60),
+      new Nutrition(2000, 150, 180, 60),
+    ]);
+  });
+
+  it('gives no goal to a day before the first goal in the days overview', async () => {
+    const goals = new InMemoryGoalPeriodRepository();
+    await goals.save(GoalPeriod.start(new Date(2026, 10, 12), new Nutrition(2200, 140, 200, 70)));
+    const service = new MealService(new InMemoryMealRepository(), unusedEstimator, goals);
+
+    const days = await service.daysOverview(new Date(2026, 10, 11), new Date(2026, 10, 12));
+
+    expect(days.map((summary) => summary.goal)).toEqual([
+      null,
+      new Nutrition(2200, 140, 200, 70),
+    ]);
+  });
+
+  it('gives no goal to the days from a period without a target in the days overview', async () => {
+    const goals = new InMemoryGoalPeriodRepository();
+    await goals.save(GoalPeriod.start(new Date(2026, 10, 10), new Nutrition(2200, 140, 200, 70)));
+    await goals.save(GoalPeriod.start(new Date(2026, 10, 12), null));
+    const service = new MealService(new InMemoryMealRepository(), unusedEstimator, goals);
+
+    const days = await service.daysOverview(new Date(2026, 10, 11), new Date(2026, 10, 13));
+
+    expect(days.map((summary) => summary.goal)).toEqual([
+      new Nutrition(2200, 140, 200, 70),
+      null,
+      null,
+    ]);
+  });
+
+  it('counts a meal late on the last day of the days overview', async () => {
+    const service = new MealService(new InMemoryMealRepository(), unusedEstimator, noGoals);
+    await service.logMeal(new Date(2026, 10, 12, 23, 30), [
+      new ItemDraft('Banana', new Nutrition(105, 1, 27, 0)),
+    ]);
+
+    const days = await service.daysOverview(new Date(2026, 10, 10), new Date(2026, 10, 12));
+
+    expect(days[2].total).toEqual(new Nutrition(105, 1, 27, 0));
+  });
+
+  it('does not count a meal on the day after the last day of the days overview', async () => {
+    const service = new MealService(new InMemoryMealRepository(), unusedEstimator, noGoals);
+    await service.logMeal(new Date(2026, 10, 13, 0, 15), [
+      new ItemDraft('Banana', new Nutrition(105, 1, 27, 0)),
+    ]);
+
+    const days = await service.daysOverview(new Date(2026, 10, 10), new Date(2026, 10, 12));
+
+    expect(days[2].total).toEqual(new Nutrition(0, 0, 0, 0));
+  });
+
+  it('counts the whole first day of the days overview when it is given with a time', async () => {
+    const service = new MealService(new InMemoryMealRepository(), unusedEstimator, noGoals);
+    await service.logMeal(new Date(2026, 10, 10, 8, 0), [
+      new ItemDraft('Banana', new Nutrition(105, 1, 27, 0)),
+    ]);
+
+    const days = await service.daysOverview(new Date(2026, 10, 10, 18, 0), new Date(2026, 10, 11));
+
+    expect(days[0].total).toEqual(new Nutrition(105, 1, 27, 0));
   });
 });

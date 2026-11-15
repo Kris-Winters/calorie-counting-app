@@ -1,6 +1,6 @@
 # Calorie-counting app – Analysis
 
-You type what you ate, an AI estimates the calories and macros, and the app keeps the meal and shows the totals per day. A daily goal gives those totals something to aim at, a saved meal can be logged again without the AI, and a week overview shows seven days at once. One app for iOS and Android, with all data on the device.
+You type what you ate, an AI estimates the calories and macros, and the app keeps the meal and shows the totals per day. A daily goal gives those totals something to aim at, a saved meal can be logged again without the AI, a week overview shows seven days at once, and a calories trend shows the last weeks and months. One app for iOS and Android, with all data on the device.
 
 ## 1. Subdomains
 
@@ -158,6 +158,8 @@ The total for a day is the sum of the meals with an `eatenAt` on that day. It is
 
 The week overview is a query too: the total and the goal of each of the seven days, Monday to Sunday, of the week that holds the chosen day.
 
+The days overview is the same for any stretch of days: the total and the goal of each day from a first day up to and including a last day. The calories trend reads it for the last weeks or months. The week overview is the days overview of one week.
+
 ## 4. Class diagram
 
 ```mermaid
@@ -231,12 +233,14 @@ classDiagram
             save(meal: Meal)
             findById(id: MealId) Meal
             findByDay(day: Date) List~Meal~
+            findByDays(from: Date, to: Date) List~Meal~
             delete(id: MealId)
         }
         class GoalPeriodRepository {
             <<interface>>
             save(period: GoalPeriod)
             findByDay(day: Date) GoalPeriod
+            findAll() List~GoalPeriod~
         }
         class SavedMealRepository {
             <<interface>>
@@ -263,6 +267,7 @@ classDiagram
             mealsOfDay(day) List~Meal~
             totalOfDay(day) Nutrition
             weekOverview(day) List~DaySummary~
+            daysOverview(from, to) List~DaySummary~
         }
         class GoalService {
             setGoal(target)
@@ -335,7 +340,9 @@ classDiagram
 - `createSavedMeal` writes a new `SavedMeal` from a name and a list of `ItemDraft`s. It reads no `Meal`.
 - Logging a saved meal has no method of its own: the screen calls `logMeal` with its items and the time.
 - `savedMeals` returns the saved meals sorted by name.
-- A `DaySummary` is one day of the week overview: the day, its total and its goal when it has one. It is calculated, never stored. `weekOverview` returns seven of them, Monday to Sunday, for the week that holds the given day. That is why `MealService` also reads the `GoalPeriodRepository`.
+- A `DaySummary` is one day of an overview: the day, its total and its goal when it has one. It is calculated, never stored. `weekOverview` returns seven of them, Monday to Sunday, for the week that holds the given day. That is why `MealService` also reads the `GoalPeriodRepository`.
+- `daysOverview` returns one `DaySummary` for each day from the first up to and including the last. It reads the meals of those days in one go (`findByDays`) and every goal period (`findAll`), and works out each day's total and goal from them.
+- `findByDays` returns the meals with an `eatenAt` from the first day up to and including the last. `findAll` returns every goal period, sorted by start day.
 - Dependencies point inwards: the domain knows nothing of the database or the AI. The screens are not in this diagram; they call the services.
 
 ## 5. Actors
@@ -355,6 +362,7 @@ classDiagram
 | `User` | Log a saved meal (`savedMeals`, then `logMeal`) | `Meal`                                         | -     |
 | `User` | View the daily log (`mealsOfDay`, `totalOfDay`, `goalOfDay`) | - (only reads)                    | -     |
 | `User` | View the week (`weekOverview`)                  | - (only reads)                                 | -     |
+| `User` | View the calories trend (`daysOverview`)        | - (only reads)                                 | -     |
 | `User` | Open a logged meal (`findMeal`)                 | - (only reads)                                 | -     |
 
 There is one actor, the `User`, and no roles: nobody else uses the app. The AI is not an actor: it never starts anything, it only answers when the app asks.
@@ -420,5 +428,5 @@ erDiagram
 - A value object has no identity, so `Nutrition` lives in the row of the thing it belongs to.
 - The ids are UUIDs that the app makes itself.
 - Both item tables have a `portion` column, next to the numbers for the whole portion. An item that was stored before the portion existed has portion 1.
-- Nothing calculated is stored: no item total, no meal total, no day total, no "kcal left", no week overview. The typed description is not stored either.
+- Nothing calculated is stored: no item total, no meal total, no day total, no "kcal left", no week or days overview. The typed description is not stored either.
 - The database is SQLite on the device (`expo-sqlite`). The three repositories in the infrastructure layer are the only classes that talk to it.

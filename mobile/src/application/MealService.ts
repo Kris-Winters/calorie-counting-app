@@ -85,29 +85,30 @@ export class MealService {
   }
 
   async totalOfDay(day: Date): Promise<Nutrition> {
-    const totals = (await this.repository.findByDay(day)).map((meal) => meal.total());
-    const sum = (pick: (nutrition: Nutrition) => number) =>
-      totals.reduce((total, nutrition) => total + pick(nutrition), 0);
-    return new Nutrition(
-      sum((n) => n.calories),
-      sum((n) => n.protein),
-      sum((n) => n.carbs),
-      sum((n) => n.fat),
-    );
+    return totalOf(await this.repository.findByDay(day));
   }
 
   async weekOverview(day: Date): Promise<readonly DaySummary[]> {
     const daysSinceMonday = (day.getDay() + 6) % 7;
-    const days = Array.from(
-      { length: 7 },
-      (_, i) => new Date(day.getFullYear(), day.getMonth(), day.getDate() - daysSinceMonday + i),
-    );
-    return Promise.all(
-      days.map(async (weekDay) => {
-        const period = await this.goalPeriodRepository.findByDay(weekDay);
-        return new DaySummary(weekDay, await this.totalOfDay(weekDay), period?.target ?? null);
-      }),
-    );
+    const monday = new Date(day.getFullYear(), day.getMonth(), day.getDate() - daysSinceMonday);
+    const sunday = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + 6);
+    return this.daysOverview(monday, sunday);
+  }
+
+  async daysOverview(from: Date, to: Date): Promise<readonly DaySummary[]> {
+    const [meals, periods] = await Promise.all([
+      this.repository.findByDays(from, to),
+      this.goalPeriodRepository.findAll(),
+    ]);
+    const last = dayOf(to);
+    const summaries: DaySummary[] = [];
+    for (let day = dayOf(from); day <= last; day = nextDay(day)) {
+      const mealsOfDay = meals.filter((meal) => dayOf(meal.eatenAt).getTime() === day.getTime());
+      const startedPeriods = periods.filter((period) => period.startsOn <= day);
+      const goal = startedPeriods[startedPeriods.length - 1]?.target ?? null;
+      summaries.push(new DaySummary(day, totalOf(mealsOfDay), goal));
+    }
+    return summaries;
   }
 
   private async load(mealId: MealId): Promise<Meal> {
@@ -117,4 +118,24 @@ export class MealService {
     }
     return meal;
   }
+}
+
+function totalOf(meals: readonly Meal[]): Nutrition {
+  const totals = meals.map((meal) => meal.total());
+  const sum = (pick: (nutrition: Nutrition) => number) =>
+    totals.reduce((total, nutrition) => total + pick(nutrition), 0);
+  return new Nutrition(
+    sum((n) => n.calories),
+    sum((n) => n.protein),
+    sum((n) => n.carbs),
+    sum((n) => n.fat),
+  );
+}
+
+function dayOf(date: Date): Date {
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate());
+}
+
+function nextDay(day: Date): Date {
+  return new Date(day.getFullYear(), day.getMonth(), day.getDate() + 1);
 }
