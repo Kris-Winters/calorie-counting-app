@@ -8,6 +8,7 @@ import { BurgerSays } from '@/components/burger';
 import { ErrorState } from '@/components/screen-state';
 import { Scribbles } from '@/components/scribbles';
 import { DayDetail, WeekChart, WeekTopBar, weekSpeech } from '@/components/week';
+import { WeekBudgetCard, WeekHighlights } from '@/components/week-recap';
 import { addDays, fromDayKey, isSameDay, startOfDay, startOfWeek, toDayKey } from '@/helpers/format';
 import { mealService } from '@/setup/meal-service';
 import { colors, gradients, motion, sizes, spacing } from '@/theme';
@@ -41,7 +42,7 @@ export default function WeekScreen() {
     setSelected(next.getTime() > today.getTime() ? today : next);
   };
 
-  const openDay = () => router.dismissTo({ pathname: '/day', params: { day: toDayKey(selected) } });
+  const openDay = (day: Date) => router.dismissTo({ pathname: '/day', params: { day: toDayKey(day) } });
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.page, backgroundImage: gradients.page }}>
@@ -80,7 +81,11 @@ export default function WeekScreen() {
             {week.error !== undefined ? (
               <ErrorState title="This week may be out of date." message={week.error} onRetry={week.reload} />
             ) : null}
-            {chosen !== undefined ? <DayDetail summary={chosen} today={today} onOpen={openDay} /> : null}
+            {chosen !== undefined ? (
+              <DayDetail summary={chosen} today={today} onOpen={() => openDay(selected)} />
+            ) : null}
+            <WeekBudgetCard summaries={summaries} today={today} />
+            <WeekHighlights summaries={summaries} today={today} onOpen={openDay} />
           </Animated.View>
         )}
         <View style={{ flex: 1, minHeight: spacing.md }} />
