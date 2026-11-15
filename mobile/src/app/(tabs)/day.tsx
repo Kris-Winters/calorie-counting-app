@@ -7,7 +7,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BurgerSays } from '@/components/burger';
 import { AddByHand, Composer, MealNote, PendingNote } from '@/components/day';
 import { GoalCard } from '@/components/goal-card';
-import { GoalSheet } from '@/components/goal-sheet';
 import { KeyboardAvoidingScreen } from '@/components/keyboard-avoiding-screen';
 import { MealSheet } from '@/components/meal-sheet';
 import { MealTimePicker } from '@/components/meal-time-picker';
@@ -42,7 +41,7 @@ import { useLoader } from '@/helpers/use-loader';
 type Speech = { text: string; tone: 'plain' | 'error' };
 type NewMeal = { items: readonly ItemDraft[]; eatenAt?: Date };
 type Pending = { text: string; eatenAt?: Date };
-type Panel = 'goal' | 'time' | null;
+type Panel = 'time' | null;
 
 const SHADOW_ROOM = 16;
 
@@ -248,7 +247,6 @@ export default function DayScreen() {
             error={week.error}
             isToday={isToday}
             onRetry={week.reload}
-            onOpenGoal={() => open('goal')}
           />
           <View style={{ flex: 1 }}>
             <ScrollView
@@ -367,7 +365,6 @@ export default function DayScreen() {
       {panel === 'time' ? (
         <MealTimePicker value={mealTime ?? new Date()} onPick={setMealTime} onClosed={() => setPanel(null)} />
       ) : null}
-      {panel === 'goal' ? <GoalSheet onChanged={week.reload} onClosed={() => setPanel(null)} /> : null}
       {newMeal !== null ? (
         <NewMealSheet
           estimated={newMeal.items}
