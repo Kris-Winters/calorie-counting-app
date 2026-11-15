@@ -339,7 +339,7 @@ export function DashboardWeek({
   const chosenSummary = summaries.find((summary) => isSameDay(summary.day, chosen));
 
   return (
-    <Card style={{ marginTop: 2, paddingTop: 11, paddingHorizontal: 14, paddingBottom: 12 }}>
+    <Card style={{ paddingTop: 11, paddingHorizontal: 14, paddingBottom: 12 }}>
       <Header day={chosen} today={today} />
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 5 }}>
         {METRICS.map((item) => (

@@ -478,6 +478,7 @@ classDiagram
 - `setBedtime` loads the schedule, calls `changeBedtime` and saves it. `removeBedtime` works the same way with `removeBedtime`. `bedtime` returns the bedtime, or nothing.
 - The curve and the bedtime meet in the screen: it asks `caffeineCurve` for the curve and `bedtime` for the bedtime, and then asks the curve for the level at that moment.
 - Dependencies point inwards: the domain knows nothing of the database or the AI. The screens are not in this diagram; they call the services.
+- The arrangement of the Dashboard is a preference of the screen, not part of the model. It has no class and no table; the screen keeps it on the device.
 
 ## 5. Actors
 
