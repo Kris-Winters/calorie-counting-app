@@ -1,4 +1,11 @@
-import { formatCalories, formatLongDay, formatPortion } from '@/helpers/format';
+import {
+  formatAmountInput,
+  formatCalories,
+  formatDayAmount,
+  formatLongDay,
+  formatPortion,
+  parseOptionalNumberInput,
+} from '@/helpers/format';
 
 describe('formatCalories', () => {
   it('puts a space between the thousands', () => {
@@ -63,5 +70,59 @@ describe('formatPortion', () => {
 
   it('writes a portion reached in steps of 0.1 without float noise', () => {
     expect(formatPortion(0.1 + 0.2)).toBe('0.3');
+  });
+});
+
+describe('formatDayAmount', () => {
+  it('keeps one decimal below 100', () => {
+    expect(formatDayAmount(18.44)).toBe('18.4');
+  });
+
+  it('writes a whole number from 100', () => {
+    expect(formatDayAmount(378.4)).toBe('378');
+  });
+
+  it('puts a space between the thousands', () => {
+    expect(formatDayAmount(2155.3)).toBe('2 155');
+  });
+
+  it('writes a whole number when the decimal is 0', () => {
+    expect(formatDayAmount(2.0)).toBe('2');
+  });
+
+  it('writes a sum of decimals without float noise', () => {
+    expect(formatDayAmount(0.1 + 0.2)).toBe('0.3');
+  });
+
+  it('writes a number that rounds up to 100 as a whole number', () => {
+    expect(formatDayAmount(99.96)).toBe('100');
+  });
+});
+
+describe('formatAmountInput', () => {
+  it('keeps every decimal of an amount', () => {
+    expect(formatAmountInput(0.05)).toBe('0.05');
+  });
+
+  it('writes an amount without float noise', () => {
+    expect(formatAmountInput(1.1 * 3)).toBe('3.3');
+  });
+});
+
+describe('parseOptionalNumberInput', () => {
+  it('reads an empty field as not known', () => {
+    expect(parseOptionalNumberInput('  ', 'Iron')).toBeNull();
+  });
+
+  it('reads 0 as 0', () => {
+    expect(parseOptionalNumberInput('0', 'Iron')).toBe(0);
+  });
+
+  it('reads a decimal comma', () => {
+    expect(parseOptionalNumberInput('0,2', 'Iron')).toBe(0.2);
+  });
+
+  it('does not read text that is not a number', () => {
+    expect(() => parseOptionalNumberInput('two', 'Iron')).toThrow('Iron must be a number.');
   });
 });

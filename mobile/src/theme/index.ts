@@ -64,6 +64,12 @@ export const colors = {
   segmentOff: '#CDD4CF',
   settingsIcon: '#3E4842',
   settingsIconTile: '#F1F5F2',
+  disclosure: '#7C8780',
+  microMark: '#AEB7B1',
+  microNone: '#BCC5BF',
+  microNoneUnit: '#C9D1CC',
+  microEditing: 'rgba(30, 158, 90, 0.5)',
+  microTileDay: '#B4BCB7',
 } as const;
 
 export const gradients = {
@@ -81,6 +87,8 @@ export const shadows = {
   popoverTail: '3px 3px 6px -2px rgba(12, 48, 28, 0.14)',
   trendPick: '0 8px 22px rgba(30, 90, 60, 0.16), 0 0 0 1px rgba(16, 60, 36, 0.06)',
   goalSwitchOn: '0 1px 4px rgba(16, 60, 36, 0.16)',
+  microClear: '0 1px 4px rgba(16, 60, 36, 0.14)',
+  microEditing: 'inset 0 0 0 1.5px rgba(30, 158, 90, 0.5)',
 } as const;
 
 export const fonts = {
@@ -127,6 +135,8 @@ export const radius = {
   segmentItem: 16,
   trendPick: 13,
   trendStatPill: 11,
+  microEditing: 13,
+  microDay: 13,
   full: 9999,
 } as const;
 
@@ -184,6 +194,11 @@ export const sizes = {
   settingsRow: 58,
   settingsIconTile: 34,
   comingLater: 26,
+  microRow: 50,
+  microCell: 50,
+  microDisclosure: 26,
+  microClear: 24,
+  microSpark: { height: 18, bar: 4, gap: 2.5, stub: 3, least: 2 },
 } as const;
 
 export const motion = {
@@ -308,13 +323,31 @@ export const type = {
   settingsUnit: { fontFamily: fonts.medium, fontSize: 12.5, lineHeight: 20, color: colors.mute },
   settingsChevron: { fontFamily: fonts.medium, fontSize: 21, lineHeight: 22, color: colors.weekArrow },
   comingLater: { fontFamily: fonts.bold, fontSize: 12.5, lineHeight: 16, color: colors.chipText },
+  microCount: { fontFamily: fonts.medium, fontSize: 12.5, lineHeight: 16, color: colors.mute, ...tabular },
+  microKey: { fontFamily: fonts.medium, fontSize: 12, lineHeight: 16, color: colors.mute },
+  microKeyMark: { fontFamily: fonts.bold, fontSize: 12, lineHeight: 16, color: colors.ink },
+  microLabel: { fontFamily: fonts.semibold, fontSize: 12, lineHeight: 15, color: colors.mute },
+  microValue: { fontFamily: fonts.semibold, fontSize: 16, lineHeight: 20, letterSpacing: -0.16, color: colors.ink, ...tabular },
+  microUnit: { fontFamily: fonts.medium, fontSize: 12.5, lineHeight: 16, color: colors.mute },
+  microStruck: {
+    fontFamily: fonts.medium,
+    fontSize: 12.5,
+    lineHeight: 16,
+    color: colors.struck,
+    ...tabular,
+  },
+  microTileValue: { fontFamily: fonts.bold, fontSize: 16, lineHeight: 18.5, letterSpacing: -0.32, color: colors.ink, ...tabular },
+  microTileUnit: { fontFamily: fonts.medium, fontSize: 11, lineHeight: 14, color: colors.mute },
+  microTileName: { fontFamily: fonts.medium, fontSize: 11, lineHeight: 14, color: colors.mute },
+  microTileDay: { fontFamily: fonts.medium, fontSize: 12, lineHeight: 16, color: colors.microTileDay },
+  microRowName: { fontFamily: fonts.medium, fontSize: 13.5, lineHeight: 17, color: colors.ink },
+  microRowAmount: { fontFamily: fonts.semibold, fontSize: 14, lineHeight: 18, color: colors.ink, ...tabular },
+  microRowUnit: { fontFamily: fonts.medium, fontSize: 12, lineHeight: 16, color: colors.mute },
   struck: {
     fontFamily: fonts.medium,
     fontSize: 13,
     lineHeight: 18,
     color: colors.struck,
-    textDecorationLine: 'line-through',
-    textDecorationColor: colors.struck,
     ...tabular,
   },
 } as const satisfies Record<string, TextStyle>;

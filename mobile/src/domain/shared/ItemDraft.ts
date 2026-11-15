@@ -1,3 +1,4 @@
+import { multiplyMicros } from './Micronutrients';
 import { Nutrition } from './Nutrition';
 
 export class ItemDraft {
@@ -21,12 +22,13 @@ export class ItemDraft {
 
   total(): Nutrition {
     const grams = (value: number) => Math.round(value * this.portion * 1e6) / 1e6;
-    const { calories, protein, carbs, fat } = this.nutrition;
+    const { calories, protein, carbs, fat, micros } = this.nutrition;
     return new Nutrition(
       Math.round(calories * this.portion),
       grams(protein),
       grams(carbs),
       grams(fat),
+      multiplyMicros(micros, this.portion),
     );
   }
 }

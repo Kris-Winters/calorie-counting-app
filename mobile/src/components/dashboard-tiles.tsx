@@ -10,6 +10,7 @@ import { colors, fonts, sizes, type } from '@/theme';
 
 import { CaloriesTrendTile } from './calories-trend-tile';
 import { Card } from './cards';
+import { MicrosTile } from './micros-tile';
 
 const TILE_HEIGHT = 116;
 const RING_STROKE = 2.6;
@@ -172,22 +173,27 @@ function WithinTile({ summaries, today }: { summaries: readonly DaySummary[]; to
   );
 }
 
-
 export function DashboardTiles({
   summaries,
   today,
   trend,
   onOpenTrend,
+  onOpenMicros,
 }: {
   summaries: readonly DaySummary[];
   today: Date;
   trend: Loaded<readonly DaySummary[]>;
   onOpenTrend: () => void;
+  onOpenMicros: () => void;
 }) {
+  const todaySummary = summaries.find((summary) => isSameDay(summary.day, today));
   return (
-    <View style={{ flexDirection: 'row', gap: 10, marginTop: 10 }}>
-      <TrendSlot trend={trend} today={today} onOpen={onOpenTrend} />
-      <WithinTile summaries={summaries} today={today} />
-    </View>
+    <>
+      <View style={{ flexDirection: 'row', gap: 10, marginTop: 10 }}>
+        <TrendSlot trend={trend} today={today} onOpen={onOpenTrend} />
+        <WithinTile summaries={summaries} today={today} />
+      </View>
+      <MicrosTile total={todaySummary?.total ?? null} onPress={onOpenMicros} />
+    </>
   );
 }

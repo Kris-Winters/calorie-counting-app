@@ -1,6 +1,7 @@
 import { randomUUID } from 'expo-crypto';
 
 import { ItemDraft } from '@/domain/shared/ItemDraft';
+import { addUpMicros } from '@/domain/shared/Micronutrients';
 import { Nutrition } from '@/domain/shared/Nutrition';
 
 import { MealId } from './MealId';
@@ -69,16 +70,16 @@ export class Meal {
   }
 
   total(): Nutrition {
+    const totals = this._items.map((item) => item.total());
+    const sum = (pick: (nutrition: Nutrition) => number) =>
+      totals.reduce((total, nutrition) => total + pick(nutrition), 0);
     return new Nutrition(
-      this.sum((n) => n.calories),
-      this.sum((n) => n.protein),
-      this.sum((n) => n.carbs),
-      this.sum((n) => n.fat),
+      sum((n) => n.calories),
+      sum((n) => n.protein),
+      sum((n) => n.carbs),
+      sum((n) => n.fat),
+      addUpMicros(totals.map((nutrition) => nutrition.micros)),
     );
-  }
-
-  private sum(pick: (nutrition: Nutrition) => number): number {
-    return this._items.reduce((total, item) => total + pick(item.total()), 0);
   }
 
   private indexOf(itemId: MealItemId): number {

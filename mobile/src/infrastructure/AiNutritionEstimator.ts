@@ -1,4 +1,10 @@
 import { ItemDraft } from '@/domain/shared/ItemDraft';
+import {
+  MICRONUTRIENT_KEYS,
+  type MicronutrientAmounts,
+  type MicronutrientKey,
+  Micronutrients,
+} from '@/domain/shared/Micronutrients';
 import { Nutrition } from '@/domain/shared/Nutrition';
 import type { NutritionEstimator } from '@/domain/meal/NutritionEstimator';
 
@@ -16,7 +22,26 @@ Split the description into the separate foods and drinks it mentions, one item f
 
 For each item, give the energy in whole kilocalories and the protein, carbohydrates and fat in grams; the grams may have decimals. Base the numbers on typical values for that food as it is usually prepared and on the portion in the name. A best estimate is more useful to the user than no answer, so estimate even when the description is vague.
 
+Each item also has twelve micronutrients: caffeine, fibre, sugar, salt, vitamin C, vitamin D, vitamin B12, calcium, iron, magnesium, potassium and zinc. Fibre, sugar and salt are in grams, vitamin D and vitamin B12 in micrograms, and the other seven in milligrams, as the field names say. Salt means salt, not sodium. For these the rule is the opposite of the one for calories and macros: give a number only when the description makes the amount known, which is when it is a plain food or drink in a clear amount, such as one medium apple, a cup of black coffee or a glass of milk, so that its typical values are well established. For a mixed or home-made dish, a restaurant meal, or anything whose recipe or amount you would have to guess, give null. The app adds these amounts up over a day and shows them as facts, with no way for the user to see which ones were guessed, so a guessed number misleads while null honestly says the amount is not known. Give 0 only when the food has none of it, such as caffeine in an apple; 0 means none, null means not known.
+
 Write the names in the language the user wrote in. If the text does not mention anything eaten or drunk, return an empty list.`;
+
+const MICRONUTRIENT_FIELDS: Record<MicronutrientKey, string> = {
+  caffeine: 'caffeine_mg',
+  fibre: 'fibre_g',
+  sugar: 'sugar_g',
+  salt: 'salt_g',
+  vitaminC: 'vitamin_c_mg',
+  vitaminD: 'vitamin_d_ug',
+  vitaminB12: 'vitamin_b12_ug',
+  calcium: 'calcium_mg',
+  iron: 'iron_mg',
+  magnesium: 'magnesium_mg',
+  potassium: 'potassium_mg',
+  zinc: 'zinc_mg',
+};
+
+const MICRONUTRIENT_FIELD_NAMES = MICRONUTRIENT_KEYS.map((key) => MICRONUTRIENT_FIELDS[key]);
 
 const ANSWER_SCHEMA = {
   type: 'object',
@@ -31,8 +56,9 @@ const ANSWER_SCHEMA = {
           protein: { type: 'number' },
           carbs: { type: 'number' },
           fat: { type: 'number' },
+          ...Object.fromEntries(MICRONUTRIENT_FIELD_NAMES.map((field) => [field, { type: ['number', 'null'] }])),
         },
-        required: ['name', 'calories', 'protein', 'carbs', 'fat'],
+        required: ['name', 'calories', 'protein', 'carbs', 'fat', ...MICRONUTRIENT_FIELD_NAMES],
         additionalProperties: false,
       },
     },
@@ -185,7 +211,21 @@ export class AiNutritionEstimator implements NutritionEstimator {
       throw new Error(`The AI gave impossible numbers for "${name.trim()}"; try again.`);
     }
     const [kcal, grams, carbGrams, fatGrams] = values as number[];
-    return new ItemDraft(name, new Nutrition(Math.round(kcal), grams, carbGrams, fatGrams));
+    const micros: MicronutrientAmounts = {};
+    for (const key of MICRONUTRIENT_KEYS) {
+      const value = item[MICRONUTRIENT_FIELDS[key]];
+      if (value === undefined || value === null) {
+        micros[key] = null;
+      } else if (typeof value === 'number' && Number.isFinite(value) && value >= 0) {
+        micros[key] = value;
+      } else {
+        throw new Error(`The AI gave impossible numbers for "${name.trim()}"; try again.`);
+      }
+    }
+    return new ItemDraft(
+      name,
+      new Nutrition(Math.round(kcal), grams, carbGrams, fatGrams, new Micronutrients(micros)),
+    );
   }
 }
 

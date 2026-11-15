@@ -1,4 +1,5 @@
 import { ItemDraft } from '@/domain/shared/ItemDraft';
+import { Micronutrients } from '@/domain/shared/Micronutrients';
 import { Nutrition } from '@/domain/shared/Nutrition';
 
 describe('ItemDraft', () => {
@@ -66,5 +67,15 @@ describe('ItemDraft', () => {
     );
 
     expect(draft.total()).toEqual(new Nutrition(567, 27.5, 72.6, 18.7));
+  });
+
+  it('counts half a portion as half of each known micronutrient', () => {
+    const draft = new ItemDraft(
+      'Granola bar (1 bar, 40 g)',
+      new Nutrition(600, 7.8, 46, 43, new Micronutrients({ caffeine: 80, iron: 12, vitaminC: 0 })),
+      0.5,
+    );
+
+    expect(draft.total().micros).toEqual(new Micronutrients({ caffeine: 40, iron: 6, vitaminC: 0 }));
   });
 });

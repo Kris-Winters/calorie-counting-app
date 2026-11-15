@@ -1,5 +1,5 @@
 import { type ReactNode, useState } from 'react';
-import { Pressable, type StyleProp, Text, View, type ViewStyle } from 'react-native';
+import { Pressable, type StyleProp, Text, type TextStyle, View, type ViewStyle } from 'react-native';
 import Animated, { Extrapolation, interpolate, type SharedValue, useAnimatedStyle } from 'react-native-reanimated';
 
 import { formatCalories, formatGrams, formatPortion } from '@/helpers/format';
@@ -245,6 +245,31 @@ export function OverPill({ label, size = 'sm', color }: { label: string; size?: 
     </View>
   );
 }
+
+// Android drops textDecorationLine when the text re-renders, so the strike is drawn as a line of its own.
+export function Struck({ children, style }: { children: string; style: StyleProp<TextStyle> }) {
+  return (
+    <View accessible={false} importantForAccessibility="no-hide-descendants">
+      <Text numberOfLines={1} style={style}>
+        {children}
+      </Text>
+      <View
+        style={{
+          position: 'absolute',
+          left: 0,
+          right: 0,
+          top: '50%',
+          height: STRIKE,
+          marginTop: -STRIKE / 2,
+          borderRadius: STRIKE / 2,
+          backgroundColor: colors.struck,
+        }}
+      />
+    </View>
+  );
+}
+
+const STRIKE = 1.5;
 
 export function ErrorText({ message }: { message: string }) {
   return (

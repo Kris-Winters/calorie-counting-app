@@ -1,3 +1,4 @@
+import { MICRONUTRIENT_KEYS } from '@/domain/shared/Micronutrients';
 import type { Nutrition } from '@/domain/shared/Nutrition';
 
 export class GoalPeriod {
@@ -68,6 +69,9 @@ export class GoalPeriod {
     if (target.protein <= 0) return 'A goal needs more than 0 g of protein.';
     if (target.carbs <= 0) return 'A goal needs more than 0 g of carbs.';
     if (target.fat <= 0) return 'A goal needs more than 0 g of fat.';
+    if (MICRONUTRIENT_KEYS.some((key) => target.micros[key] !== null)) {
+      return 'A goal has no micronutrients.';
+    }
     return null;
   }
 }

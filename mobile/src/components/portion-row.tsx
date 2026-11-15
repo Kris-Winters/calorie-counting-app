@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
-import Animated, { cubicBezier } from 'react-native-reanimated';
+import { Pressable, type StyleProp, Text, View, type ViewStyle } from 'react-native';
+import Animated, { cubicBezier, FadeIn, ReduceMotion } from 'react-native-reanimated';
 
+import { formatPortion } from '@/helpers/format';
 import { colors, motion, radius, shadows, sizes, spacing, type } from '@/theme';
 
 import { Card } from './cards';
@@ -247,5 +248,29 @@ function StepButton({
         <Text style={type.portionStep}>{glyph}</Text>
       </Animated.View>
     </Pressable>
+  );
+}
+
+const appear = FadeIn.duration(motion.fade).reduceMotion(ReduceMotion.System);
+
+export function PortionChip({ portion, style }: { portion: number; style?: StyleProp<ViewStyle> }) {
+  return (
+    <Animated.View
+      entering={appear}
+      accessible
+      accessibilityLabel={`Portion, ${Math.round(portion * 100) / 100} times`}
+      style={[
+        {
+          height: sizes.portionChip,
+          paddingHorizontal: 7,
+          marginRight: 5,
+          borderRadius: radius.portionChip,
+          backgroundColor: colors.greenSoft,
+          justifyContent: 'center',
+        },
+        style,
+      ]}>
+      <Text style={type.portionChip}>{formatPortion(portion)} ×</Text>
+    </Animated.View>
   );
 }

@@ -1,6 +1,18 @@
 import { openDatabaseAsync, type SQLiteDatabase } from 'expo-sqlite';
 
+import { MICRONUTRIENT_COLUMNS } from './micronutrient-columns';
+
 const DATABASE_NAME = 'meals.db';
+
+type Column = { name: string; definition: string };
+
+// Columns that came after the first version of a table. A database made before one existed gains it on opening.
+const LATER_ITEM_COLUMNS: readonly Column[] = [
+  ...MICRONUTRIENT_COLUMNS.map((name) => ({ name, definition: 'REAL' })),
+  { name: 'portion', definition: 'REAL NOT NULL DEFAULT 1' },
+];
+
+const ITEM_COLUMNS = LATER_ITEM_COLUMNS.map((column) => `${column.name} ${column.definition}`).join(',\n    ');
 
 const CREATE_TABLES = `
   PRAGMA foreign_keys = ON;
@@ -16,7 +28,7 @@ const CREATE_TABLES = `
     protein REAL NOT NULL,
     carbs REAL NOT NULL,
     fat REAL NOT NULL,
-    portion REAL NOT NULL DEFAULT 1
+    ${ITEM_COLUMNS}
   );
   CREATE TABLE IF NOT EXISTS GOAL_PERIOD (
     starts_on TEXT PRIMARY KEY NOT NULL,
@@ -37,7 +49,7 @@ const CREATE_TABLES = `
     protein REAL NOT NULL,
     carbs REAL NOT NULL,
     fat REAL NOT NULL,
-    portion REAL NOT NULL DEFAULT 1,
+    ${ITEM_COLUMNS},
     PRIMARY KEY (saved_meal_id, position)
   );
 `;
@@ -57,8 +69,8 @@ function open(): Promise<SQLiteDatabase> {
     database = openDatabaseAsync(DATABASE_NAME)
       .then(async (db) => {
         await db.execAsync(CREATE_TABLES);
-        await addPortionColumn(db, 'MEAL_ITEM');
-        await addPortionColumn(db, 'SAVED_MEAL_ITEM');
+        await addMissingColumns(db, 'MEAL_ITEM', LATER_ITEM_COLUMNS);
+        await addMissingColumns(db, 'SAVED_MEAL_ITEM', LATER_ITEM_COLUMNS);
         return db;
       })
       .catch((error: unknown) => {
@@ -69,13 +81,19 @@ function open(): Promise<SQLiteDatabase> {
   return database;
 }
 
-// A database made before the portion existed lacks the column; its rows get portion 1.
-async function addPortionColumn(
+// Existing rows get the column's default: portion 1, and no micronutrient known.
+async function addMissingColumns(
   db: SQLiteDatabase,
   table: 'MEAL_ITEM' | 'SAVED_MEAL_ITEM',
+  columns: readonly Column[],
 ): Promise<void> {
-  const columns = await db.getAllAsync<{ name: string }>(`PRAGMA table_info(${table})`);
-  if (!columns.some((column) => column.name === 'portion')) {
-    await db.execAsync(`ALTER TABLE ${table} ADD COLUMN portion REAL NOT NULL DEFAULT 1`);
-  }
+  const existing = await db.getAllAsync<{ name: string }>(`PRAGMA table_info(${table})`);
+  const names = new Set(existing.map((column) => column.name));
+  const missing = columns.filter((column) => !names.has(column.name));
+  if (missing.length === 0) return;
+  await db.withTransactionAsync(async () => {
+    for (const column of missing) {
+      await db.execAsync(`ALTER TABLE ${table} ADD COLUMN ${column.name} ${column.definition}`);
+    }
+  });
 }

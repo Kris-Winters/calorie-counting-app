@@ -6,6 +6,7 @@ import type { SavedMeal } from '@/domain/saved-meal/SavedMeal';
 import type { SavedMealId } from '@/domain/saved-meal/SavedMealId';
 import type { SavedMealRepository } from '@/domain/saved-meal/SavedMealRepository';
 import { ItemDraft } from '@/domain/shared/ItemDraft';
+import { Micronutrients } from '@/domain/shared/Micronutrients';
 import { Nutrition } from '@/domain/shared/Nutrition';
 
 class InMemoryMealRepository implements MealRepository {
@@ -129,5 +130,21 @@ describe('SavedMealService', () => {
     await expect(service.createSavedMeal('Greek yogurt bowl', [])).rejects.toThrow(
       'A saved meal needs at least one item. To remove everything, delete the saved meal.',
     );
+  });
+
+  it('keeps the micronutrients of each item of a logged meal', async () => {
+    const meals = new InMemoryMealRepository();
+    const service = new SavedMealService(new InMemorySavedMealRepository(), meals);
+    const meal = Meal.log(new Date(2026, 10, 14, 12, 45), [
+      new ItemDraft(
+        'Apple (1 medium)',
+        new Nutrition(95, 0.5, 25, 0.3, new Micronutrients({ fibre: 4.4, caffeine: 0 })),
+      ),
+    ]);
+    await meals.save(meal);
+
+    const savedMeal = await service.saveMeal(meal.id, 'Apple');
+
+    expect(savedMeal.items[0].nutrition.micros).toEqual(new Micronutrients({ fibre: 4.4, caffeine: 0 }));
   });
 });

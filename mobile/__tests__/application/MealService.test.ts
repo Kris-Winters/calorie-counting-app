@@ -6,6 +6,7 @@ import type { MealId } from '@/domain/meal/MealId';
 import type { MealRepository } from '@/domain/meal/MealRepository';
 import type { NutritionEstimator } from '@/domain/meal/NutritionEstimator';
 import { ItemDraft } from '@/domain/shared/ItemDraft';
+import { Micronutrients } from '@/domain/shared/Micronutrients';
 import { Nutrition } from '@/domain/shared/Nutrition';
 
 class InMemoryMealRepository implements MealRepository {
@@ -263,5 +264,57 @@ describe('MealService', () => {
     const days = await service.daysOverview(new Date(2026, 10, 10, 18, 0), new Date(2026, 10, 11));
 
     expect(days[0].total).toEqual(new Nutrition(105, 1, 27, 0));
+  });
+
+  it('adds up the known micronutrients of the meals of a day', async () => {
+    const service = new MealService(new InMemoryMealRepository(), unusedEstimator, noGoals);
+    await service.logMeal(new Date(2026, 10, 14, 8, 10), [
+      new ItemDraft('Coffee (1 cup)', new Nutrition(2, 0.3, 0, 0, new Micronutrients({ caffeine: 95 }))),
+    ]);
+    await service.logMeal(new Date(2026, 10, 14, 15, 0), [
+      new ItemDraft('Coffee (1 cup)', new Nutrition(2, 0.3, 0, 0, new Micronutrients({ caffeine: 95 }))),
+      new ItemDraft('Stew at a friend’s house', new Nutrition(650, 40, 45, 30)),
+    ]);
+
+    const total = await service.totalOfDay(new Date(2026, 10, 14));
+
+    expect(total.micros.caffeine).toBe(190);
+  });
+
+  it('leaves a micronutrient of a day empty when no meal knows it', async () => {
+    const service = new MealService(new InMemoryMealRepository(), unusedEstimator, noGoals);
+    await service.logMeal(new Date(2026, 10, 14, 19, 0), [
+      new ItemDraft('Stew at a friend’s house', new Nutrition(650, 40, 45, 30)),
+    ]);
+
+    const total = await service.totalOfDay(new Date(2026, 10, 14));
+
+    expect(total.micros.iron).toBeNull();
+  });
+
+  it('keeps a known 0 in the total of a day', async () => {
+    const service = new MealService(new InMemoryMealRepository(), unusedEstimator, noGoals);
+    await service.logMeal(new Date(2026, 10, 14, 12, 45), [
+      new ItemDraft('Apple (1 medium)', new Nutrition(95, 0.5, 25, 0.3, new Micronutrients({ caffeine: 0 }))),
+    ]);
+
+    const total = await service.totalOfDay(new Date(2026, 10, 14));
+
+    expect(total.micros.caffeine).toBe(0);
+  });
+
+  it('gives each day of the week overview the micronutrients of its meals, at their portions', async () => {
+    const service = new MealService(new InMemoryMealRepository(), unusedEstimator, noGoals);
+    await service.logMeal(new Date(2026, 10, 13, 12, 0), [
+      new ItemDraft(
+        'Apple (1 medium)',
+        new Nutrition(95, 0.5, 25, 0.3, new Micronutrients({ fibre: 4.4 })),
+        0.5,
+      ),
+    ]);
+
+    const week = await service.weekOverview(new Date(2026, 10, 14));
+
+    expect(week[4].total.micros.fibre).toBe(2.2);
   });
 });

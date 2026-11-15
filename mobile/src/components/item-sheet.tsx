@@ -3,16 +3,25 @@ import { Pressable, Text, TextInput, View } from 'react-native';
 import Animated, { FadeIn, ReduceMotion } from 'react-native-reanimated';
 
 import { ItemDraft } from '@/domain/shared/ItemDraft';
+import {
+  MICRONUTRIENT_KEYS,
+  type MicronutrientAmounts,
+  type MicronutrientKey,
+  Micronutrients,
+  multiplyMicros,
+} from '@/domain/shared/Micronutrients';
 import { Nutrition } from '@/domain/shared/Nutrition';
 import { errorMessage } from '@/helpers/error-message';
-import { formatNumberInput, formatPortion, parseNumberInput } from '@/helpers/format';
-import { colors, fonts, motion, radius, sizes, spacing, type } from '@/theme';
+import { formatAmountInput, formatNumberInput, parseNumberInput, parseOptionalNumberInput } from '@/helpers/format';
+import { MICRONUTRIENTS } from '@/helpers/micronutrients';
+import { colors, fonts, motion, spacing, type } from '@/theme';
 
 import { SheetIntro } from './burger';
 import { PillButton, TextButton } from './buttons';
-import { Card, Dot, ErrorText, MACROS, SectionLabel } from './cards';
+import { Card, Dot, ErrorText, MACROS, SectionLabel, Struck } from './cards';
 import { Flame } from './icon';
-import { PortionRow } from './portion-row';
+import { type MicroAmount, MoreNutrients } from './more-nutrients';
+import { PortionChip, PortionRow } from './portion-row';
 import { Sheet, SheetHeader } from './sheet';
 
 const appear = FadeIn.duration(motion.fade).reduceMotion(ReduceMotion.System);
@@ -20,6 +29,7 @@ const appear = FadeIn.duration(motion.fade).reduceMotion(ReduceMotion.System);
 type Fields = { name: string; calories: string; protein: string; carbs: string; fat: string };
 type NumberKey = Exclude<keyof Fields, 'name'>;
 type Input = ComponentRef<typeof TextInput>;
+type MicroFields = Record<MicronutrientKey, string>;
 
 const NUMBER_KEYS: NumberKey[] = ['calories', 'protein', 'carbs', 'fat'];
 
@@ -43,17 +53,49 @@ function initialFields(name = '', nutrition?: Nutrition): Fields {
   };
 }
 
-function readNutrition(fields: Fields): Nutrition {
+function initialMicros(nutrition?: Nutrition): MicroFields {
+  const fields = {} as MicroFields;
+  for (const key of MICRONUTRIENT_KEYS) {
+    const known = nutrition?.micros[key] ?? null;
+    fields[key] = known === null ? '' : formatAmountInput(known);
+  }
+  return fields;
+}
+
+function readNutrition(fields: Fields, micros = new Micronutrients()): Nutrition {
   return new Nutrition(
     parseNumberInput(fields.calories, 'Calories'),
     parseNumberInput(fields.protein, 'Protein'),
     parseNumberInput(fields.carbs, 'Carbs'),
     parseNumberInput(fields.fat, 'Fat'),
+    micros,
   );
 }
 
-function readItem(fields: Fields): { name: string; nutrition: Nutrition } {
-  return { name: fields.name.replace(/\s*\n\s*/g, ' '), nutrition: readNutrition(fields) };
+function readMicros(fields: MicroFields): Micronutrients {
+  const amounts: MicronutrientAmounts = {};
+  for (const item of MICRONUTRIENTS) {
+    amounts[item.key] = parseOptionalNumberInput(fields[item.key], item.label);
+  }
+  return new Micronutrients(amounts);
+}
+
+// Only the amounts that read as a number; one that is being typed wrong counts as not known here.
+function readableMicros(fields: MicroFields): Micronutrients {
+  const amounts: MicronutrientAmounts = {};
+  for (const item of MICRONUTRIENTS) {
+    try {
+      const value = parseOptionalNumberInput(fields[item.key], item.label);
+      amounts[item.key] = value !== null && value >= 0 ? value : null;
+    } catch {
+      amounts[item.key] = null;
+    }
+  }
+  return new Micronutrients(amounts);
+}
+
+function readItem(fields: Fields, micros: MicroFields): { name: string; nutrition: Nutrition } {
+  return { name: fields.name.replace(/\s*\n\s*/g, ' '), nutrition: readNutrition(fields, readMicros(micros)) };
 }
 
 function counted(fields: Fields, portion: number): Nutrition | null {
@@ -77,6 +119,9 @@ export function ItemSheet({
   const isNew = initialName === undefined;
   const [fields, setFields] = useState<Fields>(() => initialFields(initialName, initialNutrition));
   const [portion, setPortion] = useState(initialPortion);
+  const [micros, setMicros] = useState<MicroFields>(() => initialMicros(initialNutrition));
+  const [microsOpen, setMicrosOpen] = useState(false);
+  const [editingMicro, setEditingMicro] = useState<MicronutrientKey | null>(null);
   const [busy, setBusy] = useState<'save' | 'remove' | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [closing, setClosing] = useState(false);
@@ -85,12 +130,26 @@ export function ItemSheet({
   const noNumbers = isNew && NUMBER_KEYS.every((key) => fields[key].trim() === '');
   const total = portion === 1 ? null : counted(fields, portion);
   const whole = total ? readNutrition(fields) : null;
+  const wholeMicros = readableMicros(micros);
+  const countedMicros = portion === 1 ? null : multiplyMicros(wholeMicros, portion);
+
+  const microAmounts = {} as Record<MicronutrientKey, MicroAmount>;
+  for (const key of MICRONUTRIENT_KEYS) {
+    const own = wholeMicros[key];
+    const count = countedMicros?.[key] ?? null;
+    microAmounts[key] =
+      own === null || count === null
+        ? { shown: micros[key], struck: null }
+        : { shown: formatAmountInput(count), struck: count === own ? null : formatAmountInput(own) };
+  }
 
   const change = (key: keyof Fields) => (text: string) => {
     setFields((current) => ({ ...current, [key]: text }));
   };
 
-  const changeNumber = (key: NumberKey) => (text: string) => {
+  // Typing any number while the portion is not 1 makes the counted amounts the item's own, at portion 1.
+  const bakeInPortion = () => {
+    if (portion === 1) return;
     if (total) {
       setFields((current) => ({
         ...current,
@@ -98,12 +157,28 @@ export function ItemSheet({
         protein: String(total.protein),
         carbs: String(total.carbs),
         fat: String(total.fat),
-        [key]: text,
       }));
-    } else {
-      setFields((current) => ({ ...current, [key]: text }));
     }
+    setMicros((current) => {
+      const baked = { ...current };
+      for (const key of MICRONUTRIENT_KEYS) baked[key] = microAmounts[key].shown;
+      return baked;
+    });
     setPortion(1);
+  };
+
+  const changeNumber = (key: NumberKey) => (text: string) => {
+    bakeInPortion();
+    setFields((current) => ({ ...current, [key]: text }));
+  };
+
+  const changeMicro = (key: MicronutrientKey) => (text: string) => {
+    bakeInPortion();
+    setMicros((current) => ({ ...current, [key]: text }));
+  };
+
+  const clearMicro = (key: MicronutrientKey) => {
+    setMicros((current) => ({ ...current, [key]: '' }));
   };
 
   const run = async (kind: 'save' | 'remove', action: () => Promise<void> | void) => {
@@ -122,7 +197,7 @@ export function ItemSheet({
 
   const save = () =>
     run('save', () => {
-      const item = readItem(fields);
+      const item = readItem(fields, micros);
       return onSave(item.name, item.nutrition, portion);
     });
 
@@ -215,19 +290,15 @@ export function ItemSheet({
                 paddingLeft: spacing.md,
                 paddingRight: spacing.md,
                 minHeight: 50,
-                borderBottomWidth: index < rows.length - 1 ? 1 : 0,
+                borderBottomWidth: 1,
                 borderColor: colors.soft,
               }}>
               {row.marker}
               <Text style={[type.bodyMedium, { flex: 1 }]}>{row.label}</Text>
               {struck === null ? null : (
-                <Animated.Text
-                  entering={appear}
-                  accessible={false}
-                  importantForAccessibility="no"
-                  style={type.struck}>
-                  {struck}
-                </Animated.Text>
+                <Animated.View entering={appear}>
+                  <Struck style={type.struck}>{struck}</Struck>
+                </Animated.View>
               )}
               <TextInput
                 ref={(input) => {
@@ -261,6 +332,21 @@ export function ItemSheet({
             </Pressable>
           );
         })}
+        <MoreNutrients
+          open={microsOpen}
+          onToggle={() => {
+            setEditingMicro(null);
+            setMicrosOpen((current) => !current);
+          }}
+          amounts={microAmounts}
+          portion={portion}
+          editing={editingMicro}
+          onEdit={setEditingMicro}
+          onDone={(key) => setEditingMicro((current) => (current === key ? null : current))}
+          onChange={changeMicro}
+          onClear={clearMicro}
+          disabled={busy !== null}
+        />
       </Card>
       {error ? <ErrorText message={error} /> : null}
       <View style={{ flex: 1, minHeight: spacing.lg }} />
@@ -275,24 +361,5 @@ export function ItemSheet({
         />
       ) : null}
     </Sheet>
-  );
-}
-
-function PortionChip({ portion }: { portion: number }) {
-  return (
-    <Animated.View
-      entering={appear}
-      accessible
-      accessibilityLabel={`Portion, ${Math.round(portion * 100) / 100} times`}
-      style={{
-        height: sizes.portionChip,
-        paddingHorizontal: 7,
-        marginRight: 5,
-        borderRadius: radius.portionChip,
-        backgroundColor: colors.greenSoft,
-        justifyContent: 'center',
-      }}>
-      <Text style={type.portionChip}>{formatPortion(portion)} ×</Text>
-    </Animated.View>
   );
 }

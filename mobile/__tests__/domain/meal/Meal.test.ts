@@ -1,5 +1,6 @@
 import { Meal } from '@/domain/meal/Meal';
 import { ItemDraft } from '@/domain/shared/ItemDraft';
+import { Micronutrients } from '@/domain/shared/Micronutrients';
 import { Nutrition } from '@/domain/shared/Nutrition';
 
 describe('Meal', () => {
@@ -82,5 +83,36 @@ describe('Meal', () => {
         0,
       ),
     ).toThrow('A portion must be above 0.');
+  });
+
+  it('adds up each micronutrient that its items know, at their portions', () => {
+    const meal = Meal.log(new Date(2026, 10, 14, 12, 45), [
+      new ItemDraft('Apple (1 medium)', new Nutrition(95, 0.5, 25, 0.3, new Micronutrients({ potassium: 195 }))),
+      new ItemDraft(
+        'Flat white (1 cup)',
+        new Nutrition(120, 6.5, 9.5, 6.5, new Micronutrients({ potassium: 330 })),
+        2,
+      ),
+    ]);
+
+    expect(meal.total().micros.potassium).toBe(855);
+  });
+
+  it('counts only the items that know a micronutrient', () => {
+    const meal = Meal.log(new Date(2026, 10, 14, 12, 45), [
+      new ItemDraft('Apple (1 medium)', new Nutrition(95, 0.5, 25, 0.3, new Micronutrients({ fibre: 4.4 }))),
+      new ItemDraft('Chicken wrap (1 large)', new Nutrition(530, 32, 52, 21)),
+    ]);
+
+    expect(meal.total().micros.fibre).toBe(4.4);
+  });
+
+  it('leaves a micronutrient empty when none of its items knows it', () => {
+    const meal = Meal.log(new Date(2026, 10, 14, 12, 45), [
+      new ItemDraft('Apple (1 medium)', new Nutrition(95, 0.5, 25, 0.3, new Micronutrients({ fibre: 4.4 }))),
+      new ItemDraft('Chicken wrap (1 large)', new Nutrition(530, 32, 52, 21)),
+    ]);
+
+    expect(meal.total().micros.vitaminB12).toBeNull();
   });
 });
