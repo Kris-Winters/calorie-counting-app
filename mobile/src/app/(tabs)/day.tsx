@@ -1,4 +1,4 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { type ComponentRef, useEffect, useRef, useState } from 'react';
 import { Keyboard, ScrollView, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
@@ -21,6 +21,7 @@ import type { ItemDraft } from '@/domain/shared/ItemDraft';
 import type { Meal } from '@/domain/meal/Meal';
 import type { MealId } from '@/domain/meal/MealId';
 import type { SavedMeal } from '@/domain/saved-meal/SavedMeal';
+import { eatenAtFor } from '@/helpers/eaten-at';
 import { errorMessage } from '@/helpers/error-message';
 import {
   addDays,
@@ -43,10 +44,6 @@ type NewMeal = { items: readonly ItemDraft[]; eatenAt?: Date };
 type Pending = { text: string; eatenAt?: Date };
 type Panel = 'goal' | 'time' | null;
 
-function atTime(day: Date, time: Date): Date {
-  return new Date(day.getFullYear(), day.getMonth(), day.getDate(), time.getHours(), time.getMinutes());
-}
-
 function openableDay(key: string | undefined, today: Date): Date | null {
   const day = key ? fromDayKey(key) : null;
   return day !== null && day.getTime() <= today.getTime() ? day : null;
@@ -64,10 +61,11 @@ export default function DayScreen() {
   const navBarHeight = useNavBarHeight();
   const keyboardShown = useKeyboardShown();
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
-  const params = useLocalSearchParams<{ day?: string }>();
+  const router = useRouter();
+  const params = useLocalSearchParams<{ day?: string; logged?: string }>();
   const today = startOfDay(new Date());
   const [day, setDay] = useState(() => openableDay(params.day, today) ?? today);
-  const [seenParam, setSeenParam] = useState(params.day);
+  const [seenParams, setSeenParams] = useState({ day: params.day, logged: params.logged });
   const isToday = isSameDay(day, today);
 
   const log = useLoader(toDayKey(day), () => mealService.mealsOfDay(day));
@@ -89,21 +87,24 @@ export default function DayScreen() {
   const [contentHeight, setContentHeight] = useState(0);
   const [atTop, setAtTop] = useState(false);
 
-  if (params.day !== seenParam) {
-    setSeenParam(params.day);
+  if (params.day !== seenParams.day || params.logged !== seenParams.logged) {
+    setSeenParams({ day: params.day, logged: params.logged });
     const opened = openableDay(params.day, today);
     if (opened !== null) {
       setDay(opened);
-      setSpeech(null);
+      setSpeech(params.logged ? { text: `${params.logged} is in.`, tone: 'plain' } : null);
       setSavedOpen(false);
+      if (params.logged) setMealTime(null);
     }
   }
 
   useEffect(() => {
-    if (params.day !== undefined) router.setParams({ day: undefined });
-  }, [params.day]);
+    if (params.day !== undefined || params.logged !== undefined) {
+      router.setParams({ day: undefined, logged: undefined });
+    }
+  }, [router, params.day, params.logged]);
 
-  const nextEatenAt = () => (mealTime ? atTime(day, mealTime) : isToday ? undefined : atTime(day, new Date()));
+  const nextEatenAt = () => (mealTime !== null || !isToday ? eatenAtFor(day, mealTime, new Date()) : undefined);
 
   const reload = () => {
     log.reload();
@@ -179,14 +180,17 @@ export default function DayScreen() {
 
   const openAllSaved = () => {
     setSavedOpen(false);
-    router.navigate('/saved-meals');
+    router.push({
+      pathname: '/saved-meals',
+      params: mealTime !== null ? { day: toDayKey(day), time: String(mealTime.getTime()) } : { day: toDayKey(day) },
+    });
   };
 
   const logSaved = async (savedMeal: SavedMeal) => {
     if (logging) return;
     setLogging(true);
     try {
-      const meal = await mealService.logMeal(nextEatenAt() ?? new Date(), savedMeal.items);
+      const meal = await mealService.logMeal(eatenAtFor(day, mealTime, new Date()), savedMeal.items);
       const goal = summary?.goal ?? null;
       const over = goal !== null && summary !== undefined && summary.total.calories + meal.total().calories > goal.calories;
       showSaved(meal);
@@ -199,7 +203,7 @@ export default function DayScreen() {
     }
   };
 
-  const composerBottom = keyboardShown ? 10 : navBarHeight + 12;
+  const composerBottom = keyboardShown ? 10 : navBarHeight + 10;
 
   const pendingShown =
     pending !== null && (pending.eatenAt ? isSameDay(pending.eatenAt, day) : isToday) ? pending : null;
@@ -235,6 +239,7 @@ export default function DayScreen() {
             week={week.data}
             onOpenDay={goTo}
             onMoveWeek={(weeks) => goTo(addDays(day, weeks * 7))}
+            onOpenWeek={() => router.push({ pathname: '/week', params: { day: toDayKey(day) } })}
           />
           <GoalCard
             summary={summary}
@@ -343,7 +348,7 @@ export default function DayScreen() {
           ) : null}
         </View>
       </KeyboardAvoidingScreen>
-      <NavBar active="day" weekOf={day} onReselect={() => goTo(today)} />
+      <NavBar active="day" onReselect={() => goTo(today)} />
       {panel === 'time' ? (
         <MealTimePicker value={mealTime ?? new Date()} onPick={setMealTime} onClosed={() => setPanel(null)} />
       ) : null}

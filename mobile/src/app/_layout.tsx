@@ -3,7 +3,7 @@ import { Inter_500Medium } from '@expo-google-fonts/inter/500Medium';
 import { Inter_600SemiBold } from '@expo-google-fonts/inter/600SemiBold';
 import { Inter_700Bold } from '@expo-google-fonts/inter/700Bold';
 import { useFonts } from 'expo-font';
-import { Tabs } from 'expo-router';
+import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
@@ -26,13 +26,16 @@ export default function RootLayout() {
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <StatusBar style="dark" />
-      <Tabs
-        tabBar={() => null}
-        screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: colors.page } }}>
-        <Tabs.Screen name="index" options={{ title: 'Day' }} />
-        <Tabs.Screen name="week" options={{ title: 'Week' }} />
-        <Tabs.Screen name="saved-meals" options={{ title: 'Saved meals' }} />
-      </Tabs>
+      <Stack
+        screenOptions={{
+          headerShown: false,
+          animation: 'slide_from_right',
+          contentStyle: { backgroundColor: colors.page },
+        }}>
+        <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="week" />
+        <Stack.Screen name="saved-meals" />
+      </Stack>
     </GestureHandlerRootView>
   );
 }

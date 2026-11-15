@@ -25,6 +25,15 @@ const DRAWN = {
       <Path d="M8.8 8.6h6.4M8.8 12.2h6.4M8.8 15.8h3.6" />
     </>
   ),
+  dashboard: (
+    <>
+      <Rect x={3.8} y={3.8} width={7} height={9.4} rx={2.2} />
+      <Rect x={13.2} y={3.8} width={7} height={5.2} rx={2.2} />
+      <Rect x={13.2} y={11.4} width={7} height={8.8} rx={2.2} />
+      <Rect x={3.8} y={15.6} width={7} height={4.6} rx={2.2} />
+    </>
+  ),
+  back: <Path d="M14.6 5.6L8.2 12l6.4 6.4" />,
   week: (
     <>
       <Rect x={3.6} y={11.4} width={4.4} height={8.8} rx={1.6} />

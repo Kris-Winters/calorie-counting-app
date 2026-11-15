@@ -1,6 +1,7 @@
-import { type ReactNode, useEffect, useState } from 'react';
+import { type ReactNode, useEffect, useState, useSyncExternalStore } from 'react';
 import { Pressable, type StyleProp, StyleSheet, Text, View, type ViewStyle } from 'react-native';
 import Animated, {
+  cubicBezier,
   Extrapolation,
   interpolate,
   ReduceMotion,
@@ -39,6 +40,25 @@ const CHEVRON_TOP = {
 const CHEVRON_REACH = 10;
 const PRESSED_SCALE = 0.985;
 const STALE_OPACITY = 0.45;
+const PRESS_EASING = cubicBezier(0.23, 1, 0.32, 1);
+const INSET = { height: 48, left: 14, right: 10, edge: 14, edgeBottom: 6, radius: 18 } as const;
+
+let showingNow: Showing = 'left';
+const showingListeners = new Set<() => void>();
+
+function subscribeShowing(listener: () => void): () => void {
+  showingListeners.add(listener);
+  return () => showingListeners.delete(listener);
+}
+
+function useShowing(): [Showing, () => void] {
+  const showing = useSyncExternalStore(subscribeShowing, () => showingNow);
+  const flip = () => {
+    showingNow = showingNow === 'left' ? 'eaten' : 'left';
+    showingListeners.forEach((listener) => listener());
+  };
+  return [showing, flip];
+}
 
 type Kcal =
   | { kind: 'left'; number: string; eaten: string; goal: string }
@@ -73,6 +93,7 @@ function Bar({
   color,
   height,
   overTone = 'ink',
+  track = colors.soft,
   style,
 }: {
   value: number;
@@ -80,6 +101,7 @@ function Bar({
   color: string;
   height: number;
   overTone?: 'ink' | 'same';
+  track?: string;
   style?: StyleProp<ViewStyle>;
 }) {
   const over = value > goal;
@@ -89,7 +111,7 @@ function Bar({
   return (
     <View
       style={[
-        { flexDirection: 'row', height, borderRadius: end, overflow: 'hidden', backgroundColor: colors.soft },
+        { flexDirection: 'row', height, borderRadius: end, overflow: 'hidden', backgroundColor: track },
         style,
       ]}>
       {filled > 0 ? (
@@ -117,9 +139,9 @@ function Bar({
   );
 }
 
-function KcalFigure({ kcal, size }: { kcal: Kcal; size: 'strip' | 'card' }) {
-  const strip = size === 'strip';
-  const numberStyle = strip ? type.stripKcal : type.goalBig;
+function KcalFigure({ kcal, size }: { kcal: Kcal; size: 'strip' | 'inset' | 'card' }) {
+  const strip = size !== 'card';
+  const numberStyle = size === 'inset' ? type.insetStripKcal : strip ? type.stripKcal : type.goalBig;
   const unitStyle = strip ? type.stripUnit : type.goalUnit;
   const green = kcal.kind === 'left' || kcal.kind === 'within';
   let after: ReactNode;
@@ -180,7 +202,19 @@ function GoalButton({
   );
 }
 
-function MacroPill({ macro, total, goal, showing }: { macro: Macro; total: number; goal: number; showing: Showing }) {
+function MacroPill({
+  macro,
+  total,
+  goal,
+  showing,
+  track = colors.goalPillTrack,
+}: {
+  macro: Macro;
+  total: number;
+  goal: number;
+  showing: Showing;
+  track?: string;
+}) {
   const shown = gramsAgainstGoal(total, goal);
   const difference = formatWholeGrams(shown.difference);
   let number: string;
@@ -197,7 +231,7 @@ function MacroPill({ macro, total, goal, showing }: { macro: Macro; total: numbe
         gap: 2,
         borderRadius: radius.full,
         overflow: 'hidden',
-        backgroundColor: shown.over ? macro.color : colors.goalPillTrack,
+        backgroundColor: shown.over ? macro.color : track,
       }}>
       {shown.over ? null : (
         <View
@@ -262,32 +296,41 @@ function Closed({
   isToday,
   showing,
   onOpenGoal,
+  inset = false,
 }: {
   summary: DaySummary;
   isToday: boolean;
   showing: Showing;
   onOpenGoal: () => void;
+  inset?: boolean;
 }) {
   const { total, goal } = summary;
   return (
     <View
       style={{
-        height: sizes.goalStrip,
+        height: inset ? INSET.height : sizes.goalStrip,
         flexDirection: 'row',
         alignItems: 'center',
         gap: spacing.sm,
-        paddingLeft: STRIP.left,
-        paddingRight: STRIP.right,
+        paddingLeft: inset ? INSET.left : STRIP.left,
+        paddingRight: inset ? INSET.right : STRIP.right,
         paddingBottom: goal === null ? 0 : STRIP.edgeRoom,
       }}>
       <Static style={{ flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
         <View style={{ flexShrink: 0 }}>
-          <KcalFigure kcal={kcalOf(total, goal, isToday, showing)} size="strip" />
+          <KcalFigure kcal={kcalOf(total, goal, isToday, showing)} size={inset ? 'inset' : 'strip'} />
         </View>
         {goal === null ? null : (
           <View style={{ flex: 1, minWidth: 0, flexDirection: 'row', justifyContent: 'flex-end', gap: 3 }}>
             {MACROS.map((macro) => (
-              <MacroPill key={macro.key} macro={macro} total={total[macro.key]} goal={goal[macro.key]} showing={showing} />
+              <MacroPill
+                key={macro.key}
+                macro={macro}
+                total={total[macro.key]}
+                goal={goal[macro.key]}
+                showing={showing}
+                track={inset ? colors.surface : undefined}
+              />
             ))}
           </View>
         )}
@@ -295,10 +338,22 @@ function Closed({
       {goal === null && isToday ? (
         <GoalButton label="Set a goal ›" spoken="Set a daily goal" size="strip" onPress={onOpenGoal} />
       ) : null}
-      <View style={{ width: sizes.goalChevron }} />
+      {inset ? null : <View style={{ width: sizes.goalChevron }} />}
       {goal === null ? null : (
-        <Static style={{ position: 'absolute', left: EDGE.left, right: EDGE.right, bottom: EDGE.bottom }}>
-          <Bar value={total.calories} goal={goal.calories} color={colors.green} height={EDGE.height} />
+        <Static
+          style={{
+            position: 'absolute',
+            left: inset ? INSET.edge : EDGE.left,
+            right: inset ? INSET.edge : EDGE.right,
+            bottom: inset ? INSET.edgeBottom : EDGE.bottom,
+          }}>
+          <Bar
+            value={total.calories}
+            goal={goal.calories}
+            color={colors.green}
+            height={EDGE.height}
+            track={inset ? colors.insetStripTrack : undefined}
+          />
         </Static>
       )}
     </View>
@@ -460,7 +515,7 @@ export function GoalCard({
   onOpenGoal: () => void;
 }) {
   const [open, setOpen] = useState(false);
-  const [showing, setShowing] = useState<Showing>('left');
+  const [showing, flip] = useShowing();
   const [held, setHeld] = useState(summary);
   if (summary !== undefined && summary !== held) setHeld(summary);
 
@@ -469,7 +524,6 @@ export function GoalCard({
   const expanded = open && shown !== undefined;
   const canFlip = !expanded && shown !== undefined && shown.goal !== null;
   const toggleOpen = () => setOpen((value) => !value);
-  const flip = () => setShowing((value) => (value === 'left' ? 'eaten' : 'left'));
 
   const [openHeight, setOpenHeight] = useState(0);
   const [pressed, setPressed] = useState(false);
@@ -614,6 +668,50 @@ export function GoalCard({
           </Animated.View>
         ) : null}
       </Animated.View>
+    </Animated.View>
+  );
+}
+
+export function GoalStrip({
+  summary,
+  isToday,
+  onOpenGoal,
+}: {
+  summary: DaySummary;
+  isToday: boolean;
+  onOpenGoal: () => void;
+}) {
+  const [showing, flip] = useShowing();
+  const [pressed, setPressed] = useState(false);
+  const label = describe(summary, isToday, false, showing);
+  return (
+    <Animated.View
+      style={{
+        backgroundColor: colors.insetStrip,
+        borderRadius: INSET.radius,
+        borderCurve: 'continuous',
+        overflow: 'hidden',
+        transform: [{ scale: pressed ? PRESSED_SCALE : 1 }],
+        transitionProperty: 'transform',
+        transitionDuration: motion.press,
+        transitionTimingFunction: PRESS_EASING,
+      }}>
+      {summary.goal !== null ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={label}
+          accessibilityHint={showing === 'left' ? 'Shows what you ate' : 'Shows what is left'}
+          onPress={flip}
+          onPressIn={() => setPressed(true)}
+          onPressOut={() => setPressed(false)}
+          style={StyleSheet.absoluteFill}
+        />
+      ) : (
+        <View accessible accessibilityLabel={label} style={StyleSheet.absoluteFill} />
+      )}
+      <View style={{ pointerEvents: 'box-none' }}>
+        <Closed summary={summary} isToday={isToday} showing={showing} onOpenGoal={onOpenGoal} inset />
+      </View>
     </Animated.View>
   );
 }
