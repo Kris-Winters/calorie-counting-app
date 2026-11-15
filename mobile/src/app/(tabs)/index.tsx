@@ -130,6 +130,7 @@ export default function DashboardScreen() {
               today={today}
               trend={trend}
               onOpenTrend={() => router.push('/calories-trend')}
+              onOpenMicros={() => router.push('/micros')}
             />
             {week.error !== undefined ? (
               <ErrorState title="This week may be out of date." message={week.error} onRetry={week.reload} />

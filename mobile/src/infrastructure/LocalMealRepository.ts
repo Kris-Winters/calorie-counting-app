@@ -8,16 +8,21 @@ import type { MealRepository } from '@/domain/meal/MealRepository';
 import { Nutrition } from '@/domain/shared/Nutrition';
 
 import { withDatabase } from './database';
+import { MICRONUTRIENT_COLUMNS, microsFromRow, microValues } from './micronutrient-columns';
+
+const ITEM_COLUMNS = ['name', 'calories', 'protein', 'carbs', 'fat', ...MICRONUTRIENT_COLUMNS, 'portion'];
 
 const SELECT_MEALS_WITH_ITEMS = `
   SELECT MEAL.id AS meal_id, MEAL.eaten_at, MEAL_ITEM.id AS item_id,
-         MEAL_ITEM.name, MEAL_ITEM.calories, MEAL_ITEM.protein, MEAL_ITEM.carbs, MEAL_ITEM.fat,
-         MEAL_ITEM.portion
+         ${ITEM_COLUMNS.map((column) => `MEAL_ITEM.${column}`).join(', ')}
   FROM MEAL
   JOIN MEAL_ITEM ON MEAL_ITEM.meal_id = MEAL.id
 `;
 
-type MealItemRow = {
+const INSERT_ITEM = `INSERT INTO MEAL_ITEM (id, meal_id, ${ITEM_COLUMNS.join(', ')})
+  VALUES (${['id', 'meal_id', ...ITEM_COLUMNS].map(() => '?').join(', ')})`;
+
+type MealItemRow = Record<string, unknown> & {
   meal_id: string;
   eaten_at: string;
   item_id: string;
@@ -39,19 +44,17 @@ export class LocalMealRepository implements MealRepository {
         );
         await db.runAsync('DELETE FROM MEAL_ITEM WHERE meal_id = ?', [meal.id.value]);
         for (const item of meal.items) {
-          await db.runAsync(
-            'INSERT INTO MEAL_ITEM (id, meal_id, name, calories, protein, carbs, fat, portion) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-            [
-              item.id.value,
-              meal.id.value,
-              item.name,
-              item.nutrition.calories,
-              item.nutrition.protein,
-              item.nutrition.carbs,
-              item.nutrition.fat,
-              item.portion,
-            ],
-          );
+          await db.runAsync(INSERT_ITEM, [
+            item.id.value,
+            meal.id.value,
+            item.name,
+            item.nutrition.calories,
+            item.nutrition.protein,
+            item.nutrition.carbs,
+            item.nutrition.fat,
+            ...microValues(item.nutrition.micros),
+            item.portion,
+          ]);
         }
       }),
     );
@@ -101,7 +104,7 @@ export class LocalMealRepository implements MealRepository {
             new MealItem(
               new MealItemId(row.item_id),
               row.name,
-              new Nutrition(row.calories, row.protein, row.carbs, row.fat),
+              new Nutrition(row.calories, row.protein, row.carbs, row.fat, microsFromRow(row)),
               row.portion,
             ),
         ),

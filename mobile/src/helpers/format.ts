@@ -109,6 +109,20 @@ export function formatNumberInput(value: number): string {
   return String(Math.round(value * 10) / 10);
 }
 
+export function formatAmountInput(value: number): string {
+  return String(Math.round(value * 1_000_000) / 1_000_000);
+}
+
+export function formatDayAmount(value: number): string {
+  const clean = Math.round(value * 1_000_000) / 1_000_000;
+  const tenths = Math.round(clean * 10) / 10;
+  return tenths >= 100 ? groupThousands(Math.round(clean)) : String(tenths);
+}
+
+export function parseOptionalNumberInput(text: string, label: string): number | null {
+  return text.trim() === '' ? null : parseNumberInput(text, label);
+}
+
 export function parseNumberInput(text: string, label: string): number {
   const normalized = text.trim().replace(',', '.');
   if (normalized === '') {

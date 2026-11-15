@@ -1,5 +1,6 @@
 import { MealItem } from '@/domain/meal/MealItem';
 import { MealItemId } from '@/domain/meal/MealItemId';
+import { Micronutrients } from '@/domain/shared/Micronutrients';
 import { Nutrition } from '@/domain/shared/Nutrition';
 
 describe('MealItem', () => {
@@ -89,5 +90,27 @@ describe('MealItem', () => {
     );
 
     expect(item.nutrition).toEqual(new Nutrition(515, 25, 66, 17));
+  });
+
+  it('counts one and a half portions as one and a half times each known micronutrient', () => {
+    const item = new MealItem(
+      new MealItemId('item-1'),
+      'Apple (1 medium)',
+      new Nutrition(95, 0.5, 25, 0.3, new Micronutrients({ fibre: 4.4, potassium: 195 })),
+      1.5,
+    );
+
+    expect(item.total().micros).toEqual(new Micronutrients({ fibre: 6.6, potassium: 292.5 }));
+  });
+
+  it('leaves a micronutrient that is not known empty at any portion', () => {
+    const item = new MealItem(
+      new MealItemId('item-1'),
+      'Apple (1 medium)',
+      new Nutrition(95, 0.5, 25, 0.3, new Micronutrients({ fibre: 4.4 })),
+      0.5,
+    );
+
+    expect(item.total().micros.zinc).toBeNull();
   });
 });

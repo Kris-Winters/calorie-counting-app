@@ -7,16 +7,22 @@ import { SavedMealId } from '@/domain/saved-meal/SavedMealId';
 import type { SavedMealRepository } from '@/domain/saved-meal/SavedMealRepository';
 
 import { withDatabase } from './database';
+import { MICRONUTRIENT_COLUMNS, microsFromRow, microValues } from './micronutrient-columns';
+
+const NUMBER_COLUMNS = ['calories', 'protein', 'carbs', 'fat', ...MICRONUTRIENT_COLUMNS, 'portion'];
 
 const SELECT_SAVED_MEALS_WITH_ITEMS = `
   SELECT SAVED_MEAL.id AS saved_meal_id, SAVED_MEAL.name AS saved_meal_name,
-         SAVED_MEAL_ITEM.name AS item_name, SAVED_MEAL_ITEM.calories, SAVED_MEAL_ITEM.protein,
-         SAVED_MEAL_ITEM.carbs, SAVED_MEAL_ITEM.fat, SAVED_MEAL_ITEM.portion
+         SAVED_MEAL_ITEM.name AS item_name,
+         ${NUMBER_COLUMNS.map((column) => `SAVED_MEAL_ITEM.${column}`).join(', ')}
   FROM SAVED_MEAL
   JOIN SAVED_MEAL_ITEM ON SAVED_MEAL_ITEM.saved_meal_id = SAVED_MEAL.id
 `;
 
-type SavedMealItemRow = {
+const INSERT_ITEM = `INSERT INTO SAVED_MEAL_ITEM (saved_meal_id, position, name, ${NUMBER_COLUMNS.join(', ')})
+  VALUES (${['saved_meal_id', 'position', 'name', ...NUMBER_COLUMNS].map(() => '?').join(', ')})`;
+
+type SavedMealItemRow = Record<string, unknown> & {
   saved_meal_id: string;
   saved_meal_name: string;
   item_name: string;
@@ -39,19 +45,17 @@ export class LocalSavedMealRepository implements SavedMealRepository {
           savedMeal.id.value,
         ]);
         for (const [position, item] of savedMeal.items.entries()) {
-          await db.runAsync(
-            'INSERT INTO SAVED_MEAL_ITEM (saved_meal_id, position, name, calories, protein, carbs, fat, portion) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-            [
-              savedMeal.id.value,
-              position,
-              item.name,
-              item.nutrition.calories,
-              item.nutrition.protein,
-              item.nutrition.carbs,
-              item.nutrition.fat,
-              item.portion,
-            ],
-          );
+          await db.runAsync(INSERT_ITEM, [
+            savedMeal.id.value,
+            position,
+            item.name,
+            item.nutrition.calories,
+            item.nutrition.protein,
+            item.nutrition.carbs,
+            item.nutrition.fat,
+            ...microValues(item.nutrition.micros),
+            item.portion,
+          ]);
         }
       }),
     );
@@ -92,7 +96,7 @@ export class LocalSavedMealRepository implements SavedMealRepository {
           (row) =>
             new ItemDraft(
               row.item_name,
-              new Nutrition(row.calories, row.protein, row.carbs, row.fat),
+              new Nutrition(row.calories, row.protein, row.carbs, row.fat, microsFromRow(row)),
               row.portion,
             ),
         ),

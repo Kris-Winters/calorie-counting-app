@@ -5,6 +5,7 @@ import { Meal } from '@/domain/meal/Meal';
 import type { MealId } from '@/domain/meal/MealId';
 import type { MealItemId } from '@/domain/meal/MealItemId';
 import type { MealRepository } from '@/domain/meal/MealRepository';
+import { addUpMicros } from '@/domain/shared/Micronutrients';
 import { Nutrition } from '@/domain/shared/Nutrition';
 import type { NutritionEstimator } from '@/domain/meal/NutritionEstimator';
 
@@ -129,6 +130,7 @@ function totalOf(meals: readonly Meal[]): Nutrition {
     sum((n) => n.protein),
     sum((n) => n.carbs),
     sum((n) => n.fat),
+    addUpMicros(totals.map((nutrition) => nutrition.micros)),
   );
 }
 
