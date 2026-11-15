@@ -14,6 +14,10 @@ class InMemoryGoalPeriodRepository implements GoalPeriodRepository {
   async findByDay(): Promise<GoalPeriod | null> {
     return this.period;
   }
+
+  async findAll(): Promise<readonly GoalPeriod[]> {
+    return this.period === null ? [] : [this.period];
+  }
 }
 
 describe('GoalService', () => {

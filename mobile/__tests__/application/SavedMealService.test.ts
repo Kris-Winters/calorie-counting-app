@@ -25,6 +25,14 @@ class InMemoryMealRepository implements MealRepository {
     );
   }
 
+  async findByDays(from: Date, to: Date): Promise<readonly Meal[]> {
+    const start = new Date(from.getFullYear(), from.getMonth(), from.getDate());
+    const end = new Date(to.getFullYear(), to.getMonth(), to.getDate() + 1);
+    return [...this.meals.values()].filter(
+      (meal) => meal.eatenAt >= start && meal.eatenAt < end,
+    );
+  }
+
   async delete(id: MealId): Promise<void> {
     this.meals.delete(id.value);
   }

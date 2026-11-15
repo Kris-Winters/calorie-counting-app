@@ -48,17 +48,20 @@ export const colors = {
   proteinChip: 'rgba(229, 83, 75, 0.16)',
   carbsChip: 'rgba(235, 168, 0, 0.2)',
   fatChip: 'rgba(59, 134, 222, 0.16)',
-  averageBar: '#9FD0B4',
-  averageBarToday: '#DCEBE2',
-  averageBarEmpty: '#E9EEEA',
   ringNoGoalDashed: '#C3CCC6',
-  tileRange: '#B4BCB7',
   bubbleText: '#2B312D',
   weekLine: '#F3F7F4',
   weekSpark: '#B7C6BC',
   weekSparkStub: '#DCE4DF',
   weekArrow: '#A7B0AA',
   todayChipRing: 'rgba(30, 158, 90, 0.25)',
+  trendGrid: '#E4EBE6',
+  trendBase: '#E6ECE8',
+  trendToday: '#8F9A93',
+  trendPickLine: 'rgba(38, 42, 44, 0.45)',
+  trendGhost: '#D3DAD5',
+  segmentText: '#7F8A83',
+  segmentOff: '#CDD4CF',
 } as const;
 
 export const gradients = {
@@ -74,6 +77,7 @@ export const shadows = {
   portionChoice: '0 3px 10px rgba(30, 90, 60, 0.12)',
   popover: '0 24px 48px -14px rgba(12, 48, 28, 0.32), 0 4px 14px rgba(12, 48, 28, 0.08), 0 0 0 1px rgba(16, 60, 36, 0.05)',
   popoverTail: '3px 3px 6px -2px rgba(12, 48, 28, 0.14)',
+  trendPick: '0 8px 22px rgba(30, 90, 60, 0.16), 0 0 0 1px rgba(16, 60, 36, 0.06)',
 } as const;
 
 export const fonts = {
@@ -115,6 +119,10 @@ export const radius = {
   navPill: 25,
   navPillItem: 21,
   sheet: 32,
+  segment: 20,
+  segmentItem: 16,
+  trendPick: 13,
+  trendStatPill: 11,
   full: 9999,
 } as const;
 
@@ -161,8 +169,15 @@ export const sizes = {
   dashboardChart: { area: 104, barSpace: 84, bar: 18, stub: 9, tick: 28, tickHeight: 3, tickRing: 1.5 },
   burgerDashboard: 44,
   tileRing: 16,
-  averageBars: 26,
-  donut: 50,
+  segment: 40,
+  trendChart: { height: 200, top: 22, bottom: 178, axis: 40, left: 7, leftWeek: 22, gutter: 3 },
+  trendTileChart: { left: 2, right: 3, top: 3, bottom: 2 },
+  trendTodayDot: { '1W': 4.9, '1M': 3.5, '3M': 2.8, '6M': 2.4 },
+  trendPickDot: { r: 5.6, ring: 2.6 },
+  trendPick: { width: 172, height: 42, top: 4 },
+  trendTodayPill: { width: 36, height: 15, top: 184 },
+  trendStatPill: 22,
+  burgerTrend: 50,
 } as const;
 
 export const motion = {
@@ -244,9 +259,7 @@ export const type = {
   tileUnit: { fontFamily: fonts.medium, fontSize: 12, lineHeight: 16, color: colors.mute },
   tileEmpty: { fontFamily: fonts.semibold, fontSize: 15, lineHeight: 24, letterSpacing: -0.15, color: colors.mute },
   tileCaption: { fontFamily: fonts.medium, fontSize: 11, lineHeight: 14, color: colors.mute },
-  tileRange: { fontFamily: fonts.medium, fontSize: 11, lineHeight: 16, color: colors.tileRange },
   tileRingLetter: { fontFamily: fonts.semibold, fontSize: 8.5, lineHeight: 10, color: colors.mute },
-  splitValue: { fontFamily: fonts.bold, fontSize: 17, lineHeight: 20, letterSpacing: -0.34, color: colors.ink, ...tabular },
   stripUnit: { fontFamily: fonts.medium, fontSize: 13, lineHeight: 16, color: colors.mute },
   stripUnitGoal: { fontFamily: fonts.medium, fontSize: 12.5, lineHeight: 16, color: colors.mute, ...tabular },
   stripPill: { fontFamily: fonts.bold, fontSize: 11.5, lineHeight: 14, color: colors.ink, ...tabular },
@@ -273,6 +286,21 @@ export const type = {
   portionStep: { fontFamily: fonts.medium, fontSize: 22, lineHeight: 26, color: colors.ink },
   portionValue: { fontFamily: fonts.bold, fontSize: 16, lineHeight: 20, color: colors.ink, ...tabular },
   portionChip: { fontFamily: fonts.bold, fontSize: 12.5, lineHeight: 16, color: colors.greenInk, ...tabular },
+  tileChevron: { fontFamily: fonts.medium, fontSize: 17, lineHeight: 17, color: colors.chartNote },
+  segment: { fontFamily: fonts.semibold, fontSize: 13.5, lineHeight: 18, letterSpacing: 0.135, color: colors.segmentText },
+  segmentOn: { fontFamily: fonts.bold, fontSize: 13.5, lineHeight: 18, letterSpacing: 0.135, color: colors.greenInk },
+  trendUnit: { fontFamily: fonts.medium, fontSize: 15, lineHeight: 20, color: colors.mute },
+  trendAxis: { fontFamily: fonts.semibold, fontSize: 10, lineHeight: 12, color: colors.chartNote, ...tabular },
+  trendDate: { fontFamily: fonts.semibold, fontSize: 10, lineHeight: 12, color: colors.mute, ...tabular },
+  trendTodayLabel: { fontFamily: fonts.bold, fontSize: 10, lineHeight: 12, color: colors.greenInk },
+  trendPickDate: { fontFamily: fonts.semibold, fontSize: 10.5, lineHeight: 12, color: colors.mute },
+  trendPickValue: { fontFamily: fonts.bold, fontSize: 15, lineHeight: 18, letterSpacing: -0.3, color: colors.ink, ...tabular },
+  trendPickUnit: { fontFamily: fonts.medium, fontSize: 11, lineHeight: 14, color: colors.mute },
+  trendPickChevron: { fontFamily: fonts.medium, fontSize: 18, lineHeight: 20, color: colors.weekArrow },
+  trendStat: { fontFamily: fonts.bold, fontSize: 19, lineHeight: 21, letterSpacing: -0.475, color: colors.ink, ...tabular },
+  trendStatEmpty: { fontFamily: fonts.semibold, fontSize: 15, lineHeight: 21, letterSpacing: -0.15, color: colors.mute },
+  trendStatSub: { fontFamily: fonts.medium, fontSize: 11.5, lineHeight: 15, color: colors.mute },
+  trendSetGoal: { fontFamily: fonts.bold, fontSize: 11.5, lineHeight: 14, color: colors.greenInk },
   struck: {
     fontFamily: fonts.medium,
     fontSize: 13,

@@ -1,15 +1,12 @@
 import { DaySummary } from '@/domain/shared/DaySummary';
 import { Nutrition } from '@/domain/shared/Nutrition';
 import {
-  averageDay,
   burgerLine,
   chartBars,
   dayHeading,
   daysWithinGoal,
   goalRing,
   showsNoGoalNote,
-  splitRange,
-  weekSplit,
 } from '@/helpers/dashboard';
 
 const saturday = new Date(2026, 10, 14);
@@ -165,57 +162,6 @@ describe('showsNoGoalNote', () => {
   });
 });
 
-describe('averageDay', () => {
-  it('averages the kcal of the logged days before today', () => {
-    const average = averageDay(week, saturday, 26);
-
-    expect(average.kcal).toBe(2274);
-  });
-
-  it('names the days when every day from Monday up to yesterday is counted', () => {
-    const average = averageDay(week, saturday, 26);
-
-    expect(average.caption).toBe('Monday to Friday');
-  });
-
-  it('gives the number of days when a day before today has nothing logged', () => {
-    const average = averageDay(weekWithAGap, saturday, 26);
-
-    expect(average.caption).toBe('4 days logged');
-  });
-
-  it('puts the average line at the average against the highest day', () => {
-    const average = averageDay(week, saturday, 26);
-
-    expect(average.line).toBe(22);
-  });
-
-  it('draws today apart, because today is not over', () => {
-    const average = averageDay(week, saturday, 26);
-
-    expect(average.bars[5]).toEqual({ kind: 'today', height: 16.7 });
-  });
-
-  it('has nothing to average before the first full day', () => {
-    const average = averageDay(firstDayLogged, monday, 26);
-
-    expect(average).toEqual({
-      kcal: null,
-      caption: 'After the first full day',
-      line: null,
-      bars: [
-        { kind: 'today', height: 26 },
-        { kind: 'none', height: 3 },
-        { kind: 'none', height: 3 },
-        { kind: 'none', height: 3 },
-        { kind: 'none', height: 3 },
-        { kind: 'none', height: 3 },
-        { kind: 'none', height: 3 },
-      ],
-    });
-  });
-});
-
 describe('goalRing', () => {
   it('marks a day over its kcal goal', () => {
     const ring = goalRing(week[3], saturday);
@@ -259,33 +205,5 @@ describe('daysWithinGoal', () => {
     const days = daysWithinGoal(newWeek, monday);
 
     expect(days).toEqual({ within: 0, counted: 0, emptyLine: 'No days yet' });
-  });
-});
-
-describe('weekSplit', () => {
-  it('gives the share of the kcal from each macro over the week so far', () => {
-    const split = weekSplit(week, saturday);
-
-    expect(split).toEqual({ protein: 21, carbs: 46, fat: 33 });
-  });
-
-  it('gives nothing when nothing is logged', () => {
-    const split = weekSplit(newWeek, monday);
-
-    expect(split).toBeNull();
-  });
-});
-
-describe('splitRange', () => {
-  it('runs from Monday to today', () => {
-    const range = splitRange(week, saturday);
-
-    expect(range).toBe('Mon – Sat');
-  });
-
-  it('names only Monday on a Monday', () => {
-    const range = splitRange(firstDayLogged, monday);
-
-    expect(range).toBe('Mon');
   });
 });

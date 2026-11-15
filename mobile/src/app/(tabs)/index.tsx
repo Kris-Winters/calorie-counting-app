@@ -1,3 +1,4 @@
+import { useRouter } from 'expo-router';
 import { type ComponentRef, useRef, useState } from 'react';
 import { ActivityIndicator, ScrollView, Text, View } from 'react-native';
 import Animated, { FadeIn, ReduceMotion } from 'react-native-reanimated';
@@ -10,6 +11,7 @@ import { GoalSheet } from '@/components/goal-sheet';
 import { NavBar, useNavBarHeight } from '@/components/nav-bar';
 import { ErrorState } from '@/components/screen-state';
 import { Scribbles } from '@/components/scribbles';
+import { trendWindow } from '@/helpers/calories-trend';
 import { burgerLine, type Metric } from '@/helpers/dashboard';
 import { fromDayKey, startOfDay, startOfWeek, toDayKey } from '@/helpers/format';
 import { useLoader } from '@/helpers/use-loader';
@@ -67,6 +69,7 @@ function Title({ says }: { says: string | null }) {
 
 export default function DashboardScreen() {
   const insets = useSafeAreaInsets();
+  const router = useRouter();
   const navBarHeight = useNavBarHeight();
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
   const today = startOfDay(new Date());
@@ -76,6 +79,10 @@ export default function DashboardScreen() {
   const [goalOpen, setGoalOpen] = useState(false);
 
   const week = useLoader(`dashboard ${toDayKey(weekStart)}`, () => mealService.weekOverview(today));
+  const trend = useLoader(`calories trend ${toDayKey(today)}`, () => {
+    const { from, to } = trendWindow(today, '1M');
+    return mealService.daysOverview(from, to);
+  });
   const summaries = week.data;
   const chosen = chosenDay(chosenKey, weekStart, today);
 
@@ -118,7 +125,12 @@ export default function DashboardScreen() {
               onMetric={setMetric}
               onOpenGoal={() => setGoalOpen(true)}
             />
-            <DashboardTiles summaries={summaries} today={today} />
+            <DashboardTiles
+              summaries={summaries}
+              today={today}
+              trend={trend}
+              onOpenTrend={() => router.push('/calories-trend')}
+            />
             {week.error !== undefined ? (
               <ErrorState title="This week may be out of date." message={week.error} onRetry={week.reload} />
             ) : null}
@@ -126,7 +138,15 @@ export default function DashboardScreen() {
         )}
       </ScrollView>
       <NavBar active="dashboard" onReselect={backToToday} />
-      {goalOpen ? <GoalSheet onChanged={week.reload} onClosed={() => setGoalOpen(false)} /> : null}
+      {goalOpen ? (
+        <GoalSheet
+          onChanged={() => {
+            week.reload();
+            trend.reload();
+          }}
+          onClosed={() => setGoalOpen(false)}
+        />
+      ) : null}
     </View>
   );
 }

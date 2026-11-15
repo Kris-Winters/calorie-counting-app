@@ -38,16 +38,26 @@ export class LocalGoalPeriodRepository implements GoalPeriodRepository {
         [toDayText(day)],
       ),
     );
-    if (row === null) {
-      return null;
-    }
-    const { calories, protein, carbs, fat } = row;
-    const target =
-      calories === null || protein === null || carbs === null || fat === null
-        ? null
-        : new Nutrition(calories, protein, carbs, fat);
-    return GoalPeriod.restore(fromDayText(row.starts_on), target);
+    return row === null ? null : toGoalPeriod(row);
   }
+
+  async findAll(): Promise<readonly GoalPeriod[]> {
+    const rows = await withDatabase((db) =>
+      db.getAllAsync<GoalPeriodRow>(
+        'SELECT starts_on, calories, protein, carbs, fat FROM GOAL_PERIOD ORDER BY starts_on',
+      ),
+    );
+    return rows.map(toGoalPeriod);
+  }
+}
+
+function toGoalPeriod(row: GoalPeriodRow): GoalPeriod {
+  const { calories, protein, carbs, fat } = row;
+  const target =
+    calories === null || protein === null || carbs === null || fat === null
+      ? null
+      : new Nutrition(calories, protein, carbs, fat);
+  return GoalPeriod.restore(fromDayText(row.starts_on), target);
 }
 
 function toDayText(day: Date): string {

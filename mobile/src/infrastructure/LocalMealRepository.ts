@@ -63,8 +63,12 @@ export class LocalMealRepository implements MealRepository {
   }
 
   async findByDay(day: Date): Promise<readonly Meal[]> {
-    const start = new Date(day.getFullYear(), day.getMonth(), day.getDate());
-    const end = new Date(day.getFullYear(), day.getMonth(), day.getDate() + 1);
+    return this.findByDays(day, day);
+  }
+
+  async findByDays(from: Date, to: Date): Promise<readonly Meal[]> {
+    const start = new Date(from.getFullYear(), from.getMonth(), from.getDate());
+    const end = new Date(to.getFullYear(), to.getMonth(), to.getDate() + 1);
     return this.findWhere('MEAL.eaten_at >= ? AND MEAL.eaten_at < ?', [
       start.toISOString(),
       end.toISOString(),
