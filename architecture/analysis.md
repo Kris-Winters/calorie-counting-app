@@ -1,13 +1,14 @@
 # Calorie-counting app – Analysis
 
-You type what you ate, an AI estimates the calories and macros, and the micronutrients where it knows them, and the app keeps the meal and shows the totals per day. A daily goal gives those totals something to aim at, a saved meal can be logged again without the AI, a week overview shows seven days at once, a calories trend shows the last weeks and months, and a caffeine curve shows hour by hour how much caffeine is still in you. One app for iOS and Android, with all data on the device.
+You type what you ate, an AI estimates the calories and macros, and the micronutrients where it knows them, and the app keeps the meal and shows the totals per day. A scanned barcode logs a packaged product by the amount you ate, a daily goal gives those totals something to aim at, a saved meal can be logged again without the AI, a week overview shows seven days at once, a calories trend shows the last weeks and months, and a caffeine curve shows hour by hour how much caffeine is still in you. One app for iOS and Android, with all data on the device.
 
 ## 1. Subdomains
 
 | Subdomain            | Type    | Rationale                                                                 |
 |----------------------|---------|---------------------------------------------------------------------------|
-| Meal logging         | Core    | The purpose of the app: the diary of what you ate, the totals per day, the daily goal they are held against, the meals saved to log again and the caffeine curve worked out from the diary. |
-| Nutrition estimation | Generic | The AI that turns a typed description into calories, macros and the micronutrients it knows, used as it is. |
+| Meal logging         | Core    | The purpose of the app: the diary of what you ate, the totals per day, the daily goal they are held against, the meals saved to log again, the products scanned before and the caffeine curve worked out from the diary. |
+| Nutrition estimation | Generic | The AI that turns a typed description into calories, macros and the micronutrients it knows, and reads the nutrition table from a photo of a label, used as it is. |
+| Product lookup       | Generic | Open Food Facts, a free online database that gives the name and the values per 100 g of a product by its barcode, used as it is. |
 
 ## 2. Bounded contexts
 
@@ -15,20 +16,27 @@ You type what you ate, an AI estimates the calories and macros, and the micronut
 %%{init: {"flowchart": {"wrappingWidth": 400}}}%%
 flowchart LR
     subgraph ML["Meal logging"]
-        M["Meal, MealItem, Nutrition, Micronutrients<br/>GoalPeriod, SavedMeal, ItemDraft<br/>CaffeineCurve, CaffeineDose, SleepSchedule<br/>MealId, MealItemId, SavedMealId"]
+        M["Meal, MealItem, Nutrition, Micronutrients<br/>GoalPeriod, SavedMeal, ItemDraft, Product<br/>CaffeineCurve, CaffeineDose, SleepSchedule<br/>MealId, MealItemId, SavedMealId, Barcode"]
     end
     subgraph NE["Nutrition estimation"]
         N["External AI"]
     end
-    M -- "typed description" --> N
-    N -- "estimated items" --> M
+    subgraph PL["Product lookup"]
+        P["Open Food Facts"]
+    end
+    M -- "typed description<br/>or label photo" --> N
+    N -- "estimated items<br/>or label values" --> M
+    M -- "barcode" --> P
+    P -- "product" --> M
 ```
 
-One bounded context per subdomain. Meal logging is the app and the only part we build. Nutrition estimation is the AI, outside the app.
+One bounded context per subdomain. Meal logging is the app and the only part we build. Nutrition estimation is the AI, outside the app. Product lookup is Open Food Facts, outside the app too.
 
 The daily goal and the saved meals live in Meal logging too. They speak the same language of calories and macros, so a context of their own would only add an integration between two contexts.
 
 The caffeine curve and the bedtime live in Meal logging as well. The curve is worked out from the meals, and the bedtime is only there to be drawn on it.
+
+The products scanned before live in Meal logging too, for the same reason as the saved meals: they speak the language of calories and macros. The app looks for a barcode among them first, and only asks Product lookup when it does not know it.
 
 ## 3. Tactical design: Meal logging
 
@@ -67,6 +75,14 @@ classDiagram
         changeBedtime(bedtime)
         removeBedtime()
     }
+    class Product {
+        <<AggregateRoot>>
+        name
+        unit
+        servingSize
+        change(name, per100, unit, servingSize)
+        draftFor(amount)
+    }
     class ItemDraft {
         <<ValueObject>>
         name
@@ -99,6 +115,14 @@ classDiagram
     class SavedMealId {
         <<ValueObject>>
     }
+    class Barcode {
+        <<ValueObject>>
+    }
+    class Unit {
+        <<enumeration>>
+        GRAM
+        MILLILITRE
+    }
     class Micronutrients {
         <<ValueObject>>
         caffeine
@@ -125,16 +149,20 @@ classDiagram
     ItemDraft --> Nutrition
     Nutrition --> Micronutrients
     CaffeineCurve "1" *-- "0..*" CaffeineDose : doses
+    Product --> Barcode : identity
+    Product --> Nutrition : per100
+    Product --> Unit
+    Product ..> ItemDraft : makes
 ```
 
 | Building block | Elements                                                        |
 |----------------|-----------------------------------------------------------------|
-| Aggregate root | `Meal` (owns its items), `GoalPeriod`, `SavedMeal` (owns its items), `SleepSchedule` |
+| Aggregate root | `Meal` (owns its items), `GoalPeriod`, `SavedMeal` (owns its items), `SleepSchedule`, `Product` |
 | Entity         | `MealItem`, with a `MealItemId` that is unique within its `Meal` |
-| Value object   | `MealId`, `MealItemId`, `SavedMealId`, `Nutrition` (calories, protein, carbs, fat and its `Micronutrients`), `Micronutrients` (twelve amounts that can each be empty), `ItemDraft` (a name, its `Nutrition` and a portion), `CaffeineDose` (a moment and an amount of caffeine), `CaffeineCurve` (the doses around a day, with the level at any moment) |
-| Domain event   | None: no other context needs to know when a meal, a goal, a saved meal or the bedtime changes |
+| Value object   | `MealId`, `MealItemId`, `SavedMealId`, `Nutrition` (calories, protein, carbs, fat and its `Micronutrients`), `Micronutrients` (twelve amounts that can each be empty), `ItemDraft` (a name, its `Nutrition` and a portion), `CaffeineDose` (a moment and an amount of caffeine), `CaffeineCurve` (the doses around a day, with the level at any moment), `Barcode` (8 to 14 digits, the identity of a `Product`), `Unit` (an enumeration: `GRAM` or `MILLILITRE`) |
+| Domain event   | None: no other context needs to know when a meal, a goal, a saved meal, the bedtime or a product changes |
 
-There are four aggregates because there are four things that change on their own. No rule needs a meal, a goal, a saved meal and the bedtime to be right in the same transaction, so each one is loaded and saved alone. They do not refer to each other.
+There are five aggregates because there are five things that change on their own. No rule needs a meal, a goal, a saved meal, the bedtime and a product to be right in the same transaction, so each one is loaded and saved alone. They do not refer to each other.
 
 ### Meal
 
@@ -203,6 +231,26 @@ Invariants on `SleepSchedule`:
 - The bedtime is only there to mark a moment on the caffeine curve. No rule of a meal, a goal or a saved meal looks at it.
 - A change counts for every day, earlier days included. There is no history of bedtimes, unlike the goal: nothing is held against the bedtime of an earlier day.
 - Removing the bedtime leaves the schedule without one. The caffeine curve is then shown without a bedtime.
+
+### Product
+
+A `Product` is a packaged food or drink that was scanned and used: its name and its values per 100 g or per 100 ml, as the package gives them. It is kept on the device, so the next scan of the same barcode finds it without asking Open Food Facts.
+
+Invariants on `Product`:
+
+1. Its barcode is its identity: there is one product per barcode. Saving a product whose barcode is known already replaces it.
+2. A barcode is digits only, 8 to 14 of them.
+3. The name is not empty.
+4. The values per 100 follow the rules of `Nutrition`: calories, protein, carbs and fat are never negative, and a micronutrient is either empty or a number that is never negative.
+5. The serving size is either empty or above 0.
+6. The amount given to `draftFor` is above 0.
+
+- `per100` is a `Nutrition` for 100 g or for 100 ml, as `unit` says: a drink is labelled per 100 ml, a food per 100 g. Its micronutrients follow the same rule as those of an item: empty when not known, which is not zero.
+- The serving size is the serving the package names, in the product's unit: 250 for a carton of 250 ml. It is only the amount a screen starts on; no rule and no total uses it.
+- `draftFor(amount)` makes the item for the amount eaten. It returns an `ItemDraft` whose name is the product's name plus the amount and the unit ("Soy drink, 250 ml"), whose `Nutrition` is `per100` times the amount / 100, and whose portion is 1. Calories are rounded to a whole kcal. A known micronutrient is multiplied too; an empty one stays empty.
+- The item keeps only those numbers. It holds no reference to its `Product`, as a saved meal holds none to a meal: changing the product later never changes a meal that was logged with it. That is why `Meal`, `MealItem`, `SavedMeal` and `ItemDraft` do not change.
+- A product comes from Open Food Facts, or from a photo of its label when Open Food Facts does not know it. Either way it is checked on the screen and only stored when you confirm it.
+- A wrong product is corrected with `change`, never deleted.
 
 ### Caffeine curve
 
@@ -280,6 +328,16 @@ classDiagram
             changeBedtime(bedtime: Time)
             removeBedtime()
         }
+        class Product {
+            <<AggregateRoot>>
+            barcode: Barcode
+            name: String
+            per100: Nutrition
+            unit: Unit
+            servingSize: decimal [0..1]
+            change(name: String, per100: Nutrition, unit: Unit, servingSize: decimal)
+            draftFor(amount: decimal) ItemDraft
+        }
         class Nutrition {
             <<ValueObject>>
             calories: int
@@ -320,6 +378,14 @@ classDiagram
         class SavedMealId {
             <<ValueObject>>
         }
+        class Barcode {
+            <<ValueObject>>
+        }
+        class Unit {
+            <<enumeration>>
+            GRAM
+            MILLILITRE
+        }
         class MealRepository {
             <<interface>>
             save(meal: Meal)
@@ -346,9 +412,19 @@ classDiagram
             save(schedule: SleepSchedule)
             find() SleepSchedule
         }
+        class ProductRepository {
+            <<interface>>
+            save(product: Product)
+            findByBarcode(barcode: Barcode) Product
+        }
+        class ProductLookup {
+            <<interface>>
+            find(barcode: Barcode) Product
+        }
         class NutritionEstimator {
             <<interface>>
             estimate(description: String) List~ItemDraft~
+            readLabel(barcode: Barcode, photo: Image) Product
         }
         class Micronutrients {
             <<ValueObject>>
@@ -401,13 +477,20 @@ classDiagram
             removeBedtime()
             bedtime() Time
         }
+        class ProductService {
+            findProduct(barcode) Product
+            readLabel(barcode, photo) Product
+            saveProduct(barcode, name, per100, unit, servingSize) Product
+        }
     }
     namespace Infrastructure {
         class LocalMealRepository
         class LocalGoalPeriodRepository
         class LocalSavedMealRepository
         class LocalSleepScheduleRepository
+        class LocalProductRepository
         class AiNutritionEstimator
+        class OpenFoodFactsProductLookup
     }
     Meal --> MealId : identity
     Meal "1" *-- "1..*" MealItem : items
@@ -420,11 +503,18 @@ classDiagram
     DaySummary --> Nutrition
     Nutrition --> Micronutrients
     CaffeineCurve "1" *-- "0..*" CaffeineDose : doses
+    Product --> Barcode : identity
+    Product --> Nutrition : per100
+    Product --> Unit
+    Product ..> ItemDraft : makes
     MealRepository ..> Meal : stores
     GoalPeriodRepository ..> GoalPeriod : stores
     SavedMealRepository ..> SavedMeal : stores
     SleepScheduleRepository ..> SleepSchedule : stores
+    ProductRepository ..> Product : stores
+    ProductLookup ..> Product : returns
     NutritionEstimator ..> ItemDraft : returns
+    NutritionEstimator ..> Product : returns
     MealService --> MealRepository
     MealService --> NutritionEstimator
     MealService --> GoalPeriodRepository
@@ -438,21 +528,27 @@ classDiagram
     SavedMealService ..> SavedMeal
     SleepService --> SleepScheduleRepository
     SleepService ..> SleepSchedule
+    ProductService --> ProductRepository
+    ProductService --> ProductLookup
+    ProductService --> NutritionEstimator
+    ProductService ..> Product
     LocalMealRepository ..|> MealRepository
     LocalGoalPeriodRepository ..|> GoalPeriodRepository
     LocalSavedMealRepository ..|> SavedMealRepository
     LocalSleepScheduleRepository ..|> SleepScheduleRepository
+    LocalProductRepository ..|> ProductRepository
     AiNutritionEstimator ..|> NutritionEstimator
+    OpenFoodFactsProductLookup ..|> ProductLookup
 ```
 
 | Layer          | Classes                                                                                   | Role                                                                                   |
 |----------------|-------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------|
-| Domain         | `Meal`, `MealItem`, `GoalPeriod`, `SavedMeal`, `SleepSchedule`, `Nutrition`, `Micronutrients`, `ItemDraft`, `DaySummary`, `CaffeineCurve`, `CaffeineDose`, `MealId`, `MealItemId`, `SavedMealId`, `MealRepository`, `GoalPeriodRepository`, `SavedMealRepository`, `SleepScheduleRepository`, `NutritionEstimator` | The model, its rules and the interfaces it needs from outside. |
-| Application    | `MealService`, `GoalService`, `SavedMealService`, `SleepService`                          | One service per aggregate. Each carries out one action at a time: loads an aggregate, calls it, saves it. |
-| Infrastructure | `LocalMealRepository`, `LocalGoalPeriodRepository`, `LocalSavedMealRepository`, `LocalSleepScheduleRepository`, `AiNutritionEstimator` | The real work behind the interfaces: the database on the phone and the call to the AI. |
+| Domain         | `Meal`, `MealItem`, `GoalPeriod`, `SavedMeal`, `SleepSchedule`, `Nutrition`, `Micronutrients`, `ItemDraft`, `DaySummary`, `CaffeineCurve`, `CaffeineDose`, `MealId`, `MealItemId`, `SavedMealId`, `Product`, `Barcode`, `Unit`, `MealRepository`, `GoalPeriodRepository`, `SavedMealRepository`, `SleepScheduleRepository`, `ProductRepository`, `ProductLookup`, `NutritionEstimator` | The model, its rules and the interfaces it needs from outside. |
+| Application    | `MealService`, `GoalService`, `SavedMealService`, `SleepService`, `ProductService`        | One service per aggregate. Each carries out one action at a time: loads an aggregate, calls it, saves it. |
+| Infrastructure | `LocalMealRepository`, `LocalGoalPeriodRepository`, `LocalSavedMealRepository`, `LocalSleepScheduleRepository`, `LocalProductRepository`, `AiNutritionEstimator`, `OpenFoodFactsProductLookup` | The real work behind the interfaces: the database on the phone, the call to the AI and the call to Open Food Facts. |
 
-- An `ItemDraft` is an item that is not in a meal yet: a name, its `Nutrition` and a portion. `estimate` returns a list of them for the typed description, each with portion 1; the manual form makes one; a `SavedMeal` holds them. `logMeal` turns the checked drafts into a `Meal` with `MealItem`s.
-- `AiNutritionEstimator` is the anti-corruption layer: it translates the AI's answer into `ItemDraft`s, so nothing else in the app knows the AI's format.
+- An `ItemDraft` is an item that is not in a meal yet: a name, its `Nutrition` and a portion. `estimate` returns a list of them for the typed description, each with portion 1; the manual form makes one; a `Product` makes one for the amount eaten (`draftFor`); a `SavedMeal` holds them. `logMeal` turns the checked drafts into a `Meal` with `MealItem`s.
+- `AiNutritionEstimator` is the anti-corruption layer: it translates the AI's answer into `ItemDraft`s, or into a `Product` for a label, so nothing else in the app knows the AI's format.
 - `estimate` fills in a micronutrient only when the description makes it known, such as a plain food in a clear amount. Otherwise it leaves it empty. An item typed by hand has all twelve empty until one is typed.
 - The services list their parameters by name only; their types are the ones shown in the domain classes.
 - `findMeal` returns one meal by its id, for the screen that opens a logged meal. It only reads: it calls `findById` on the repository and changes nothing. `findSavedMeal` does the same for a saved meal.
@@ -460,7 +556,7 @@ classDiagram
 - `total()` on a `MealItem` and on an `ItemDraft` is what the item counts for: its `Nutrition` times its portion, with the calories rounded to a whole kcal. A known micronutrient is multiplied too; an empty one stays empty. `Meal.total()` is the sum of the `total()` of its items. In a sum, each micronutrient adds up the known amounts. A screen that shows drafts before they are saved, or the items of a saved meal, adds up the same `total()`.
 - The portion travels with the name and the numbers: `addItem` and `changeItem` take all three, so one Save in the item sheet is one action. There is no separate action for the portion.
 - There is one repository per aggregate root, and none for an entity or a value object.
-- `[0..1]` means the value can be missing: a `GoalPeriod` without a target, a day without a goal, a micronutrient that is not known, a `SleepSchedule` without a bedtime.
+- `[0..1]` means the value can be missing: a `GoalPeriod` without a target, a day without a goal, a micronutrient that is not known, a `SleepSchedule` without a bedtime, a `Product` without a serving size.
 - `micros` on `Nutrition` is always there; only the twelve amounts inside it can be empty. A `Nutrition` of which no micronutrient is known has a `Micronutrients` with twelve empty amounts.
 - `GoalPeriodRepository.findByDay` returns the period a day falls in: the last one that starts on or before it, or nothing when there is none.
 - `setGoal` asks for the period of today. If that period starts today, it calls `changeTarget`; otherwise it makes a new period that starts today. `removeGoal` works the same way with `removeTarget`. Either way one period is saved. `goalOfDay` returns the target of the period the day falls in, or nothing.
@@ -477,7 +573,16 @@ classDiagram
 - `SleepScheduleRepository.find` returns the one sleep schedule. When no bedtime was ever saved, it returns a schedule without a bedtime, so it never returns nothing.
 - `setBedtime` loads the schedule, calls `changeBedtime` and saves it. `removeBedtime` works the same way with `removeBedtime`. `bedtime` returns the bedtime, or nothing.
 - The curve and the bedtime meet in the screen: it asks `caffeineCurve` for the curve and `bedtime` for the bedtime, and then asks the curve for the level at that moment.
-- Dependencies point inwards: the domain knows nothing of the database or the AI. The screens are not in this diagram; they call the services.
+- `Barcode` is the identity of a `Product`, as the start day is the identity of a `GoalPeriod`: a product has no id of its own.
+- `Unit` says what the values of a product are given per: `GRAM` for 100 g, `MILLILITRE` for 100 ml. The serving size and the amount given to `draftFor` are in the same unit.
+- `draftFor` returns the `ItemDraft` for an amount, as section 3 describes under Product: the name with the amount and the unit, `per100` times the amount / 100, and portion 1.
+- `ProductRepository.findByBarcode` returns the stored product with that barcode, or nothing. `save` replaces a product with the same barcode. There is no `delete`: a wrong product is corrected, not removed.
+- `ProductLookup.find` asks outside the app for a product by its barcode. It returns a product that is not stored yet, or nothing when the barcode is not known. `OpenFoodFactsProductLookup` implements it and is an anti-corruption layer like `AiNutritionEstimator`: it translates the answer of Open Food Facts into a `Product`, so nothing else in the app knows its format.
+- `readLabel` on `NutritionEstimator` sends the photo of a label to the AI and returns a `Product` with the given barcode and the name and values the AI read from the nutrition table. That product is not stored yet. `Image` is the photo as the camera took it; it is never stored.
+- `findProduct` looks on the device first (`findByBarcode`) and asks `ProductLookup` only when the device does not know the barcode. It saves nothing, and returns nothing when neither knows it. `readLabel` on `ProductService` passes the photo on to the `NutritionEstimator` and saves nothing either.
+- `saveProduct` is called when you confirm the product on the screen. It makes the product, or calls `change` on the stored one, and saves it. So a product is only stored once it is used.
+- Logging a scanned product has no method of its own, like logging a saved meal: the screen calls `saveProduct`, asks the product for `draftFor(amount)` and calls `logMeal` with that one draft and the time. Two aggregates are written, each saved alone.
+- Dependencies point inwards: the domain knows nothing of the database, the AI or Open Food Facts. The screens are not in this diagram; they call the services.
 - The arrangement of the Dashboard is a preference of the screen, not part of the model. It has no class and no table; the screen keeps it on the device.
 
 ## 5. Actors
@@ -495,6 +600,9 @@ classDiagram
 | `User` | `rename`, `changeItems`                         | `SavedMeal`                                    | -     |
 | `User` | `deleteSavedMeal`                               | `SavedMeal`                                    | -     |
 | `User` | Log a saved meal (`savedMeals`, then `logMeal`) | `Meal`                                         | -     |
+| `User` | Scan a barcode (`findProduct`)                  | - (only reads)                                 | -     |
+| `User` | `readLabel` (photo of a label)                  | - (only returns a `Product`, nothing is saved) | -     |
+| `User` | Log a scanned product (`saveProduct`, then `logMeal`) | `Product`, then `Meal`                   | -     |
 | `User` | `setBedtime`, `removeBedtime`                   | `SleepSchedule`                                | -     |
 | `User` | View the daily log (`mealsOfDay`, `totalOfDay`, `goalOfDay`) | - (only reads)                    | -     |
 | `User` | View the week (`weekOverview`)                  | - (only reads)                                 | -     |
@@ -502,7 +610,7 @@ classDiagram
 | `User` | View the caffeine curve (`caffeineCurve`, `bedtime`) | - (only reads)                            | -     |
 | `User` | Open a logged meal (`findMeal`)                 | - (only reads)                                 | -     |
 
-There is one actor, the `User`, and no roles: nobody else uses the app. The AI is not an actor: it never starts anything, it only answers when the app asks.
+There is one actor, the `User`, and no roles: nobody else uses the app. The AI is not an actor: it never starts anything, it only answers when the app asks. Open Food Facts is not an actor either, for the same reason.
 
 ## 6. Database (ERD)
 
@@ -573,6 +681,28 @@ erDiagram
         int id PK "always 1"
         time bedtime "empty when not set"
     }
+    PRODUCT {
+        string barcode PK
+        string name
+        string unit "GRAM or MILLILITRE"
+        decimal serving_size "empty when not known"
+        int calories "per 100 g or 100 ml"
+        decimal protein "per 100 g or 100 ml"
+        decimal carbs "per 100 g or 100 ml"
+        decimal fat "per 100 g or 100 ml"
+        decimal caffeine "empty when not known"
+        decimal fibre "empty when not known"
+        decimal sugar "empty when not known"
+        decimal salt "empty when not known"
+        decimal vitamin_c "empty when not known"
+        decimal vitamin_d "empty when not known"
+        decimal vitamin_b12 "empty when not known"
+        decimal calcium "empty when not known"
+        decimal iron "empty when not known"
+        decimal magnesium "empty when not known"
+        decimal potassium "empty when not known"
+        decimal zinc "empty when not known"
+    }
 ```
 
 | Class        | In the database                                                        |
@@ -581,9 +711,10 @@ erDiagram
 | `MealItem`   | Table `MEAL_ITEM`; `MealItemId` is the primary key `id`, `meal_id` points to its `Meal` |
 | `GoalPeriod` | Table `GOAL_PERIOD`; the start day is the primary key `starts_on`      |
 | `SavedMeal`  | Table `SAVED_MEAL`; `SavedMealId` is the primary key `id`              |
-| `Nutrition`  | No table: the columns `calories`, `protein`, `carbs` and `fat` of `MEAL_ITEM`, `GOAL_PERIOD` and `SAVED_MEAL_ITEM` |
-| `Micronutrients` | No table: the twelve columns from `caffeine` to `zinc` of `MEAL_ITEM` and `SAVED_MEAL_ITEM`. `GOAL_PERIOD` has none, because a target has no micronutrients |
-| `ItemDraft`  | In a `SavedMeal`: a row of `SAVED_MEAL_ITEM`. The drafts of an estimate are not stored |
+| `Product`    | Table `PRODUCT`; `Barcode` is the primary key `barcode`, and `Unit` is the column `unit` |
+| `Nutrition`  | No table: the columns `calories`, `protein`, `carbs` and `fat` of `MEAL_ITEM`, `GOAL_PERIOD`, `SAVED_MEAL_ITEM` and `PRODUCT` |
+| `Micronutrients` | No table: the twelve columns from `caffeine` to `zinc` of `MEAL_ITEM`, `SAVED_MEAL_ITEM` and `PRODUCT`. `GOAL_PERIOD` has none, because a target has no micronutrients |
+| `ItemDraft`  | In a `SavedMeal`: a row of `SAVED_MEAL_ITEM`. The drafts of an estimate or of a scanned product are not stored |
 | `SleepSchedule` | Table `SLEEP_SCHEDULE`, with at most one row                        |
 | `DaySummary` | Not stored                                                             |
 | `CaffeineDose`, `CaffeineCurve` | Not stored                                          |
@@ -591,12 +722,14 @@ erDiagram
 - One `MEAL` has one or more `MEAL_ITEM`s; a `MEAL_ITEM` belongs to exactly one `MEAL`. Deleting a meal deletes its items.
 - One `SAVED_MEAL` has one or more `SAVED_MEAL_ITEM`s. Deleting a saved meal deletes its items.
 - An `ItemDraft` is a value object, so a `SAVED_MEAL_ITEM` has no id of its own. Its key is the saved meal it belongs to plus its `position` in the list.
-- `GOAL_PERIOD` and `SLEEP_SCHEDULE` stand alone, and no line runs from `SAVED_MEAL` to `MEAL`: the four aggregates do not refer to each other.
+- `GOAL_PERIOD`, `SLEEP_SCHEDULE` and `PRODUCT` stand alone, and no line runs from `SAVED_MEAL` to `MEAL`: the five aggregates do not refer to each other.
+- No line runs from `PRODUCT` to `MEAL_ITEM`: a scanned item is a copy of the numbers for the amount eaten and does not point back to its product.
+- The numbers of a `PRODUCT` are per 100 g or per 100 ml, as `unit` says; the numbers of an item are for its whole portion. `barcode` is text, not a number, so a leading 0 is kept.
 - `SLEEP_SCHEDULE` holds at most one row, with the fixed key 1, because there is only one sleep schedule. No row yet means the same as an empty `bedtime`: no bedtime.
 - A `GOAL_PERIOD` without a goal has its four number columns empty.
 - A value object has no identity, so `Nutrition` lives in the row of the thing it belongs to.
 - The ids are UUIDs that the app makes itself.
 - Both item tables have a `portion` column, next to the numbers for the whole portion. An item that was stored before the portion existed has portion 1.
-- Both item tables have twelve micronutrient columns. A column is empty when the amount is not known, which is different from 0. An item that was stored before the micronutrients existed has all twelve empty.
-- Nothing calculated is stored: no item total, no meal total, no day total, no "kcal left", no week or days overview, no caffeine dose or curve. The typed description is not stored either.
-- The database is SQLite on the device (`expo-sqlite`). The four repositories in the infrastructure layer are the only classes that talk to it.
+- Both item tables and `PRODUCT` have twelve micronutrient columns. A column is empty when the amount is not known, which is different from 0. An item that was stored before the micronutrients existed has all twelve empty.
+- Nothing calculated is stored: no item total, no meal total, no day total, no "kcal left", no week or days overview, no caffeine dose or curve. The typed description and the photo of a label are not stored either.
+- The database is SQLite on the device (`expo-sqlite`). The five repositories in the infrastructure layer are the only classes that talk to it.
