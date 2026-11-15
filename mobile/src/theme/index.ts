@@ -62,6 +62,7 @@ export const colors = {
   weekSparkStub: '#DCE4DF',
   weekArrow: '#A7B0AA',
   todayChipRing: 'rgba(30, 158, 90, 0.25)',
+  flameTile: '#FFF3E6',
 } as const;
 
 export const gradients = {
@@ -165,6 +166,9 @@ export const sizes = {
   navPill: { height: 50, item: 42, icon: 19, bottom: 24, aboveSafeArea: 6 },
   back: 38,
   screenTitleBar: 58,
+  weekBudgetRing: { size: 140, radius: 50, stroke: 12, gap: 7, overTip: 5, letterGap: 9 },
+  streakDot: 14,
+  flameTile: 40,
   weekChart: { area: 172, barSpace: 148, bar: 22, minBar: 6, stub: 10, tick: 34, tickHeight: 3, tickRing: 1.5 },
   dashboardChart: { area: 104, barSpace: 84, bar: 18, stub: 9, tick: 28, tickHeight: 3, tickRing: 1.5 },
   burgerDashboard: 44,
@@ -281,6 +285,10 @@ export const type = {
   chartDate: { fontFamily: fonts.bold, fontSize: 13, lineHeight: 16, color: colors.ink, ...tabular },
   chartNote: { fontFamily: fonts.semibold, fontSize: 9, lineHeight: 12, color: colors.chartNote },
   chartLegend: { fontFamily: fonts.medium, fontSize: 11, lineHeight: 14, color: colors.mute },
+  recapRingValue: { fontFamily: fonts.bold, fontSize: 22, lineHeight: 26, letterSpacing: -0.66, color: colors.ink, ...tabular },
+  recapRingUnit: { fontFamily: fonts.medium, fontSize: 11, lineHeight: 14, color: colors.mute },
+  recapValue: { fontFamily: fonts.bold, fontSize: 17, lineHeight: 22, letterSpacing: -0.34, color: colors.ink, ...tabular },
+  highlightValue: { fontFamily: fonts.bold, fontSize: 20, lineHeight: 24, letterSpacing: -0.4, color: colors.ink, ...tabular },
   weekDetailKcal: { fontFamily: fonts.bold, fontSize: 28, lineHeight: 32, letterSpacing: -0.84, color: colors.ink, ...tabular },
   weekDetailUnit: { fontFamily: fonts.medium, fontSize: 14, lineHeight: 18, color: colors.mute, ...tabular },
   weekDetailGrams: { fontFamily: fonts.semibold, fontSize: 15, lineHeight: 20, color: colors.ink, ...tabular },
