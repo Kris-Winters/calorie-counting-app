@@ -133,6 +133,7 @@ export const sizes = {
   sheetHeader: 54,
   burgerDay: 62,
   burgerDaySays: 50,
+  burgerDaySmall: 34,
   burgerGoalCard: 50,
   goalStrip: 52,
   goalChevron: 26,
@@ -191,6 +192,7 @@ const tabular: TextStyle = { fontVariant: ['tabular-nums'] };
 export const type = {
   body: { fontFamily: fonts.regular, fontSize: 14, lineHeight: 20, color: colors.ink },
   bodyMedium: { fontFamily: fonts.medium, fontSize: 14, lineHeight: 20, color: colors.ink },
+  bubbleSmall: { fontFamily: fonts.medium, fontSize: 13, lineHeight: 18, color: colors.ink },
   bodyMute: { fontFamily: fonts.regular, fontSize: 14, lineHeight: 20, color: colors.mute },
   valueMute: { fontFamily: fonts.regular, fontSize: 14, lineHeight: 20, color: colors.mute, ...tabular },
   label: { fontFamily: fonts.semibold, fontSize: 14, lineHeight: 20, color: colors.ink },
@@ -271,7 +273,6 @@ export const type = {
   timeChip: { fontFamily: fonts.bold, fontSize: 14, lineHeight: 18, color: colors.greenInk, ...tabular },
   timeChipClear: { fontFamily: fonts.medium, fontSize: 18, lineHeight: 20, color: colors.greenInk },
   composerDay: { fontFamily: fonts.semibold, fontSize: 14, lineHeight: 20, color: colors.ink },
-  noteAdd: { fontFamily: fonts.semibold, fontSize: 13.5, lineHeight: 18, color: colors.green },
   screenTitle: { fontFamily: fonts.bold, fontSize: 23, lineHeight: 26, letterSpacing: -0.575, color: colors.ink },
   navLabel: { fontFamily: fonts.semibold, fontSize: 13.5, lineHeight: 18, color: colors.navInactive },
   navLabelActive: { fontFamily: fonts.bold, fontSize: 13.5, lineHeight: 18, color: colors.greenInk },

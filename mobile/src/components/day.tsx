@@ -6,7 +6,7 @@ import type { Meal } from '@/domain/meal/Meal';
 import { formatCalories, formatTime } from '@/helpers/format';
 import { colors, motion, radius, shadows, sizes, spacing, type } from '@/theme';
 
-import { PressableScale } from './buttons';
+import { PillButton, PressableScale } from './buttons';
 import { PortionTag } from './cards';
 import { Icon } from './icon';
 
@@ -58,25 +58,9 @@ export function MealNote({ meal, onPress, disabled }: { meal: Meal; onPress: () 
 
 export function AddByHand({ onPress, disabled }: { onPress: () => void; disabled: boolean }) {
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel="Add a meal by hand"
-      accessibilityState={{ disabled }}
-      disabled={disabled}
-      onPress={onPress}
-      hitSlop={{ top: spacing.sm, bottom: spacing.sm }}
-      style={({ pressed }) => ({
-        alignSelf: 'flex-start',
-        paddingTop: spacing.sm,
-        paddingBottom: spacing.xxs,
-        paddingHorizontal: spacing.sm,
-        marginHorizontal: -spacing.sm,
-        borderRadius: radius.pressed,
-        backgroundColor: pressed ? colors.greenSoft : 'transparent',
-        opacity: disabled ? 0.45 : 1,
-      })}>
-      <Text style={type.noteAdd}>+ Add a meal by hand</Text>
-    </Pressable>
+    <View style={{ alignSelf: 'flex-start', paddingTop: spacing.md, paddingBottom: spacing.xs }}>
+      <PillButton label="Add a meal by hand" icon="plus" onPress={onPress} disabled={disabled} />
+    </View>
   );
 }
 
