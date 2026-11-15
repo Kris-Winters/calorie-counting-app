@@ -34,6 +34,13 @@ const DRAWN = {
     </>
   ),
   back: <Path d="M14.6 5.6L8.2 12l6.4 6.4" />,
+  target: (
+    <>
+      <Circle cx={12} cy={12} r={8.4} />
+      <Circle cx={12} cy={12} r={4.2} />
+      <Circle cx={12} cy={12} r={0.8} />
+    </>
+  ),
   week: (
     <>
       <Rect x={3.6} y={11.4} width={4.4} height={8.8} rx={1.6} />
