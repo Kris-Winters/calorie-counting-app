@@ -46,18 +46,12 @@ export type ChartScale = 'nice' | 'fit';
 
 export type ChartPoint = { index: number; x: number; y: number };
 
-export type ChartDot = ChartPoint & { status: DayStatus };
-
 export type TrendChart = {
-  dots: ChartDot[];
   today: { x: number; y: number };
   lines: string[];
   areas: string[];
   lineEnd: { x: number; y: number } | null;
-  goals: string[];
-  hatch: { x: number; width: number; y: number }[];
   ticks: { y: number; label: string }[];
-  goalPill: { y: number; label: string } | null;
   labels: { x: number; text: string }[];
   monthMarks: number[];
   pickable: ChartPoint[];
@@ -67,16 +61,15 @@ export type PickBubble = { left: number; top: number; lineFrom: number };
 
 const RANGE_DAYS: Record<TrendRange, number> = { '1W': 7, '1M': 30, '3M': 91, '6M': 182 };
 const AVERAGE_DAYS = 7;
-const STEPS = [250, 500, 1000, 2000, 2500, 5000];
+const STEPS = [100, 200, 250, 500, 1000, 2000, 2500, 5000];
+const MIN_INTERVALS = 2;
 const MAX_INTERVALS = 4;
 const FIT_PADDING = 0.12;
 const FIT_MIN_PADDING = 40;
-const PILL_CLEARANCE = 14;
 const LABEL_EDGE = 16;
 const MONTH_EDGE = 10;
 const TODAY_GAP = 30;
 const FULL_WEEKDAY_STEP = 40;
-const LONE_HALF_COLUMN = 4;
 const BUBBLE_GAP = 8;
 const BUBBLE_BELOW = 12;
 const STEADY = 0.9;
@@ -255,8 +248,7 @@ function niceDomain(values: readonly number[]): { lo: number; hi: number; step: 
   for (const step of STEPS) {
     const floor = Math.floor(min / step) * step;
     const lo = floor === min && min > 0 ? floor - step : floor;
-    const ceiling = Math.ceil(max / step) * step;
-    const hi = ceiling === max ? ceiling + step : ceiling;
+    const hi = Math.max(Math.ceil(max / step) * step, lo + MIN_INTERVALS * step);
     if ((hi - lo) / step <= MAX_INTERVALS) return { lo, hi, step };
   }
   const step = Math.ceil(max / MAX_INTERVALS / 1000) * 1000;
@@ -321,42 +313,6 @@ function axisLabels(
   return { labels, monthMarks: months ? labels.map((label) => label.x) : [] };
 }
 
-function goalPaths(days: readonly TrendDay[], xs: readonly number[], yOf: (value: number) => number): string[] {
-  const last = days.length - 1;
-  const leftEdge = (index: number) => (index === 0 ? xs[0] : (xs[index - 1] + xs[index]) / 2);
-  const rightEdge = (index: number) => (index === last ? xs[last] : (xs[index] + xs[index + 1]) / 2);
-  const paths: string[] = [];
-  let path: string | null = null;
-  days.forEach((day, index) => {
-    if (day.goal === null) return;
-    const y = coordinate(yOf(day.goal));
-    const previous = index > 0 ? days[index - 1].goal : null;
-    if (path === null || previous === null) path = `M${coordinate(leftEdge(index))},${y}`;
-    else if (previous !== day.goal) path += ` H${coordinate(leftEdge(index))} V${y}`;
-    const next = index < last ? days[index + 1].goal : null;
-    if (next === null) {
-      paths.push(`${path} H${coordinate(rightEdge(index))}`);
-      path = null;
-    }
-  });
-  return paths;
-}
-
-function hatchColumns(
-  days: readonly TrendDay[],
-  xs: readonly number[],
-  yOf: (value: number) => number,
-): { x: number; width: number; y: number }[] {
-  const last = days.length - 1;
-  const half = xs.length > 1 ? (xs[1] - xs[0]) / 2 : LONE_HALF_COLUMN;
-  return days.flatMap((day, index) => {
-    if (day.goal === null) return [];
-    const left = index === 0 ? xs[0] - half : (xs[index - 1] + xs[index]) / 2;
-    const right = index === last ? xs[last] + half : (xs[index] + xs[index + 1]) / 2;
-    return [{ x: tenths(left), width: tenths(right - left), y: tenths(yOf(day.goal)) }];
-  });
-}
-
 function averageSegments(days: readonly TrendDay[], xs: readonly number[], yOf: (value: number) => number) {
   const segments: { x: number; y: number }[][] = [];
   let current: { x: number; y: number }[] = [];
@@ -383,22 +339,17 @@ export function trendChart(
     count === 1 ? box.right : box.left + (index * (box.right - box.left)) / (count - 1),
   );
   const averages = days.flatMap((day) => (day.average === null ? [] : [day.average]));
-  const goals = days.flatMap((day) => (day.goal === null ? [] : [day.goal]));
   const kcals = days.flatMap((day) => (day.logged ? [day.kcal] : []));
-  const values = scale === 'nice' ? [...kcals, ...averages, ...goals] : [...averages, ...goals];
+  const values = scale === 'nice' ? [...averages, ...kcals] : averages;
   const domain = values.length === 0 ? { lo: 0, hi: 1, step: 1 } : scale === 'nice' ? niceDomain(values) : fitDomain(values);
   const yOf = (value: number) =>
     tenths(box.bottom - ((value - domain.lo) / (domain.hi - domain.lo)) * (box.bottom - box.top));
 
   const todayDay = days[count - 1];
-  const todayGoal = todayDay?.goal ?? null;
-  const goalPill =
-    scale === 'nice' && todayGoal !== null ? { y: yOf(todayGoal), label: formatCalories(todayGoal) } : null;
   const ticks: { y: number; label: string }[] = [];
   if (scale === 'nice' && 'step' in domain && values.length > 0) {
     for (let value = domain.lo + domain.step; value <= domain.hi; value += domain.step) {
-      const y = yOf(value);
-      if (goalPill === null || Math.abs(y - goalPill.y) >= PILL_CLEARANCE) ticks.push({ y, label: formatCalories(value) });
+      ticks.push({ y: yOf(value), label: formatCalories(value) });
     }
   }
   const segments = averageSegments(days, xs, yOf);
@@ -406,11 +357,6 @@ export function trendChart(
   const { labels, monthMarks } = scale === 'nice' ? axisLabels(days, range, xs) : { labels: [], monthMarks: [] };
 
   return {
-    dots: days.flatMap((day, index) =>
-      day.logged && !day.isToday && day.status !== null
-        ? [{ index, x: tenths(xs[index]), y: yOf(day.kcal), status: day.status }]
-        : [],
-    ),
     today: { x: tenths(xs[count - 1]), y: todayDay?.logged ? yOf(todayDay.kcal) : box.bottom },
     lines: segments.map(monotonePath),
     areas: segments.map((points) => {
@@ -419,10 +365,7 @@ export function trendChart(
       return `${monotonePath(points)} L${coordinate(last.x)},${coordinate(box.bottom)} L${coordinate(first.x)},${coordinate(box.bottom)} Z`;
     }),
     lineEnd: lastSegment === undefined ? null : lastSegment[lastSegment.length - 1],
-    goals: goalPaths(days, xs, yOf),
-    hatch: hatchColumns(days, xs, yOf),
     ticks,
-    goalPill,
     labels: labels.map((label) => ({ x: tenths(label.x), text: label.text })),
     monthMarks: monthMarks.map(tenths),
     pickable: days.flatMap((day, index) => (day.logged ? [{ index, x: tenths(xs[index]), y: yOf(day.kcal) }] : [])),
@@ -459,14 +402,7 @@ export function pickBubble(
 export function spokenTrend(days: readonly TrendDay[]): string {
   const summary = trendSummary(days);
   if (summary.logged === 0) return 'Nothing logged before today yet.';
-  const before = days.filter((day) => !day.isToday);
-  const latest = [...before].reverse().find((day) => day.average !== null)?.average ?? null;
-  const within = before.filter((day) => day.status === 'within').length;
-  const over = before.filter((day) => day.status === 'over').length;
-  const goal = days[days.length - 1].goal;
-  const parts = [`${summary.logged} of ${summary.counted} ${summary.counted === 1 ? 'day' : 'days'} logged`];
-  if (latest !== null) parts.push(`the 7-day average is ${formatCalories(latest)} kcal`);
-  if (goal !== null) parts.push(`the goal is ${formatCalories(goal)} kcal`);
-  if (within + over > 0) parts.push(`${within} within the goal, ${over} over`);
-  return `${parts.join(', ')}.`;
+  const latest = [...days].reverse().find((day) => day.average !== null)?.average ?? null;
+  const logged = `${summary.logged} of ${summary.counted} ${summary.counted === 1 ? 'day' : 'days'} logged`;
+  return latest === null ? `${logged}.` : `${logged}, the 7-day average is ${formatCalories(latest)} kcal.`;
 }

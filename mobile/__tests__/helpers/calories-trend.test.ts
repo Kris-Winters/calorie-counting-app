@@ -34,12 +34,6 @@ const goalWentDown = [
   new DaySummary(nov(14), nothing, kcal(2000)),
 ];
 
-const dayWithoutGoal = [
-  new DaySummary(nov(12), kcal(2000), kcal(2200)),
-  new DaySummary(nov(13), kcal(2100), null),
-  new DaySummary(nov(14), nothing, kcal(2200)),
-];
-
 const firstWeek = [
   new DaySummary(nov(9), kcal(2310), kcal(2400)),
   new DaySummary(nov(10), kcal(1960), kcal(2400)),
@@ -317,12 +311,18 @@ describe('trendBurgerLine', () => {
 });
 
 describe('trendChart', () => {
-  it('puts a dot on each logged day before today', () => {
+  it('draws the 7-day average from the first day to yesterday', () => {
     const chart = trendChart(trendDays(goalWentDown, saturday, '1W'), '1W', smallBox);
 
-    expect(chart.dots).toEqual([
-      { index: 0, x: 0, y: 50, status: 'within' },
-      { index: 1, x: 100, y: 30, status: 'over' },
+    expect(chart.lines).toEqual(['M0.0,50.0 C33.3,41.7 66.7,33.3 100.0,25.0']);
+  });
+
+  it('lets each logged day be picked at the height of its kcal', () => {
+    const chart = trendChart(trendDays(goalWentDown, saturday, '1W'), '1W', smallBox);
+
+    expect(chart.pickable).toEqual([
+      { index: 0, x: 0, y: 50 },
+      { index: 1, x: 100, y: 0 },
     ]);
   });
 
@@ -332,47 +332,34 @@ describe('trendChart', () => {
     expect(chart.today).toEqual({ x: 200, y: 100 });
   });
 
-  it('steps the goal line halfway between the days where the goal changed', () => {
-    const chart = trendChart(trendDays(goalWentDown, saturday, '1W'), '1W', smallBox);
-
-    expect(chart.goals).toEqual(['M0.0,10.0 H50.0 V50.0 H200.0']);
-  });
-
-  it('breaks the goal line where a day had no goal', () => {
-    const chart = trendChart(trendDays(dayWithoutGoal, saturday, '1W'), '1W', smallBox);
-
-    expect(chart.goals).toEqual(['M0.0,10.0 H50.0', 'M150.0,10.0 H200.0']);
-  });
-
-  it('gives each day with a goal a column above its goal for the hatch', () => {
-    const chart = trendChart(trendDays(goalWentDown, saturday, '1W'), '1W', smallBox);
-
-    expect(chart.hatch).toEqual([
-      { x: -50, width: 100, y: 10 },
-      { x: 50, width: 100, y: 50 },
-      { x: 150, width: 100, y: 50 },
-    ]);
-  });
-
-  it('puts an axis number on every step above the baseline', () => {
+  it('keeps at least two round steps on the axis around a flat line', () => {
     const chart = trendChart(trendDays([new DaySummary(nov(13), kcal(2000), null)], saturday, '1W'), '1W', weekBox);
 
     expect(chart.ticks).toEqual([
       { y: 100, label: '2 000' },
-      { y: 22, label: '2 250' },
+      { y: 22, label: '2 100' },
     ]);
   });
 
-  it('leaves out an axis number that the goal pill would cover', () => {
-    const chart = trendChart(trendDays(dayWithoutGoal, saturday, '1W'), '1W', smallBox);
+  it('leaves the goal out of the scale', () => {
+    const chart = trendChart(trendDays([new DaySummary(nov(13), kcal(2000), kcal(3000))], saturday, '1W'), '1W', weekBox);
 
-    expect(chart.ticks).toEqual([{ y: 50, label: '2 000' }]);
+    expect(chart.ticks).toEqual([
+      { y: 100, label: '2 000' },
+      { y: 22, label: '2 100' },
+    ]);
   });
 
-  it("puts today's goal in the pill", () => {
-    const chart = trendChart(trendDays(goalWentDown, saturday, '1W'), '1W', smallBox);
+  it('takes a wider round step when the days are far apart', () => {
+    const summaries = [new DaySummary(nov(12), kcal(1700), null), new DaySummary(nov(13), kcal(2900), null)];
 
-    expect(chart.goalPill).toEqual({ y: 50, label: '2 000' });
+    const chart = trendChart(trendDays(summaries, saturday, '1W'), '1W', weekBox);
+
+    expect(chart.ticks).toEqual([
+      { y: 126, label: '2 000' },
+      { y: 74, label: '2 500' },
+      { y: 22, label: '3 000' },
+    ]);
   });
 
   it('names each day of a week', () => {
@@ -491,11 +478,9 @@ describe('pickBubble', () => {
 });
 
 describe('spokenTrend', () => {
-  it('reads out the days, the 7-day average, the goal and how the days went', () => {
+  it('reads out the days logged and the latest 7-day average', () => {
     const spoken = spokenTrend(trendDays(firstWeek, saturday, '1W'));
 
-    expect(spoken).toBe(
-      '5 of 5 days logged, the 7-day average is 2 274 kcal, the goal is 2 200 kcal, 4 within the goal, 1 over.',
-    );
+    expect(spoken).toBe('5 of 5 days logged, the 7-day average is 2 274 kcal.');
   });
 });

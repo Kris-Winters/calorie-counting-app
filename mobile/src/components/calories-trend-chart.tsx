@@ -1,10 +1,9 @@
 import { useId, useState } from 'react';
 import { type LayoutChangeEvent, Pressable, Text, View } from 'react-native';
 import Animated, { FadeIn, ReduceMotion } from 'react-native-reanimated';
-import Svg, { Circle, ClipPath, Defs, G, Line, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
+import Svg, { Circle, Defs, G, Line, LinearGradient, Path, Stop } from 'react-native-svg';
 
 import {
-  type DayStatus,
   nearestPick,
   pickBubble,
   spokenTrend,
@@ -27,27 +26,11 @@ const TICK_HALF = 6;
 const X_LABEL_TOP = 185.5;
 const MONTH_MARK = 4;
 
-type Stroke = {
-  line: number;
-  lineHalo: number;
-  goal: number;
-  goalHalo: number;
-  hatch: number;
-  hatchPeriod: number;
-};
+type Stroke = { line: number; halo: number };
 
-const DETAIL_STROKE: Stroke = { line: 2.2, lineHalo: 4.6, goal: 2, goalHalo: 4.5, hatch: 1.5, hatchPeriod: 4.2 };
-const TILE_STROKE: Stroke = { line: 1.9, lineHalo: 4.3, goal: 1.6, goalHalo: 3.4, hatch: 1.2, hatchPeriod: 3.2 };
+const DETAIL_STROKE: Stroke = { line: 2.2, halo: 4.6 };
+const TILE_STROKE: Stroke = { line: 1.9, halo: 4.3 };
 const TILE_END = { r: 2.6, ring: 1.3 };
-
-function hatchLines(width: number, height: number, period: number): string {
-  const step = period * Math.SQRT2;
-  const lines: string[] = [];
-  for (let x = -height; x < width + step; x += step) {
-    lines.push(`M${x.toFixed(2)} ${height}L${(x + height).toFixed(2)} 0`);
-  }
-  return lines.join('');
-}
 
 function useSvgId(): string {
   return `t${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
@@ -58,19 +41,7 @@ function useWidth(): [number, (event: LayoutChangeEvent) => void] {
   return [width, (event) => setWidth(Math.round(event.nativeEvent.layout.width))];
 }
 
-function Layers({
-  chart,
-  id,
-  width,
-  height,
-  stroke,
-}: {
-  chart: TrendChart;
-  id: string;
-  width: number;
-  height: number;
-  stroke: Stroke;
-}) {
+function AverageLine({ chart, id, stroke }: { chart: TrendChart; id: string; stroke: Stroke }) {
   return (
     <>
       <Defs>
@@ -78,42 +49,9 @@ function Layers({
           <Stop offset="0" stopColor={colors.green} stopOpacity={AREA_OPACITY} />
           <Stop offset="1" stopColor={colors.green} stopOpacity={0} />
         </LinearGradient>
-        <ClipPath id={`${id}above`}>
-          {chart.hatch.map((column) => (
-            <Rect key={column.x} x={column.x} y={-height} width={column.width} height={column.y + height} />
-          ))}
-        </ClipPath>
-        <ClipPath id={`${id}under`}>
-          {chart.areas.map((area) => (
-            <Path key={area} d={area} />
-          ))}
-        </ClipPath>
       </Defs>
       {chart.areas.map((area) => (
         <Path key={area} d={area} fill={`url(#${id}area)`} />
-      ))}
-      {chart.hatch.length > 0 && chart.areas.length > 0 ? (
-        <G clipPath={`url(#${id}above)`}>
-          <Path
-            d={hatchLines(width, height, stroke.hatchPeriod)}
-            stroke={colors.over}
-            strokeWidth={stroke.hatch}
-            clipPath={`url(#${id}under)`}
-          />
-        </G>
-      ) : null}
-    </>
-  );
-}
-
-function GoalAndLine({ chart, stroke }: { chart: TrendChart; stroke: Stroke }) {
-  return (
-    <>
-      {chart.goals.map((goal) => (
-        <G key={goal}>
-          <Path d={goal} fill="none" stroke={colors.surface} strokeWidth={stroke.goalHalo} strokeLinecap="round" strokeLinejoin="round" />
-          <Path d={goal} fill="none" stroke={colors.green} strokeWidth={stroke.goal} strokeLinecap="round" strokeLinejoin="round" />
-        </G>
       ))}
       {chart.lines.map((line) => (
         <G key={line}>
@@ -122,11 +60,11 @@ function GoalAndLine({ chart, stroke }: { chart: TrendChart; stroke: Stroke }) {
             fill="none"
             stroke={colors.surface}
             strokeOpacity={0.9}
-            strokeWidth={stroke.lineHalo}
+            strokeWidth={stroke.halo}
             strokeLinecap="round"
             strokeLinejoin="round"
           />
-          <Path d={line} fill="none" stroke={colors.trendLine} strokeWidth={stroke.line} strokeLinecap="round" strokeLinejoin="round" />
+          <Path d={line} fill="none" stroke={colors.green} strokeWidth={stroke.line} strokeLinecap="round" strokeLinejoin="round" />
         </G>
       ))}
     </>
@@ -167,14 +105,13 @@ export function TrendSparkline({ days, empty }: { days: readonly TrendDay[]; emp
       ) : null}
       {chart !== null && !empty ? (
         <Svg width={width} height={height}>
-          <Layers chart={chart} id={id} width={width} height={height} stroke={TILE_STROKE} />
-          <GoalAndLine chart={chart} stroke={TILE_STROKE} />
+          <AverageLine chart={chart} id={id} stroke={TILE_STROKE} />
           {chart.lineEnd !== null ? (
             <Circle
               cx={chart.lineEnd.x}
               cy={chart.lineEnd.y}
               r={TILE_END.r}
-              fill={colors.trendLine}
+              fill={colors.green}
               stroke={colors.surface}
               strokeWidth={TILE_END.ring}
             />
@@ -185,54 +122,10 @@ export function TrendSparkline({ days, empty }: { days: readonly TrendDay[]; emp
   );
 }
 
-function dotColor(status: DayStatus, anyGoal: boolean): string {
-  if (status === 'within') return colors.trendWithin;
-  if (status === 'over') return colors.over;
-  return anyGoal ? colors.trendNoGoalFaint : colors.trendNoGoal;
-}
-
 function describeDay(day: TrendDay, today: Date): string {
   const name = day.isToday ? 'Today so far' : formatLongDay(day.day, today);
   const over = day.status === 'over' && day.goal !== null ? `, ${formatCalories(day.kcal - day.goal)} over the goal` : '';
   return `${name}, ${formatCalories(day.kcal)} kcal${over}`;
-}
-
-function LegendDot({ color, label }: { color: string; label: string }) {
-  return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
-      <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: color }} />
-      <Text style={type.trendLegend}>{label}</Text>
-    </View>
-  );
-}
-
-function LegendLine({ color, label }: { color: string; label: string }) {
-  return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
-      <View style={{ width: 14, height: 2.5, borderRadius: 2, backgroundColor: color }} />
-      <Text style={type.trendLegend}>{label}</Text>
-    </View>
-  );
-}
-
-function Legend({ anyGoal }: { anyGoal: boolean }) {
-  return (
-    <View
-      accessibilityElementsHidden
-      importantForAccessibility="no-hide-descendants"
-      style={{ flexDirection: 'row', justifyContent: 'center', flexWrap: 'wrap', columnGap: 12, rowGap: 4, marginTop: 7 }}>
-      {anyGoal ? (
-        <>
-          <LegendDot color={colors.trendWithin} label="Within" />
-          <LegendDot color={colors.over} label="Over" />
-        </>
-      ) : (
-        <LegendDot color={colors.trendNoGoal} label="A day" />
-      )}
-      <LegendLine color={colors.trendLine} label="7-day average" />
-      {anyGoal ? <LegendLine color={colors.green} label="Goal" /> : null}
-    </View>
-  );
 }
 
 function TodayLabel({ x }: { x: number }) {
@@ -333,8 +226,6 @@ export function TrendChartView({
 }) {
   const id = useSvgId();
   const [width, onLayout] = useWidth();
-  const anyGoal = days.some((day) => day.goal !== null);
-  const dot = sizes.trendDot[range];
   const left = range === '1W' ? CHART.leftWeek : CHART.left;
   const chart =
     width > 0
@@ -406,34 +297,22 @@ export function TrendChartView({
                   strokeWidth={1.2}
                 />
               ) : null}
-              <Layers chart={chart} id={id} width={width} height={CHART.height} stroke={DETAIL_STROKE} />
-              {chart.dots.map((point) => (
-                <Circle
-                  key={point.index}
-                  cx={point.x}
-                  cy={point.y}
-                  r={dot.r}
-                  fill={dotColor(point.status, anyGoal)}
-                  stroke={colors.surface}
-                  strokeWidth={dot.ring}
-                />
-              ))}
-              <GoalAndLine chart={chart} stroke={DETAIL_STROKE} />
+              <AverageLine chart={chart} id={id} stroke={DETAIL_STROKE} />
               <Circle
                 cx={chart.today.x}
                 cy={chart.today.y}
-                r={dot.today}
+                r={sizes.trendTodayDot[range]}
                 fill={colors.surface}
                 stroke={colors.trendToday}
                 strokeWidth={1.4}
                 strokeDasharray="2 1.6"
               />
-              {pickedPoint !== null && pickedDay !== undefined && pickedDay.status !== null ? (
+              {pickedPoint !== null && pickedDay !== undefined ? (
                 <Circle
                   cx={pickedPoint.x}
                   cy={pickedPoint.y}
                   r={sizes.trendPickDot.r}
-                  fill={pickedDay.isToday ? colors.trendToday : dotColor(pickedDay.status, anyGoal)}
+                  fill={pickedDay.status === 'over' ? colors.over : colors.green}
                   stroke={colors.surface}
                   strokeWidth={sizes.trendPickDot.ring}
                 />
@@ -447,24 +326,6 @@ export function TrendChartView({
                 {tick.label}
               </Text>
             ))}
-            {chart.goalPill !== null ? (
-              <View
-                style={{
-                  position: 'absolute',
-                  right: 0,
-                  top: chart.goalPill.y - sizes.trendGoalPill.height / 2,
-                  width: sizes.trendGoalPill.width,
-                  height: sizes.trendGoalPill.height,
-                  borderRadius: radius.full,
-                  backgroundColor: colors.greenSoft,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                }}>
-                <Text numberOfLines={1} style={type.trendGoal}>
-                  {chart.goalPill.label}
-                </Text>
-              </View>
-            ) : null}
             {chart.labels.map((label) => (
               <Text
                 key={label.text}
@@ -506,7 +367,6 @@ export function TrendChartView({
           />
         ) : null}
       </View>
-      <Legend anyGoal={anyGoal} />
     </View>
   );
 }
@@ -555,7 +415,7 @@ export function GhostChartView({ today }: { today: boolean }) {
               <Circle
                 cx={right}
                 cy={today ? middle : CHART.bottom}
-                r={sizes.trendDot['1W'].today}
+                r={sizes.trendTodayDot['1W']}
                 fill={colors.surface}
                 stroke={colors.trendToday}
                 strokeWidth={1.4}
