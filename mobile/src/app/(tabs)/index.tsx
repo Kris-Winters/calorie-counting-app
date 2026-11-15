@@ -1,18 +1,27 @@
 import { useRouter } from 'expo-router';
-import { type ComponentRef, useRef, useState } from 'react';
-import { ActivityIndicator, ScrollView, Text, View } from 'react-native';
-import Animated, { FadeIn, ReduceMotion } from 'react-native-reanimated';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
+import { ActivityIndicator, BackHandler, Text, View } from 'react-native';
+import Animated, { FadeIn, ReduceMotion, useAnimatedRef, useScrollOffset, useSharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { AddModuleSheet } from '@/components/add-module-sheet';
 import { Burger } from '@/components/burger';
-import { DashboardTiles } from '@/components/dashboard-tiles';
+import { PressableScale } from '@/components/buttons';
+import { CaffeineTile } from '@/components/caffeine-tile';
+import { DashboardModules } from '@/components/dashboard-modules';
+import { TrendSlot, WithinTile } from '@/components/dashboard-tiles';
 import { DashboardWeek } from '@/components/dashboard-week';
-import { NavBar, useNavBarHeight } from '@/components/nav-bar';
+import { Icon } from '@/components/icon';
+import { MicrosTile } from '@/components/micros-tile';
+import { DoneBar, NavBar, useNavBarHeight } from '@/components/nav-bar';
 import { ErrorState } from '@/components/screen-state';
 import { Scribbles } from '@/components/scribbles';
+import type { DaySummary } from '@/domain/shared/DaySummary';
 import { trendWindow } from '@/helpers/calories-trend';
 import { burgerLine, type Metric } from '@/helpers/dashboard';
-import { fromDayKey, startOfDay, startOfWeek, toDayKey } from '@/helpers/format';
+import { addModule, type ModuleKey, offModules } from '@/helpers/dashboard-layout';
+import { fromDayKey, isSameDay, startOfDay, startOfWeek, toDayKey } from '@/helpers/format';
+import { useDashboardLayout } from '@/helpers/use-dashboard-layout';
 import { useLoader } from '@/helpers/use-loader';
 import { mealService } from '@/setup/meal-service';
 import { sleepService } from '@/setup/sleep-service';
@@ -24,7 +33,17 @@ function chosenDay(key: string, weekStart: Date, today: Date): Date {
   return day;
 }
 
-function Title({ says }: { says: string | null }) {
+function Title({
+  says,
+  editing,
+  canEdit,
+  onEdit,
+}: {
+  says: string | null;
+  editing: boolean;
+  canEdit: boolean;
+  onEdit: () => void;
+}) {
   return (
     <View
       style={{
@@ -35,16 +54,18 @@ function Title({ says }: { says: string | null }) {
         alignItems: 'center',
         justifyContent: 'space-between',
       }}>
-      <Text accessibilityRole="header" numberOfLines={1} style={[type.heading, { flexShrink: 1 }]}>
+      <Text accessibilityRole="header" numberOfLines={1} style={type.heading}>
         Dashboard
       </Text>
-      <View style={{ flexDirection: 'row', alignItems: 'flex-end', marginRight: -4 }}>
+      <View style={{ flexShrink: 1, minWidth: 0, flexDirection: 'row', alignItems: 'flex-end', marginLeft: spacing.sm }}>
         {says !== null ? (
           <Animated.View
             key={says}
             entering={FadeIn.duration(motion.fade).reduceMotion(ReduceMotion.System)}
             accessibilityLiveRegion="polite"
             style={{
+              flexShrink: 1,
+              minWidth: 0,
               marginBottom: 9,
               paddingVertical: 6,
               paddingHorizontal: 10,
@@ -62,6 +83,23 @@ function Title({ says }: { says: string | null }) {
           </Animated.View>
         ) : null}
         <Burger size={sizes.burgerDashboard} />
+        <View style={{ alignSelf: 'center', marginLeft: 6 }}>
+          <PressableScale
+            label={editing ? 'Done changing the Dashboard' : 'Change the Dashboard'}
+            onPress={onEdit}
+            disabled={!canEdit}
+            style={{
+              width: sizes.editButton,
+              height: sizes.editButton,
+              borderRadius: sizes.editButton / 2,
+              alignItems: 'center',
+              justifyContent: 'center',
+              backgroundColor: editing ? colors.green : colors.surface,
+              boxShadow: editing ? shadows.go : shadows.card,
+            }}>
+            <Icon name="modules" size={19} color={editing ? colors.onGreen : colors.ink} />
+          </PressableScale>
+        </View>
       </View>
     </View>
   );
@@ -71,12 +109,19 @@ export default function DashboardScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const navBarHeight = useNavBarHeight();
-  const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
+  const scrollRef = useAnimatedRef<Animated.ScrollView>();
+  const scrollOffset = useScrollOffset(scrollRef);
+  const contentHeight = useSharedValue(0);
+  const added = useRef(false);
   const now = new Date();
   const today = startOfDay(now);
   const weekStart = startOfWeek(today);
   const [chosenKey, setChosenKey] = useState(() => toDayKey(today));
   const [metric, setMetric] = useState<Metric>('kcal');
+  const [editing, setEditing] = useState(false);
+  const [dragging, setDragging] = useState(false);
+  const [adding, setAdding] = useState(false);
+  const { layout, notKept, show, keep } = useDashboardLayout();
   const caffeine = useLoader(`caffeine ${toDayKey(today)}`, () => mealService.caffeineCurve(today));
   const bedtime = useLoader('bedtime', () => sleepService.bedtime());
 
@@ -93,19 +138,80 @@ export default function DashboardScreen() {
     scrollRef.current?.scrollTo({ y: 0, animated: true });
   };
 
+  const finishEditing = () => {
+    if (!dragging) setEditing(false);
+  };
+
+  const back = useEffectEvent(() => {
+    if (!editing) return false;
+    finishEditing();
+    return true;
+  });
+
+  useEffect(() => {
+    const subscription = BackHandler.addEventListener('hardwareBackPress', () => back());
+    return () => subscription.remove();
+  }, []);
+
+  const moduleContent = (key: ModuleKey, shown: readonly DaySummary[]) => {
+      if (key === 'week') {
+        return (
+          <DashboardWeek
+            summaries={shown}
+            today={today}
+            chosen={chosen}
+            metric={metric}
+            onChoose={(day) => setChosenKey(toDayKey(day))}
+            onMetric={setMetric}
+          />
+        );
+      }
+      if (key === 'trend') return <TrendSlot trend={trend} today={today} onOpen={() => router.push('/calories-trend')} />;
+      if (key === 'within') return <WithinTile summaries={shown} today={today} />;
+      if (key === 'micros') {
+        const todaySummary = shown.find((summary) => isSameDay(summary.day, today));
+        return <MicrosTile total={todaySummary?.total ?? null} onPress={() => router.push('/micros')} />;
+      }
+      return (
+        <CaffeineTile
+          curve={caffeine}
+          bedtime={bedtime.data ?? null}
+          day={today}
+          now={now}
+          onPress={() => router.push('/caffeine')}
+        />
+      );
+  };
+
+  let says: string | null = null;
+  if (summaries !== undefined) {
+    if (notKept) says = "I couldn't save that.";
+    else if (editing) says = 'Make it yours!';
+    else says = burgerLine(summaries, today);
+  }
+
   return (
     <View style={{ flex: 1, backgroundColor: colors.page, backgroundImage: gradients.page }}>
       <Scribbles />
-      <ScrollView
+      <Animated.ScrollView
         ref={scrollRef}
         style={{ flex: 1 }}
+        scrollEnabled={!dragging}
+        onContentSizeChange={(_width, height) => contentHeight.set(height)}
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{
           paddingTop: insets.top,
           paddingHorizontal: spacing.screen,
           paddingBottom: navBarHeight + spacing.md,
         }}>
-        <Title says={summaries === undefined ? null : burgerLine(summaries, today)} />
+        <Title
+          says={says}
+          editing={editing}
+          canEdit={summaries !== undefined}
+          onEdit={() => {
+            if (!dragging) setEditing((value) => !value);
+          }}
+        />
         {summaries === undefined ? (
           week.error !== undefined ? (
             <ErrorState title="I couldn't open this week." message={week.error} onRetry={week.reload} />
@@ -118,32 +224,49 @@ export default function DashboardScreen() {
           )
         ) : (
           <Animated.View entering={FadeIn.duration(motion.fade).reduceMotion(ReduceMotion.System)}>
-            <DashboardWeek
-              summaries={summaries}
-              today={today}
-              chosen={chosen}
-              metric={metric}
-              onChoose={(day) => setChosenKey(toDayKey(day))}
-              onMetric={setMetric}
-            />
-            <DashboardTiles
-              summaries={summaries}
-              today={today}
-              now={now}
-              trend={trend}
-              caffeine={caffeine}
-              bedtime={bedtime.data ?? null}
-              onOpenTrend={() => router.push('/calories-trend')}
-              onOpenMicros={() => router.push('/micros')}
-              onOpenCaffeine={() => router.push('/caffeine')}
+            <DashboardModules
+              layout={layout}
+              editing={editing}
+              scroller={{
+                ref: scrollRef,
+                offset: scrollOffset,
+                contentHeight,
+                coveredTop: insets.top,
+                coveredBottom: navBarHeight,
+              }}
+              renderModule={(key) => moduleContent(key, summaries)}
+              onHold={() => setEditing(true)}
+              onShow={show}
+              onKeep={keep}
+              onAdd={() => setAdding(true)}
+              onDragging={setDragging}
             />
             {week.error !== undefined ? (
               <ErrorState title="This week may be out of date." message={week.error} onRetry={week.reload} />
             ) : null}
           </Animated.View>
         )}
-      </ScrollView>
-      <NavBar active="dashboard" onReselect={backToToday} />
+      </Animated.ScrollView>
+      {editing ? (
+        <DoneBar onPress={finishEditing} />
+      ) : (
+        <NavBar active="dashboard" onReselect={backToToday} />
+      )}
+      {adding && summaries !== undefined ? (
+        <AddModuleSheet
+          modules={offModules(layout)}
+          renderModule={(key) => moduleContent(key, summaries)}
+          onAdd={(key) => {
+            added.current = true;
+            keep(addModule(layout, key));
+          }}
+          onClosed={() => {
+            setAdding(false);
+            if (added.current) scrollRef.current?.scrollToEnd({ animated: true });
+            added.current = false;
+          }}
+        />
+      ) : null}
     </View>
   );
 }

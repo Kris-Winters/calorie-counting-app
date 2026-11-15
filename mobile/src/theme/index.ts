@@ -71,12 +71,19 @@ export const colors = {
   microNoneUnit: '#C9D1CC',
   microEditing: 'rgba(30, 158, 90, 0.5)',
   microTileDay: '#B4BCB7',
+  editGrip: '#9AA59E',
+  editGripTile: '#F1F4F2',
+  addModuleBorder: '#9FD0B3',
+  addModuleFill: 'rgba(226, 244, 233, 0.45)',
+  dropSlotBorder: '#B5D9C3',
+  dropSlotFill: 'rgba(226, 244, 233, 0.5)',
 } as const;
 
 export const gradients = {
   page: 'linear-gradient(180deg, #F5FBF7 0%, #FBFBF7 55%, #FFF7F0 100%)',
   sheet: 'linear-gradient(180deg, #F7FCF9 0%, #FFF8F3 100%)',
   dayListFade: 'linear-gradient(180deg, #F8FBF7 0%, rgba(248, 251, 247, 0) 100%)',
+  previewFade: 'linear-gradient(180deg, rgba(245, 248, 246, 0) 0%, #F5F8F6 100%)',
 } as const;
 
 export const shadows = {
@@ -90,6 +97,8 @@ export const shadows = {
   goalSwitchOn: '0 1px 4px rgba(16, 60, 36, 0.16)',
   microClear: '0 1px 4px rgba(16, 60, 36, 0.14)',
   microEditing: 'inset 0 0 0 1.5px rgba(30, 158, 90, 0.5)',
+  doneBar: '0 12px 28px rgba(30, 158, 90, 0.32), 0 0 0 1px rgba(16, 60, 36, 0.05)',
+  lifted: '0 34px 50px -18px rgba(12, 48, 28, 0.42), 0 10px 22px rgba(12, 48, 28, 0.12), 0 0 0 1px rgba(16, 60, 36, 0.05)',
 } as const;
 
 export const fonts = {
@@ -205,6 +214,14 @@ export const sizes = {
   caffeineTileChart: { width: 150, height: 50, left: 4, right: 4, top: 6, bottom: 46 },
   caffeineBedtimePill: { width: 64, height: 20, top: 3 },
   caffeineRow: 38,
+  dashboardGap: 10,
+  editButton: 36,
+  editGrip: { tile: 26, radius: 9, dot: 3, gap: 3, inset: 9 },
+  editBadge: { ring: 2, overhang: 7 },
+  addModule: 52,
+  addModulePlus: 26,
+  modulePreview: 132,
+  edgeScroll: { zone: 76, arm: 24 },
 } as const;
 
 export const motion = {
@@ -217,6 +234,12 @@ export const motion = {
   rowCollapse: 220,
   thinking: 900,
   staleDelay: 150,
+  moduleShift: 240,
+  moduleLift: 160,
+  moduleDrop: 220,
+  holdToEdit: 380,
+  holdToDrag: 140,
+  edgeScrollSpeed: 900,
   sheetEasing: Easing.bezier(0.32, 0.72, 0, 1),
   outEasing: Easing.bezier(0.23, 1, 0.32, 1),
 } as const;
@@ -311,6 +334,10 @@ export const type = {
   portionValue: { fontFamily: fonts.bold, fontSize: 16, lineHeight: 20, color: colors.ink, ...tabular },
   portionChip: { fontFamily: fonts.bold, fontSize: 12.5, lineHeight: 16, color: colors.greenInk, ...tabular },
   tileChevron: { fontFamily: fonts.medium, fontSize: 17, lineHeight: 17, color: colors.chartNote },
+  addModule: { fontFamily: fonts.bold, fontSize: 14, lineHeight: 18, color: colors.greenInk },
+  doneBar: { fontFamily: fonts.bold, fontSize: 15, lineHeight: 20, color: colors.onGreen },
+  moduleName: { fontFamily: fonts.bold, fontSize: 15, lineHeight: 20, letterSpacing: -0.15, color: colors.ink },
+  moduleAbout: { fontFamily: fonts.medium, fontSize: 12.5, lineHeight: 17, color: colors.mute },
   segment: { fontFamily: fonts.semibold, fontSize: 13.5, lineHeight: 18, letterSpacing: 0.135, color: colors.segmentText },
   segmentOn: { fontFamily: fonts.bold, fontSize: 13.5, lineHeight: 18, letterSpacing: 0.135, color: colors.greenInk },
   trendUnit: { fontFamily: fonts.medium, fontSize: 15, lineHeight: 20, color: colors.mute },

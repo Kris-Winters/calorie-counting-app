@@ -1,7 +1,7 @@
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Keyboard, Platform, Pressable, Text, View } from 'react-native';
-import Animated, { cubicBezier } from 'react-native-reanimated';
+import Animated, { cubicBezier, FadeIn, ReduceMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { colors, motion, radius, shadows, sizes, type } from '@/theme';
@@ -127,6 +127,34 @@ function PillTab({
         </Text>
       </Animated.View>
     </Pressable>
+  );
+}
+
+export function DoneBar({ onPress }: { onPress: () => void }) {
+  const bottom = usePillBottom();
+  return (
+    <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 0, bottom, alignItems: 'center' }}>
+      <Animated.View entering={FadeIn.duration(motion.fade).reduceMotion(ReduceMotion.System)}>
+        <PressableScale
+          label="Done"
+          onPress={onPress}
+          style={{
+            height: sizes.navPill.height,
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 8,
+            paddingLeft: 22,
+            paddingRight: 28,
+            borderRadius: radius.navPill,
+            borderCurve: 'continuous',
+            backgroundColor: colors.green,
+            boxShadow: shadows.doneBar,
+          }}>
+          <Icon name="check" size={19} color={colors.onGreen} />
+          <Text style={type.doneBar}>Done</Text>
+        </PressableScale>
+      </Animated.View>
+    </View>
   );
 }
 

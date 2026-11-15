@@ -2,17 +2,14 @@ import type { ReactNode } from 'react';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 
-import type { CaffeineCurve } from '@/domain/meal/CaffeineCurve';
 import type { DaySummary } from '@/domain/shared/DaySummary';
 import { daysWithinGoal, type GoalRing, goalRing } from '@/helpers/dashboard';
 import { isSameDay } from '@/helpers/format';
 import type { Loaded } from '@/helpers/use-loader';
 import { colors, fonts, sizes, type } from '@/theme';
 
-import { CaffeineTile } from './caffeine-tile';
 import { CaloriesTrendTile } from './calories-trend-tile';
 import { Card } from './cards';
-import { MicrosTile } from './micros-tile';
 
 const TILE_HEIGHT = 116;
 const RING_STROKE = 2.6;
@@ -49,7 +46,7 @@ function Tile({ label, spoken, children }: { label: string; spoken: string; chil
   );
 }
 
-function TrendSlot({ trend, today, onOpen }: { trend: Loaded<readonly DaySummary[]>; today: Date; onOpen: () => void }) {
+export function TrendSlot({ trend, today, onOpen }: { trend: Loaded<readonly DaySummary[]>; today: Date; onOpen: () => void }) {
   if (trend.data !== undefined) {
     return (
       <View style={{ flex: 1, minWidth: 0 }}>
@@ -138,7 +135,7 @@ function Ring({ ring }: { ring: GoalRing }) {
   );
 }
 
-function WithinTile({ summaries, today }: { summaries: readonly DaySummary[]; today: Date }) {
+export function WithinTile({ summaries, today }: { summaries: readonly DaySummary[]; today: Date }) {
   const days = daysWithinGoal(summaries, today);
   const rings = summaries.map((summary) => goalRing(summary, today));
   const spokenDays = summaries
@@ -172,39 +169,5 @@ function WithinTile({ summaries, today }: { summaries: readonly DaySummary[]; to
       </View>
       <Caption>Days that had a goal</Caption>
     </Tile>
-  );
-}
-
-export function DashboardTiles({
-  summaries,
-  today,
-  now,
-  trend,
-  caffeine,
-  bedtime,
-  onOpenTrend,
-  onOpenMicros,
-  onOpenCaffeine,
-}: {
-  summaries: readonly DaySummary[];
-  today: Date;
-  now: Date;
-  trend: Loaded<readonly DaySummary[]>;
-  caffeine: Loaded<CaffeineCurve>;
-  bedtime: number | null;
-  onOpenTrend: () => void;
-  onOpenMicros: () => void;
-  onOpenCaffeine: () => void;
-}) {
-  const todaySummary = summaries.find((summary) => isSameDay(summary.day, today));
-  return (
-    <>
-      <View style={{ flexDirection: 'row', gap: 10, marginTop: 10 }}>
-        <TrendSlot trend={trend} today={today} onOpen={onOpenTrend} />
-        <WithinTile summaries={summaries} today={today} />
-      </View>
-      <MicrosTile total={todaySummary?.total ?? null} onPress={onOpenMicros} />
-      <CaffeineTile curve={caffeine} bedtime={bedtime} day={today} now={now} onPress={onOpenCaffeine} />
-    </>
   );
 }

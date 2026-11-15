@@ -46,7 +46,6 @@ export function CaffeineTile({
       onPress={failed ? curve.reload : onPress}
       hitSlop={0}
       style={{
-        marginTop: 10,
         paddingTop: 10,
         paddingRight: 13,
         paddingBottom: 11,

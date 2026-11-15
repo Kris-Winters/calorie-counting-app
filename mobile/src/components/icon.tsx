@@ -33,6 +33,15 @@ const DRAWN = {
       <Rect x={3.8} y={15.6} width={7} height={4.6} rx={2.2} />
     </>
   ),
+  modules: (
+    <>
+      <Rect x={3.8} y={3.8} width={7} height={7} rx={2.2} />
+      <Rect x={13.2} y={3.8} width={7} height={7} rx={2.2} />
+      <Rect x={3.8} y={13.2} width={7} height={7} rx={2.2} />
+      <Path d="M16.7 13.6v6.2M13.6 16.7h6.2" />
+    </>
+  ),
+  check: <Path d="M5.4 12.6l4.3 4.3 8.9-9.4" />,
   back: <Path d="M14.6 5.6L8.2 12l6.4 6.4" />,
   gear: (
     <>

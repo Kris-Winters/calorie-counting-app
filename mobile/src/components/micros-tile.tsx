@@ -23,7 +23,6 @@ export function MicrosTile({ total, onPress }: { total: Nutrition | null; onPres
       onPress={onPress}
       hitSlop={0}
       style={{
-        marginTop: 10,
         paddingTop: 10,
         paddingRight: 13,
         paddingBottom: 10,
