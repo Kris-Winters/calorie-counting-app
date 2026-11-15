@@ -1,7 +1,7 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { type ComponentRef, useEffect, useRef, useState } from 'react';
 import { Keyboard, ScrollView, View } from 'react-native';
-import Animated, { FadeIn } from 'react-native-reanimated';
+import Animated, { FadeIn, useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BurgerSays } from '@/components/burger';
@@ -62,6 +62,7 @@ export default function DayScreen() {
   const insets = useSafeAreaInsets();
   const navBarHeight = useNavBarHeight();
   const keyboardShown = useKeyboardShown();
+  const reducedMotion = useReducedMotion();
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
   const router = useRouter();
   const params = useLocalSearchParams<{ day?: string; logged?: string }>();
@@ -319,8 +320,15 @@ export default function DayScreen() {
             {said && !savedOpen ? (
               <Animated.View
                 key={said.text}
-                entering={FadeIn.duration(motion.fade)}
-                style={{ marginBottom: 8 }}>
+                style={[
+                  { marginBottom: 8 },
+                  reducedMotion
+                    ? null
+                    : {
+                        animationName: { from: { opacity: 0 }, to: { opacity: 1 } },
+                        animationDuration: motion.fade,
+                      },
+                ]}>
                 <BurgerSays size={sizes.burgerDaySmall} tone={said.tone} small>
                   {said.text}
                 </BurgerSays>
