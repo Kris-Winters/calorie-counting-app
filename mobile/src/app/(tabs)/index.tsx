@@ -5,11 +5,9 @@ import Animated, { FadeIn, ReduceMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Burger } from '@/components/burger';
-import { PressableScale } from '@/components/buttons';
 import { DashboardTiles } from '@/components/dashboard-tiles';
 import { DashboardWeek } from '@/components/dashboard-week';
 import { GoalSheet } from '@/components/goal-sheet';
-import { Icon } from '@/components/icon';
 import { NavBar, useNavBarHeight } from '@/components/nav-bar';
 import { ErrorState } from '@/components/screen-state';
 import { Scribbles } from '@/components/scribbles';
@@ -26,7 +24,7 @@ function chosenDay(key: string, weekStart: Date, today: Date): Date {
   return day;
 }
 
-function Title({ says, onOpenSettings }: { says: string | null; onOpenSettings: () => void }) {
+function Title({ says }: { says: string | null }) {
   return (
     <View
       style={{
@@ -36,54 +34,34 @@ function Title({ says, onOpenSettings }: { says: string | null; onOpenSettings: 
         flexDirection: 'row',
         alignItems: 'center',
         justifyContent: 'space-between',
-        gap: spacing.sm,
       }}>
-      <Text accessibilityRole="header" numberOfLines={1} style={type.heading}>
+      <Text accessibilityRole="header" numberOfLines={1} style={[type.heading, { flexShrink: 1 }]}>
         Dashboard
       </Text>
-      <View style={{ flexShrink: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-        <View style={{ flexShrink: 1, minWidth: 0, flexDirection: 'row', alignItems: 'flex-end' }}>
-          {says !== null ? (
-            <Animated.View
-              key={says}
-              entering={FadeIn.duration(motion.fade).reduceMotion(ReduceMotion.System)}
-              accessibilityLiveRegion="polite"
-              style={{
-                flexShrink: 1,
-                minWidth: 0,
-                marginBottom: 9,
-                paddingVertical: 6,
-                paddingHorizontal: 10,
-                backgroundColor: colors.surface,
-                borderTopLeftRadius: 15,
-                borderTopRightRadius: 15,
-                borderBottomRightRadius: 4,
-                borderBottomLeftRadius: 15,
-                borderCurve: 'continuous',
-                boxShadow: shadows.card,
-              }}>
-              <Text numberOfLines={1} style={type.dashboardSays}>
-                {says}
-              </Text>
-            </Animated.View>
-          ) : null}
-          <Burger size={sizes.burgerDashboard} />
-        </View>
-        <PressableScale
-          label="Settings"
-          onPress={onOpenSettings}
-          hitSlop={8}
-          style={{
-            width: sizes.gear,
-            height: sizes.gear,
-            borderRadius: sizes.gear / 2,
-            alignItems: 'center',
-            justifyContent: 'center',
-            backgroundColor: colors.surface,
-            boxShadow: shadows.card,
-          }}>
-          <Icon name="gear" size={18} color={colors.gear} />
-        </PressableScale>
+      <View style={{ flexDirection: 'row', alignItems: 'flex-end', marginRight: -4 }}>
+        {says !== null ? (
+          <Animated.View
+            key={says}
+            entering={FadeIn.duration(motion.fade).reduceMotion(ReduceMotion.System)}
+            accessibilityLiveRegion="polite"
+            style={{
+              marginBottom: 9,
+              paddingVertical: 6,
+              paddingHorizontal: 10,
+              backgroundColor: colors.surface,
+              borderTopLeftRadius: 15,
+              borderTopRightRadius: 15,
+              borderBottomRightRadius: 4,
+              borderBottomLeftRadius: 15,
+              borderCurve: 'continuous',
+              boxShadow: shadows.card,
+            }}>
+            <Text numberOfLines={1} style={type.dashboardSays}>
+              {says}
+            </Text>
+          </Animated.View>
+        ) : null}
+        <Burger size={sizes.burgerDashboard} />
       </View>
     </View>
   );
@@ -125,10 +103,7 @@ export default function DashboardScreen() {
           paddingHorizontal: spacing.screen,
           paddingBottom: navBarHeight + spacing.md,
         }}>
-        <Title
-          says={summaries === undefined ? null : burgerLine(summaries, today)}
-          onOpenSettings={() => router.push('/settings')}
-        />
+        <Title says={summaries === undefined ? null : burgerLine(summaries, today)} />
         {summaries === undefined ? (
           week.error !== undefined ? (
             <ErrorState title="I couldn't open this week." message={week.error} onRetry={week.reload} />

@@ -4,7 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BurgerSays } from '@/components/burger';
 import { GoalSheet } from '@/components/goal-sheet';
-import { BackButton } from '@/components/nav-bar';
+import { NavBar, useNavBarHeight } from '@/components/nav-bar';
 import { Scribbles } from '@/components/scribbles';
 import { ComingLaterRow, GoalRow, SettingsGroup } from '@/components/settings';
 import { startOfDay, toDayKey } from '@/helpers/format';
@@ -14,6 +14,7 @@ import { colors, gradients, sizes, spacing, type } from '@/theme';
 
 export default function SettingsScreen() {
   const insets = useSafeAreaInsets();
+  const navBarHeight = useNavBarHeight();
   const today = startOfDay(new Date());
   const [goalOpen, setGoalOpen] = useState(false);
   const goal = useLoader(`settings goal ${toDayKey(today)}`, () => goalService.goalOfDay(today));
@@ -25,28 +26,20 @@ export default function SettingsScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: colors.page, backgroundImage: gradients.page }}>
       <Scribbles />
-      <View
-        style={{
-          height: insets.top + sizes.screenTitleBar,
-          paddingTop: insets.top,
-          paddingHorizontal: spacing.screen,
-          flexDirection: 'row',
-          alignItems: 'center',
-          gap: 10,
-        }}>
-        <BackButton />
-        <Text accessibilityRole="header" numberOfLines={1} style={[type.screenTitle, { flex: 1 }]}>
-          Settings
-        </Text>
-      </View>
       <ScrollView
         style={{ flex: 1 }}
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{
           flexGrow: 1,
+          paddingTop: insets.top,
           paddingHorizontal: spacing.screen,
-          paddingBottom: insets.bottom + spacing.sm,
+          paddingBottom: navBarHeight + spacing.md,
         }}>
+        <View style={{ height: 54, paddingTop: 4, paddingLeft: 4, justifyContent: 'center' }}>
+          <Text accessibilityRole="header" numberOfLines={1} style={type.heading}>
+            Settings
+          </Text>
+        </View>
         <SettingsGroup label="Every day">
           <GoalRow goal={goal.data} failed={goal.error !== undefined} onPress={() => setGoalOpen(true)} />
         </SettingsGroup>
@@ -59,6 +52,7 @@ export default function SettingsScreen() {
         <View style={{ flex: 1, minHeight: spacing.md }} />
         {says !== null ? <BurgerSays size={sizes.burgerTrend}>{says}</BurgerSays> : null}
       </ScrollView>
+      <NavBar active="settings" />
       {goalOpen ? <GoalSheet onChanged={goal.reload} onClosed={() => setGoalOpen(false)} /> : null}
     </View>
   );

@@ -11,11 +11,12 @@ import { Icon, type IconName } from './icon';
 
 const PRESS_EASING = cubicBezier(0.23, 1, 0.32, 1);
 
-export type TabName = 'dashboard' | 'day';
+export type TabName = 'dashboard' | 'day' | 'settings';
 
 const TABS: readonly { name: TabName; label: string; icon: IconName }[] = [
   { name: 'dashboard', label: 'Dashboard', icon: 'dashboard' },
   { name: 'day', label: 'Day', icon: 'day' },
+  { name: 'settings', label: 'Settings', icon: 'gear' },
 ];
 
 export function useKeyboardShown(): boolean {
@@ -50,7 +51,8 @@ export function NavBar({ active, onReselect }: { active: TabName; onReselect?: (
   const open = (tab: TabName) => {
     if (tab === active) onReselect?.();
     else if (tab === 'dashboard') router.navigate('/');
-    else router.navigate('/day');
+    else if (tab === 'day') router.navigate('/day');
+    else router.navigate('/settings');
   };
 
   return (

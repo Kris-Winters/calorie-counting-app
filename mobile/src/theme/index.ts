@@ -62,7 +62,6 @@ export const colors = {
   trendGhost: '#D3DAD5',
   segmentText: '#7F8A83',
   segmentOff: '#CDD4CF',
-  gear: '#4A544E',
   settingsIcon: '#3E4842',
   settingsIconTile: '#F1F5F2',
 } as const;
@@ -182,7 +181,6 @@ export const sizes = {
   trendTodayPill: { width: 36, height: 15, top: 184 },
   trendStatPill: 22,
   burgerTrend: 50,
-  gear: 32,
   settingsRow: 58,
   settingsIconTile: 34,
   comingLater: 26,
