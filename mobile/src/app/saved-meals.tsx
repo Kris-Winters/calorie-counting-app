@@ -16,24 +16,14 @@ import { Scribbles } from '@/components/scribbles';
 import type { SavedMeal } from '@/domain/saved-meal/SavedMeal';
 import type { SavedMealId } from '@/domain/saved-meal/SavedMealId';
 import { errorMessage } from '@/helpers/error-message';
-import { eatenAtFor } from '@/helpers/eaten-at';
-import { formatLongDay, formatTime, fromDayKey, isSameDay, startOfDay, toDayKey } from '@/helpers/format';
+import { eatenAtFor, logDayFrom, logTimeFrom } from '@/helpers/eaten-at';
+import { formatLongDay, formatTime, isSameDay, startOfDay, toDayKey } from '@/helpers/format';
 import { useLoader } from '@/helpers/use-loader';
 import { mealService } from '@/setup/meal-service';
 import { savedMealService } from '@/setup/saved-meal-service';
 import { colors, gradients, motion, sizes, spacing, type } from '@/theme';
 
 const SWIPES = 'Swipe right to remove, left to change.';
-
-function loggedDay(key: string | undefined, today: Date): Date {
-  const day = key ? fromDayKey(key) : null;
-  return day !== null && day.getTime() <= today.getTime() ? day : today;
-}
-
-function loggedTime(param: string | undefined): Date | null {
-  const time = param ? new Date(Number(param)) : null;
-  return time !== null && !Number.isNaN(time.getTime()) ? time : null;
-}
 
 function intro(day: Date, time: Date | null, today: Date): { title: string; text: string } {
   const at = formatTime(time ?? new Date());
@@ -49,8 +39,8 @@ export default function SavedMealsScreen() {
   const router = useRouter();
   const params = useLocalSearchParams<{ day?: string; time?: string }>();
   const today = startOfDay(new Date());
-  const day = loggedDay(params.day, today);
-  const time = loggedTime(params.time);
+  const day = logDayFrom(params.day, today);
+  const time = logTimeFrom(params.time);
   const said = intro(day, time, today);
   const loaded = useLoader('saved-meals', () => savedMealService.savedMeals());
   const savedMeals = loaded.data;

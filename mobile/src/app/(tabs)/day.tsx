@@ -20,7 +20,7 @@ import type { ItemDraft } from '@/domain/shared/ItemDraft';
 import type { Meal } from '@/domain/meal/Meal';
 import type { MealId } from '@/domain/meal/MealId';
 import type { SavedMeal } from '@/domain/saved-meal/SavedMeal';
-import { eatenAtFor } from '@/helpers/eaten-at';
+import { eatenAtFor, logParams } from '@/helpers/eaten-at';
 import { errorMessage } from '@/helpers/error-message';
 import {
   addDays,
@@ -182,10 +182,14 @@ export default function DayScreen() {
 
   const openAllSaved = () => {
     setSavedOpen(false);
-    router.push({
-      pathname: '/saved-meals',
-      params: mealTime !== null ? { day: toDayKey(day), time: String(mealTime.getTime()) } : { day: toDayKey(day) },
-    });
+    router.push({ pathname: '/saved-meals', params: logParams(day, mealTime) });
+  };
+
+  const openScan = () => {
+    Keyboard.dismiss();
+    setSavedOpen(false);
+    setSpeech(null);
+    router.push({ pathname: '/scan', params: logParams(day, mealTime) });
   };
 
   const logSaved = async (savedMeal: SavedMeal) => {
@@ -344,6 +348,7 @@ export default function DayScreen() {
                 logsTo={isToday ? undefined : formatLongDay(day, today)}
                 savedOpen={savedOpen}
                 onToggleSaved={toggleSaved}
+                onScan={openScan}
               />
             </View>
           </View>

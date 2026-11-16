@@ -14,6 +14,8 @@ const LATER_ITEM_COLUMNS: readonly Column[] = [
 
 const ITEM_COLUMNS = LATER_ITEM_COLUMNS.map((column) => `${column.name} ${column.definition}`).join(',\n    ');
 
+const PRODUCT_MICRONUTRIENT_COLUMNS = MICRONUTRIENT_COLUMNS.map((name) => `${name} REAL`).join(',\n    ');
+
 const CREATE_TABLES = `
   PRAGMA foreign_keys = ON;
   CREATE TABLE IF NOT EXISTS MEAL (
@@ -55,6 +57,17 @@ const CREATE_TABLES = `
   CREATE TABLE IF NOT EXISTS SLEEP_SCHEDULE (
     id INTEGER PRIMARY KEY NOT NULL CHECK (id = 1),
     bedtime TEXT
+  );
+  CREATE TABLE IF NOT EXISTS PRODUCT (
+    barcode TEXT PRIMARY KEY NOT NULL,
+    name TEXT NOT NULL,
+    unit TEXT NOT NULL CHECK (unit IN ('GRAM', 'MILLILITRE')),
+    serving_size REAL,
+    calories INTEGER NOT NULL,
+    protein REAL NOT NULL,
+    carbs REAL NOT NULL,
+    fat REAL NOT NULL,
+    ${PRODUCT_MICRONUTRIENT_COLUMNS}
   );
 `;
 

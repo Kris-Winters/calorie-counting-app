@@ -26,12 +26,12 @@ import { Sheet, SheetHeader } from './sheet';
 
 const appear = FadeIn.duration(motion.fade).reduceMotion(ReduceMotion.System);
 
-type Fields = { name: string; calories: string; protein: string; carbs: string; fat: string };
-type NumberKey = Exclude<keyof Fields, 'name'>;
+export type Fields = { name: string; calories: string; protein: string; carbs: string; fat: string };
+export type NumberKey = Exclude<keyof Fields, 'name'>;
 type Input = ComponentRef<typeof TextInput>;
-type MicroFields = Record<MicronutrientKey, string>;
+export type MicroFields = Record<MicronutrientKey, string>;
 
-const NUMBER_KEYS: NumberKey[] = ['calories', 'protein', 'carbs', 'fat'];
+export const NUMBER_KEYS: NumberKey[] = ['calories', 'protein', 'carbs', 'fat'];
 
 type ItemSheetProps = {
   initialName?: string;
@@ -53,7 +53,7 @@ function initialFields(name = '', nutrition?: Nutrition): Fields {
   };
 }
 
-function initialMicros(nutrition?: Nutrition): MicroFields {
+export function initialMicros(nutrition?: Nutrition): MicroFields {
   const fields = {} as MicroFields;
   for (const key of MICRONUTRIENT_KEYS) {
     const known = nutrition?.micros[key] ?? null;
@@ -62,7 +62,7 @@ function initialMicros(nutrition?: Nutrition): MicroFields {
   return fields;
 }
 
-function readNutrition(fields: Fields, micros = new Micronutrients()): Nutrition {
+export function readNutrition(fields: Fields, micros = new Micronutrients()): Nutrition {
   return new Nutrition(
     parseNumberInput(fields.calories, 'Calories'),
     parseNumberInput(fields.protein, 'Protein'),
@@ -72,7 +72,7 @@ function readNutrition(fields: Fields, micros = new Micronutrients()): Nutrition
   );
 }
 
-function readMicros(fields: MicroFields): Micronutrients {
+export function readMicros(fields: MicroFields): Micronutrients {
   const amounts: MicronutrientAmounts = {};
   for (const item of MICRONUTRIENTS) {
     amounts[item.key] = parseOptionalNumberInput(fields[item.key], item.label);
@@ -81,7 +81,7 @@ function readMicros(fields: MicroFields): Micronutrients {
 }
 
 // Only the amounts that read as a number; one that is being typed wrong counts as not known here.
-function readableMicros(fields: MicroFields): Micronutrients {
+export function readableMicros(fields: MicroFields): Micronutrients {
   const amounts: MicronutrientAmounts = {};
   for (const item of MICRONUTRIENTS) {
     try {

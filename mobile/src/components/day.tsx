@@ -198,6 +198,15 @@ function SavedMealsButton({ open, onPress, disabled }: { open: boolean; onPress:
   );
 }
 
+const sendStyle = {
+  width: sizes.send,
+  height: sizes.send,
+  borderRadius: radius.full,
+  alignItems: 'center',
+  justifyContent: 'center',
+  backgroundColor: colors.green,
+} as const;
+
 export function Composer({
   value,
   onChangeText,
@@ -209,10 +218,12 @@ export function Composer({
   logsTo,
   savedOpen,
   onToggleSaved,
+  onScan,
 }: {
   value: string;
   onChangeText: (text: string) => void;
   onSend: () => void;
+  onScan: () => void;
   busy: boolean;
   time: Date | null;
   onPickTime: () => void;
@@ -276,19 +287,19 @@ export function Composer({
         ) : null}
       </View>
       <SavedMealsButton open={savedOpen} onPress={onToggleSaved} disabled={busy} />
-      <PressableScale label="Count it" onPress={onSend} disabled={empty && !busy} busy={busy}>
-        <View
-          style={{
-            width: sizes.send,
-            height: sizes.send,
-            borderRadius: radius.full,
-            alignItems: 'center',
-            justifyContent: 'center',
-            backgroundColor: colors.green,
-          }}>
-          {busy ? <ActivityIndicator size="small" color={colors.onGreen} /> : <Icon name="send" size={18} color={colors.onGreen} />}
-        </View>
-      </PressableScale>
+      {empty && !busy ? (
+        <PressableScale key="scan" label="Scan a barcode" onPress={onScan}>
+          <View style={sendStyle}>
+            <Icon name="scan" size={19} color={colors.onGreen} />
+          </View>
+        </PressableScale>
+      ) : (
+        <PressableScale key="send" label="Count it" onPress={onSend} busy={busy}>
+          <View style={sendStyle}>
+            {busy ? <ActivityIndicator size="small" color={colors.onGreen} /> : <Icon name="send" size={18} color={colors.onGreen} />}
+          </View>
+        </PressableScale>
+      )}
     </View>
   );
 }
