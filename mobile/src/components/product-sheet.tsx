@@ -18,7 +18,6 @@ import { colors, fonts, radius, shadows, sizes, spacing, type } from '@/theme';
 import { SheetIntro } from './burger';
 import { PillButton, PressableScale } from './buttons';
 import { Card, Dash, ErrorText, MacroCapsule, MACROS, SectionLabel } from './cards';
-import { Icon } from './icon';
 import {
   type Fields,
   initialMicros,
@@ -209,16 +208,7 @@ export function ProductSheet({
         <Text accessibilityRole="header" style={type.section}>
           Per 100 {symbol}
         </Text>
-        {source === 'typed' ? (
-          <UnitSwitch unit={unit} onChange={setUnit} disabled={saving} />
-        ) : source === 'label' ? (
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xs }}>
-            <Icon name="sparkle" size={13} color={colors.green} />
-            <Text style={type.fieldHintOn}>Read from your photo</Text>
-          </View>
-        ) : (
-          <Text style={type.fieldHint}>Tap one to fix it</Text>
-        )}
+        <UnitSwitch unit={unit} onChange={setUnit} disabled={saving} />
       </View>
       <Card>
         <View style={{ flexDirection: 'row', marginHorizontal: 6 }}>
