@@ -1,12 +1,12 @@
 import { GoalProposal } from '@/coaching/domain/shared/GoalProposal';
 import { WeekCheck } from '@/coaching/domain/week-check/WeekCheck';
 import type { WeekCheckRepository } from '@/coaching/domain/week-check/WeekCheckRepository';
-import { WeekCheckStatus } from '@/coaching/domain/week-check/WeekCheckStatus';
+import type { WeekCheckStatus } from '@/coaching/domain/week-check/WeekCheckStatus';
 import { withDatabase } from '@/infrastructure/database';
 
 type WeekCheckRow = {
   week: string;
-  status: string;
+  status: WeekCheckStatus;
   expenditure: number | null;
   calories: number | null;
   protein: number | null;
@@ -81,7 +81,7 @@ export class LocalWeekCheckRepository implements WeekCheckRepository {
           days.filter((day) => day.week === row.week).map((day) => fromDayText(day.day)),
           row.expenditure,
           toProposal(row),
-          toStatus(row.status),
+          row.status,
         ),
       );
     });
@@ -92,12 +92,6 @@ function toProposal(row: WeekCheckRow): GoalProposal | null {
   const { calories, protein, carbs, fat } = row;
   if (calories === null || protein === null || carbs === null || fat === null) return null;
   return new GoalProposal(calories, protein, carbs, fat);
-}
-
-function toStatus(text: string): WeekCheckStatus {
-  return (Object.values(WeekCheckStatus) as string[]).includes(text)
-    ? (text as WeekCheckStatus)
-    : WeekCheckStatus.SETTLING_DAYS;
 }
 
 function toDayText(day: Date): string {

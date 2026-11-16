@@ -287,7 +287,8 @@ function AnswerSheet({
     null,
   );
   const setPace = useCallback((pace: number | null) => setAnswers((current) => ({ ...current, pace })), []);
-  useStartingPace(answers.aim, answers.pace, preview.previews?.[0] ?? null, setPace);
+  const editsPace = which === 'aim' || which === 'pace';
+  useStartingPace(answers.aim, answers.pace, editsPace ? (preview.previews?.[0] ?? null) : null, setPace);
 
   const changed = (() => {
     if (answered === null) return false;

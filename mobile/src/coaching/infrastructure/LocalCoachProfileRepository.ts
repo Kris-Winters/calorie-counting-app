@@ -1,23 +1,23 @@
-import { ActivityLevel } from '@/coaching/domain/coach-profile/ActivityLevel';
+import type { ActivityLevel } from '@/coaching/domain/coach-profile/ActivityLevel';
 import { Aim } from '@/coaching/domain/coach-profile/Aim';
 import { CoachProfile } from '@/coaching/domain/coach-profile/CoachProfile';
 import type { CoachProfileRepository } from '@/coaching/domain/coach-profile/CoachProfileRepository';
-import { DietStyle } from '@/coaching/domain/coach-profile/DietStyle';
-import { ProteinLevel } from '@/coaching/domain/coach-profile/ProteinLevel';
-import { Sex } from '@/coaching/domain/coach-profile/Sex';
+import type { DietStyle } from '@/coaching/domain/coach-profile/DietStyle';
+import type { ProteinLevel } from '@/coaching/domain/coach-profile/ProteinLevel';
+import type { Sex } from '@/coaching/domain/coach-profile/Sex';
 import { withDatabase } from '@/infrastructure/database';
 
 const ONLY_ROW = 1;
 
 type CoachProfileRow = {
-  sex: string;
+  sex: Sex;
   birth_date: string;
   height: number;
-  activity_level: string;
-  aim: string;
+  activity_level: ActivityLevel;
+  aim: Aim;
   pace: number | null;
-  protein_level: string;
-  diet_style: string;
+  protein_level: ProteinLevel;
+  diet_style: DietStyle;
   is_on: number;
   set_up_on: string;
 };
@@ -59,24 +59,19 @@ export class LocalCoachProfileRepository implements CoachProfileRepository {
       ),
     );
     if (row === null) return null;
-    const aim = oneOf(Aim, row.aim, Aim.MAINTAIN);
     return CoachProfile.restore(
-      oneOf(Sex, row.sex, Sex.MALE),
+      row.sex,
       fromDayText(row.birth_date),
       row.height,
-      oneOf(ActivityLevel, row.activity_level, ActivityLevel.SEDENTARY),
-      aim,
-      aim === Aim.MAINTAIN ? null : row.pace,
-      oneOf(ProteinLevel, row.protein_level, ProteinLevel.OPTIMAL),
-      oneOf(DietStyle, row.diet_style, DietStyle.BALANCED),
+      row.activity_level,
+      row.aim,
+      row.aim === Aim.MAINTAIN ? null : row.pace,
+      row.protein_level,
+      row.diet_style,
       row.is_on === 1,
       fromDayText(row.set_up_on),
     );
   }
-}
-
-function oneOf<T extends string>(values: Record<string, T>, text: string, fallback: T): T {
-  return (Object.values(values) as string[]).includes(text) ? (text as T) : fallback;
 }
 
 function toDayText(day: Date): string {

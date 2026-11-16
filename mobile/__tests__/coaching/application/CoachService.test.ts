@@ -249,6 +249,25 @@ describe('CoachService', () => {
     ]);
   });
 
+  it('previews the floor for a pace that another answer made too fast', async () => {
+    jest.useFakeTimers({ now: new Date(2026, 10, 16, 19, 45) });
+    const service = new CoachService(new InMemoryCoachProfileRepository(), new InMemoryWeekCheckRepository(), new WrittenDiary());
+
+    const preview = await service.preview(
+      Sex.MALE,
+      born,
+      180,
+      ActivityLevel.SEDENTARY,
+      Aim.LOSE,
+      0.85,
+      ProteinLevel.OPTIMAL,
+      DietStyle.BALANCED,
+      78,
+    );
+
+    expect(preview).toEqual(new CoachPreview(2064, new GoalProposal(1239, 156, 61, 41), 0.75));
+  });
+
   it('starts the week check of last week with the days under half of their goal ticked', async () => {
     jest.useFakeTimers({ now: new Date(2026, 10, 23, 7, 40) });
     const profiles = new InMemoryCoachProfileRepository();
