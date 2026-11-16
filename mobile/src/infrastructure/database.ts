@@ -73,6 +73,33 @@ const CREATE_TABLES = `
     day TEXT PRIMARY KEY NOT NULL,
     weight REAL NOT NULL CHECK (weight > 0)
   );
+  CREATE TABLE IF NOT EXISTS COACH_PROFILE (
+    id INTEGER PRIMARY KEY NOT NULL CHECK (id = 1),
+    sex TEXT NOT NULL CHECK (sex IN ('MALE', 'FEMALE')),
+    birth_date TEXT NOT NULL,
+    height INTEGER NOT NULL CHECK (height > 0),
+    activity_level TEXT NOT NULL CHECK (activity_level IN ('SEDENTARY', 'LIGHTLY_ACTIVE', 'ACTIVE', 'VERY_ACTIVE')),
+    aim TEXT NOT NULL CHECK (aim IN ('LOSE', 'MAINTAIN', 'GAIN')),
+    pace REAL,
+    protein_level TEXT NOT NULL CHECK (protein_level IN ('LOWER', 'OPTIMAL', 'HIGHER')),
+    diet_style TEXT NOT NULL CHECK (diet_style IN ('BALANCED', 'LOW_FAT', 'LOW_CARB', 'KETO')),
+    is_on INTEGER NOT NULL CHECK (is_on IN (0, 1)),
+    set_up_on TEXT NOT NULL
+  );
+  CREATE TABLE IF NOT EXISTS WEEK_CHECK (
+    week TEXT PRIMARY KEY NOT NULL,
+    status TEXT NOT NULL CHECK (status IN ('SETTLING_DAYS', 'PROPOSED', 'ACCEPTED', 'DECLINED')),
+    expenditure INTEGER CHECK (expenditure > 0),
+    calories INTEGER,
+    protein INTEGER,
+    carbs INTEGER,
+    fat INTEGER
+  );
+  CREATE TABLE IF NOT EXISTS HALF_LOGGED_DAY (
+    week TEXT NOT NULL REFERENCES WEEK_CHECK (week) ON DELETE CASCADE,
+    day TEXT NOT NULL,
+    PRIMARY KEY (week, day)
+  );
 `;
 
 let database: Promise<SQLiteDatabase> | null = null;

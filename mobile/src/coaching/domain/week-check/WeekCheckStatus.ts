@@ -1,0 +1,6 @@
+export enum WeekCheckStatus {
+  SETTLING_DAYS = 'SETTLING_DAYS',
+  PROPOSED = 'PROPOSED',
+  ACCEPTED = 'ACCEPTED',
+  DECLINED = 'DECLINED',
+}
