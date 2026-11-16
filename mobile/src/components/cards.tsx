@@ -125,8 +125,8 @@ export function NutritionCard({ totals }: { totals: Totals }) {
       <View style={{ width: ring, height: ring }}>
         <TotalsRing totals={totals} />
         <View style={{ position: 'absolute', inset: 0, alignItems: 'center', justifyContent: 'center' }}>
+          {/* Not selectable: on Android a selectable text shrinks again while drawing and lands above the centre. */}
           <Text
-            selectable
             numberOfLines={1}
             adjustsFontSizeToFit
             accessibilityLabel={`${formatCalories(totals.calories)} kcal in total`}
