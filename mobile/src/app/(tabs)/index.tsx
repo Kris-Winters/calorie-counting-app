@@ -15,8 +15,11 @@ import { Icon } from '@/components/icon';
 import { MicrosTile } from '@/components/micros-tile';
 import { DoneBar, NavBar, useNavBarHeight } from '@/components/nav-bar';
 import { ErrorState } from '@/components/screen-state';
+import { WeekCheckCard, WeekCheckSheet } from '@/components/week-check';
 import { WeightSheet } from '@/components/weight-sheet';
 import { WeightTile } from '@/components/weight-tile';
+import type { WeekCheck } from '@/coaching/domain/week-check/WeekCheck';
+import { WeekCheckStatus } from '@/coaching/domain/week-check/WeekCheckStatus';
 import type { DaySummary } from '@/domain/shared/DaySummary';
 import { trendWindow } from '@/helpers/calories-trend';
 import { burgerLine, type Metric } from '@/helpers/dashboard';
@@ -24,6 +27,7 @@ import { addModule, type ModuleKey, offModules } from '@/helpers/dashboard-layou
 import { fromDayKey, isSameDay, startOfDay, startOfWeek, toDayKey } from '@/helpers/format';
 import { useDashboardLayout } from '@/helpers/use-dashboard-layout';
 import { useLoader } from '@/helpers/use-loader';
+import { coachService } from '@/setup/coach-service';
 import { mealService } from '@/setup/meal-service';
 import { sleepService } from '@/setup/sleep-service';
 import { weightService } from '@/setup/weight-service';
@@ -124,6 +128,9 @@ export default function DashboardScreen() {
   const [dragging, setDragging] = useState(false);
   const [adding, setAdding] = useState(false);
   const [weighing, setWeighing] = useState(false);
+  const [checking, setChecking] = useState<{ check: WeekCheck; was: number | null } | null>(null);
+  const [cardHeld, setCardHeld] = useState(false);
+  const burnBefore = useRef(new Map<number, number | null>());
   const { layout, notKept, show, keep } = useDashboardLayout();
   const caffeine = useLoader(`caffeine ${toDayKey(today)}`, () => mealService.caffeineCurve(today));
   const bedtime = useLoader('bedtime', () => sleepService.bedtime());
@@ -134,7 +141,20 @@ export default function DashboardScreen() {
     const { from, to } = trendWindow(today, '1M');
     return mealService.daysOverview(from, to);
   });
+  const weekCheck = useLoader(`week check ${toDayKey(today)}`, () => coachService.startWeekCheck());
   const summaries = week.data;
+  const check = weekCheck.data ?? null;
+  const showCheck = check !== null && (!editing || cardHeld);
+
+  // The burn before this week check, for its "was". Once the days are settled it can no longer be read.
+  const openCheck = async () => {
+    if (check === null || checking) return;
+    const key = check.week.getTime();
+    if (!burnBefore.current.has(key) && check.status === WeekCheckStatus.SETTLING_DAYS) {
+      burnBefore.current.set(key, await coachService.expenditure().catch(() => null));
+    }
+    setChecking({ check, was: burnBefore.current.get(key) ?? null });
+  };
   const chosen = chosenDay(chosenKey, today);
 
   const backToToday = () => {
@@ -143,7 +163,9 @@ export default function DashboardScreen() {
   };
 
   const finishEditing = () => {
-    if (!dragging) setEditing(false);
+    if (dragging) return;
+    setEditing(false);
+    setCardHeld(false);
   };
 
   const back = useEffectEvent(() => {
@@ -228,6 +250,7 @@ export default function DashboardScreen() {
             if (!dragging) setEditing((value) => !value);
           }}
         />
+        {showCheck ? <WeekCheckCard week={check.week} onPress={openCheck} /> : null}
         {summaries === undefined ? (
           week.error !== undefined ? (
             <ErrorState title="I couldn't open this week." message={week.error} onRetry={week.reload} />
@@ -251,11 +274,17 @@ export default function DashboardScreen() {
                 coveredBottom: navBarHeight,
               }}
               renderModule={(key) => moduleContent(key, summaries)}
-              onHold={() => setEditing(true)}
+              onHold={() => {
+                if (!editing) setCardHeld(true);
+                setEditing(true);
+              }}
               onShow={show}
               onKeep={keep}
               onAdd={() => setAdding(true)}
-              onDragging={setDragging}
+              onDragging={(value) => {
+                setDragging(value);
+                if (!value) setCardHeld(false);
+              }}
             />
             {week.error !== undefined ? (
               <ErrorState title="This week may be out of date." message={week.error} onRetry={week.reload} />
@@ -280,6 +309,21 @@ export default function DashboardScreen() {
             setAdding(false);
             if (added.current) scrollRef.current?.scrollToEnd({ animated: true });
             added.current = false;
+          }}
+        />
+      ) : null}
+      {checking !== null ? (
+        <WeekCheckSheet
+          check={checking.check}
+          was={checking.was}
+          onAnswered={() => {
+            weekCheck.reload();
+            week.reload();
+            trend.reload();
+          }}
+          onClosed={() => {
+            setChecking(null);
+            weekCheck.reload();
           }}
         />
       ) : null}
