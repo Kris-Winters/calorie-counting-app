@@ -274,15 +274,18 @@ const COMPARE_ROWS = [
   ...MACROS.map((macro) => ({ key: macro.key, label: macro.label, unit: 'g', color: macro.color, ink: macro.ink })),
 ] as const;
 
+// Wide enough for "1 815 kcal", the widest value a column holds.
+const NOW_COLUMN = 82;
+const NEW_COLUMN = 94;
+
 export function CompareCard({ proposal, now }: { proposal: Goal; now: Goal | null }) {
-  const column = 63;
   return (
     <Card style={{ paddingTop: 5, paddingBottom: 3, paddingHorizontal: 15 }}>
       <View style={{ height: 25, flexDirection: 'row', alignItems: 'center' }}>
         <View style={{ flex: 1 }} />
-        {now ? <Text style={[type.coachCompareHead, { width: column, textAlign: 'right' }]}>Now</Text> : null}
+        {now ? <Text style={[type.coachCompareHead, { width: NOW_COLUMN, textAlign: 'right' }]}>Now</Text> : null}
         {now ? <View style={{ width: 22 }} /> : null}
-        <Text style={[type.coachCompareHead, { width: column, textAlign: 'right', color: colors.greenInk }]}>New</Text>
+        <Text style={[type.coachCompareHead, { width: NEW_COLUMN, textAlign: 'right', color: colors.greenInk }]}>New</Text>
       </View>
       {COMPARE_ROWS.map((row, index) => {
         const format = row.key === 'calories' ? formatCalories : formatWholeGrams;
@@ -298,7 +301,7 @@ export function CompareCard({ proposal, now }: { proposal: Goal; now: Goal | nul
             </View>
             {now ? (
               <>
-                <Text numberOfLines={1} style={[type.coachCompareNow, { width: column, textAlign: 'right' }]}>
+                <Text numberOfLines={1} style={[type.coachCompareNow, { width: NOW_COLUMN, textAlign: 'right' }]}>
                   {format(now[row.key])}
                   <Text style={type.coachAnswerUnit}> {row.unit}</Text>
                 </Text>
@@ -309,7 +312,7 @@ export function CompareCard({ proposal, now }: { proposal: Goal; now: Goal | nul
             ) : null}
             <Text
               numberOfLines={1}
-              style={[type.coachCompareNew, { width: column, textAlign: 'right' }, index === 0 ? { fontSize: 16.5 } : null]}>
+              style={[type.coachCompareNew, { width: NEW_COLUMN, textAlign: 'right' }, index === 0 ? { fontSize: 16.5 } : null]}>
               {format(proposal[row.key])}
               <Text style={type.coachAnswerUnit}> {row.unit}</Text>
             </Text>
