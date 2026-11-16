@@ -119,16 +119,20 @@ function TotalsRing({ totals }: { totals: Totals }) {
 }
 
 export function NutritionCard({ totals }: { totals: Totals }) {
-  const { height, ring } = sizes.totalsCard;
+  const { height, ring, number } = sizes.totalsCard;
   return (
     <Card style={{ height, flexDirection: 'row', alignItems: 'center', paddingLeft: 18, paddingRight: 18, gap: 22 }}>
       <View style={{ width: ring, height: ring }}>
         <TotalsRing totals={totals} />
-        <View style={{ position: 'absolute', inset: 0, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 14 }}>
-          <Text selectable numberOfLines={1} adjustsFontSizeToFit style={type.totalsKcal}>
+        <View style={{ position: 'absolute', inset: 0, alignItems: 'center', justifyContent: 'center' }}>
+          <Text
+            selectable
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            accessibilityLabel={`${formatCalories(totals.calories)} kcal in total`}
+            style={[type.totalsKcal, { maxWidth: number }]}>
             {formatCalories(totals.calories)}
           </Text>
-          <Text style={[type.totalsKcalLabel, { marginTop: 2 }]}>kcal in total</Text>
         </View>
       </View>
       <View style={{ flex: 1, gap: 7 }}>
