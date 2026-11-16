@@ -38,9 +38,12 @@ export function useLoader<T>(key: string, load: () => Promise<T>): Loaded<T> {
     );
   });
 
+  // A tab that is not open still loads once, so it is ready when it is swiped into view.
+  const neverLoaded = useEffectEvent((requestKey: string) => snapshot.key !== requestKey || snapshot.attempt < 0);
+
   const focused = useIsFocused();
   useEffect(() => {
-    if (focused) {
+    if (focused || neverLoaded(key)) {
       run(key, attempt);
     }
   }, [focused, key, attempt]);

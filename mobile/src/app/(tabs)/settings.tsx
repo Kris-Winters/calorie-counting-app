@@ -7,7 +7,7 @@ import { BurgerSays } from '@/components/burger';
 import { CoachSetupSheet } from '@/components/coach-setup-sheet';
 import { CoachSheet } from '@/components/coach-sheet';
 import { GoalSheet } from '@/components/goal-sheet';
-import { NavBar, useNavBarHeight } from '@/components/nav-bar';
+import { useNavBarHeight } from '@/components/nav-bar';
 import { BedtimeRow, CoachRow, type CoachState, ComingLaterRow, GoalRow, RowDivider, SettingsGroup } from '@/components/settings';
 import { startOfDay, toDayKey } from '@/helpers/format';
 import { useLoader } from '@/helpers/use-loader';
@@ -68,7 +68,6 @@ export default function SettingsScreen() {
         <View style={{ flex: 1, minHeight: spacing.md }} />
         {says !== null ? <BurgerSays size={sizes.burgerTrend}>{says}</BurgerSays> : null}
       </ScrollView>
-      <NavBar active="settings" />
       {goalOpen ? <GoalSheet onChanged={goal.reload} onClosed={() => setGoalOpen(false)} /> : null}
       {coachOpen === 'setup' ? (
         <CoachSetupSheet

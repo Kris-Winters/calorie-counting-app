@@ -13,6 +13,7 @@ import { TextButton } from './buttons';
 import { ErrorText, MacroCapsule, MACROS, spokenTotals, totalOf } from './cards';
 import { Icon } from './icon';
 import { LoadingState } from './screen-state';
+import { useCoverTabs } from './tab-cover';
 
 const EDGE = 12;
 const TAIL_FROM_RIGHT = spacing.screen - EDGE + 7 + sizes.send + 10 + sizes.clockButton / 2 - sizes.popoverTail / 2;
@@ -54,6 +55,7 @@ export function QuickSavedMeals({
 }) {
   const loaded = useLoader('quick-saved-meals', () => savedMealService.savedMeals());
   const savedMeals = loaded.data;
+  useCoverTabs(true, { hidesPill: false });
 
   const back = useEffectEvent(() => {
     onClose();

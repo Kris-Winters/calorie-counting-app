@@ -13,8 +13,9 @@ import { TrendSlot, WithinTile } from '@/components/dashboard-tiles';
 import { DashboardWeek } from '@/components/dashboard-week';
 import { Icon } from '@/components/icon';
 import { MicrosTile } from '@/components/micros-tile';
-import { DoneBar, NavBar, useNavBarHeight } from '@/components/nav-bar';
+import { DoneBar, useNavBarHeight, useTabReselect } from '@/components/nav-bar';
 import { ErrorState } from '@/components/screen-state';
+import { useCoverTabs } from '@/components/tab-cover';
 import { WeekCheckCard, WeekCheckSheet } from '@/components/week-check';
 import { WeightTile } from '@/components/weight-tile';
 import type { WeekCheck } from '@/coaching/domain/week-check/WeekCheck';
@@ -177,6 +178,9 @@ export default function DashboardScreen() {
     return () => subscription.remove();
   }, []);
 
+  useTabReselect(backToToday);
+  useCoverTabs(editing);
+
   const moduleContent = (key: ModuleKey, shown: readonly DaySummary[]) => {
       if (key === 'week') {
         return (
@@ -285,11 +289,7 @@ export default function DashboardScreen() {
           </Animated.View>
         )}
       </Animated.ScrollView>
-      {editing ? (
-        <DoneBar onPress={finishEditing} />
-      ) : (
-        <NavBar active="dashboard" onReselect={backToToday} />
-      )}
+      {editing ? <DoneBar onPress={finishEditing} /> : null}
       {adding && summaries !== undefined ? (
         <AddModuleSheet
           modules={offModules(layout)}

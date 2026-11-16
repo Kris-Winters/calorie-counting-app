@@ -26,6 +26,7 @@ import { scheduleOnRN } from 'react-native-worklets';
 import { colors, motion, radius, sizes, spacing, type } from '@/theme';
 
 import { useKeyboardShown } from './nav-bar';
+import { useCoverTabs } from './tab-cover';
 
 const DISMISS_DISTANCE = 120;
 const DISMISS_VELOCITY = 900;
@@ -50,6 +51,7 @@ export function Sheet({ closing, locked, compact = false, onRequestClose, onClos
   const scrollY = useRef(0);
   const canClose = !locked && !closing;
   const keyboardShown = useKeyboardShown();
+  useCoverTabs(true);
 
   const requestClose = () => {
     if (canClose) onRequestClose();
