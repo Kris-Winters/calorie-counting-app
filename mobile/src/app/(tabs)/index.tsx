@@ -26,9 +26,9 @@ import { mealService } from '@/setup/meal-service';
 import { sleepService } from '@/setup/sleep-service';
 import { colors, motion, shadows, sizes, spacing, type } from '@/theme';
 
-function chosenDay(key: string, weekStart: Date, today: Date): Date {
+function chosenDay(key: string, today: Date): Date {
   const day = fromDayKey(key);
-  if (day === null || day.getTime() < weekStart.getTime() || day.getTime() > today.getTime()) return today;
+  if (day === null || day.getTime() > today.getTime()) return today;
   return day;
 }
 
@@ -130,7 +130,7 @@ export default function DashboardScreen() {
     return mealService.daysOverview(from, to);
   });
   const summaries = week.data;
-  const chosen = chosenDay(chosenKey, weekStart, today);
+  const chosen = chosenDay(chosenKey, today);
 
   const backToToday = () => {
     setChosenKey(toDayKey(today));
@@ -160,6 +160,7 @@ export default function DashboardScreen() {
             today={today}
             chosen={chosen}
             metric={metric}
+            paging={!editing && !dragging}
             onChoose={(day) => setChosenKey(toDayKey(day))}
             onMetric={setMetric}
           />

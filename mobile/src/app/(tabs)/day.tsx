@@ -23,7 +23,6 @@ import type { SavedMeal } from '@/domain/saved-meal/SavedMeal';
 import { eatenAtFor, logParams } from '@/helpers/eaten-at';
 import { errorMessage } from '@/helpers/error-message';
 import {
-  addDays,
   formatDay,
   formatLongDay,
   formatTime,
@@ -89,6 +88,7 @@ export default function DayScreen() {
   const [listHeight, setListHeight] = useState(0);
   const [contentHeight, setContentHeight] = useState(0);
   const [atTop, setAtTop] = useState(false);
+  const [weeksVersion, setWeeksVersion] = useState(0);
 
   if (params.day !== seenParams.day || params.logged !== seenParams.logged) {
     setSeenParams({ day: params.day, logged: params.logged });
@@ -112,6 +112,7 @@ export default function DayScreen() {
   const reload = () => {
     log.reload();
     week.reload();
+    setWeeksVersion((version) => version + 1);
   };
 
   const goTo = (next: Date) => {
@@ -239,13 +240,7 @@ export default function DayScreen() {
     <View style={{ flex: 1, backgroundColor: colors.page }}>
       <KeyboardAvoidingScreen raised={savedOpen}>
         <View style={{ flex: 1, paddingTop: insets.top, paddingHorizontal: spacing.screen }}>
-          <WeekStrip
-            day={day}
-            today={today}
-            week={week.data}
-            onOpenDay={goTo}
-            onMoveWeek={(weeks) => goTo(addDays(day, weeks * 7))}
-          />
+          <WeekStrip day={day} today={today} week={week.data} version={weeksVersion} onOpenDay={goTo} />
           <GoalCard
             summary={summary}
             error={week.error}

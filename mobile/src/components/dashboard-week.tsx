@@ -1,16 +1,20 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import Animated, { cubicBezier, FadeIn, ReduceMotion, useReducedMotion } from 'react-native-reanimated';
 import Svg, { Path } from 'react-native-svg';
 
 import type { DaySummary } from '@/domain/shared/DaySummary';
 import { type ChartBar, chartBars, dayHeading, type Metric, showsNoGoalNote } from '@/helpers/dashboard';
-import { formatCalories, formatLongDay, formatWholeGrams, isSameDay } from '@/helpers/format';
+import { formatCalories, formatLongDay, formatWholeGrams, isSameDay, startOfWeek, toDayKey } from '@/helpers/format';
 import { macroSplit } from '@/helpers/macro-split';
+import { useLoader } from '@/helpers/use-loader';
+import { sameWeekdayOnPage } from '@/helpers/week-pages';
+import { mealService } from '@/setup/meal-service';
 import { colors, motion, radius, sizes, type } from '@/theme';
 
 import { Card, Dash, Dot, MACROS } from './cards';
 import { GoalStrip } from './goal-card';
+import { WeekPager } from './week-pager';
 
 const CHART = sizes.dashboardChart;
 const VALUE_GAP = 6;
@@ -19,6 +23,9 @@ const HATCH = { stroke: 1.6, period: 4.2 } as const;
 const BAR_EASING = cubicBezier(0.23, 1, 0.32, 1);
 const BAR_DURATION = 260;
 const WEEKDAY_LETTERS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
+const LABEL = { gap: 5, top: 3, bottom: 2, note: 11 } as const;
+const COLUMN_HEIGHT =
+  CHART.area + LABEL.gap + LABEL.top + type.dashboardLetter.lineHeight + type.chartDate.lineHeight + LABEL.note + LABEL.bottom;
 
 const METRICS: readonly { key: Metric; label: string; color: string; tint: string }[] = [
   { key: 'kcal', label: 'kcal', color: colors.green, tint: colors.greenSoft },
@@ -284,10 +291,10 @@ function Column({
           </View>
           <View
             style={{
-              marginTop: 5,
+              marginTop: LABEL.gap,
               marginHorizontal: 3,
-              paddingTop: 3,
-              paddingBottom: 2,
+              paddingTop: LABEL.top,
+              paddingBottom: LABEL.bottom,
               alignItems: 'center',
             }}>
             {/* Android draws square corners when a mounted view gets its first background, so the backdrop remounts. The label must not: removing the view under the finger cancels the tap. */}
@@ -317,7 +324,7 @@ function Column({
               ]}>
               {day.getDate()}
             </Text>
-            <View style={{ height: 11, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 3 }}>
+            <View style={{ height: LABEL.note, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 3 }}>
               {noGoal ? (
                 <Text numberOfLines={1} style={type.dashboardNote}>
                   no goal
@@ -332,11 +339,58 @@ function Column({
   );
 }
 
+function WeekBars({
+  monday,
+  thisWeek,
+  today,
+  chosen,
+  metric,
+  onChoose,
+  onLoaded,
+}: {
+  monday: Date;
+  thisWeek: readonly DaySummary[];
+  today: Date;
+  chosen: Date;
+  metric: Metric;
+  onChoose: (day: Date) => void;
+  onLoaded: (monday: string, summaries: readonly DaySummary[]) => void;
+}) {
+  const mondayKey = toDayKey(monday);
+  const isThisWeek = isSameDay(monday, startOfWeek(today));
+  const own = useLoader(`dashboard week ${mondayKey}`, () => mealService.weekOverview(monday));
+  const summaries = isThisWeek ? thisWeek : own.data;
+
+  useEffect(() => {
+    if (!isThisWeek && own.data !== undefined) onLoaded(mondayKey, own.data);
+  }, [isThisWeek, own.data, mondayKey, onLoaded]);
+
+  if (summaries === undefined) return <View style={{ height: COLUMN_HEIGHT }} />;
+  const bars = chartBars(summaries, today, metric, CHART.barSpace);
+  return (
+    <View style={{ flexDirection: 'row' }}>
+      {summaries.map((summary, index) => (
+        <Column
+          key={summary.day.getTime()}
+          summary={summary}
+          bar={bars[index]}
+          metric={metric}
+          today={today}
+          selected={isSameDay(summary.day, chosen)}
+          noGoal={showsNoGoalNote(summaries, today, summary)}
+          onPress={() => onChoose(summary.day)}
+        />
+      ))}
+    </View>
+  );
+}
+
 export function DashboardWeek({
   summaries,
   today,
   chosen,
   metric,
+  paging = true,
   onChoose,
   onMetric,
 }: {
@@ -344,11 +398,19 @@ export function DashboardWeek({
   today: Date;
   chosen: Date;
   metric: Metric;
+  paging?: boolean;
   onChoose: (day: Date) => void;
   onMetric: (metric: Metric) => void;
 }) {
-  const bars = chartBars(summaries, today, metric, CHART.barSpace);
-  const chosenSummary = summaries.find((summary) => isSameDay(summary.day, chosen));
+  const [pastWeeks, setPastWeeks] = useState<Readonly<Record<string, readonly DaySummary[]>>>({});
+  const chosenWeek = isSameDay(startOfWeek(chosen), startOfWeek(today))
+    ? summaries
+    : pastWeeks[toDayKey(startOfWeek(chosen))];
+  const chosenSummary = chosenWeek?.find((summary) => isSameDay(summary.day, chosen));
+
+  const remember = (monday: string, week: readonly DaySummary[]) => {
+    setPastWeeks((known) => (known[monday] === week ? known : { ...known, [monday]: week }));
+  };
 
   return (
     <Card style={{ paddingTop: 11, paddingHorizontal: 14, paddingBottom: 12 }}>
@@ -365,20 +427,24 @@ export function DashboardWeek({
           />
         ))}
       </View>
-      <View style={{ flexDirection: 'row', marginTop: 6, marginHorizontal: -4 }}>
-        {summaries.map((summary, index) => (
-          <Column
-            key={summary.day.getTime()}
-            summary={summary}
-            bar={bars[index]}
-            metric={metric}
+      <WeekPager
+        shown={chosen}
+        today={today}
+        enabled={paging}
+        style={{ marginTop: 6, marginHorizontal: -4 }}
+        renderWeek={(monday) => (
+          <WeekBars
+            monday={monday}
+            thisWeek={summaries}
             today={today}
-            selected={isSameDay(summary.day, chosen)}
-            noGoal={showsNoGoalNote(summaries, today, summary)}
-            onPress={() => onChoose(summary.day)}
+            chosen={chosen}
+            metric={metric}
+            onChoose={onChoose}
+            onLoaded={remember}
           />
-        ))}
-      </View>
+        )}
+        onSettle={(page) => onChoose(sameWeekdayOnPage(chosen, page, today))}
+      />
       {chosenSummary !== undefined ? (
         <View style={{ marginTop: 8 }}>
           <GoalStrip summary={chosenSummary} isToday={isSameDay(chosen, today)} />

@@ -4,11 +4,15 @@ import Animated, { cubicBezier, useReducedMotion } from 'react-native-reanimated
 import Svg, { Circle, Path } from 'react-native-svg';
 
 import type { DaySummary } from '@/domain/shared/DaySummary';
-import { addDays, formatCalories, isSameDay, startOfWeek } from '@/helpers/format';
+import { addDays, formatCalories, isSameDay, startOfWeek, toDayKey } from '@/helpers/format';
 import { type MacroSplit, macroSplit } from '@/helpers/macro-split';
+import { useLoader } from '@/helpers/use-loader';
+import { sameWeekdayOnPage } from '@/helpers/week-pages';
+import { mealService } from '@/setup/meal-service';
 import { colors, motion, radius, sizes, type } from '@/theme';
 
 import { Card, MACROS } from './cards';
+import { WeekPager } from './week-pager';
 
 const LETTERS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
@@ -318,39 +322,6 @@ function Spark({ bars, duration }: { bars: SparkBar[]; duration: number }) {
   );
 }
 
-function WeekArrow({
-  glyph,
-  label,
-  onPress,
-  disabled,
-  side,
-}: {
-  glyph: string;
-  label: string;
-  onPress: () => void;
-  disabled?: boolean;
-  side: 'left' | 'right';
-}) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityState={{ disabled: !!disabled }}
-      disabled={disabled}
-      onPress={onPress}
-      hitSlop={side === 'left' ? { left: 10 } : { right: 10 }}
-      style={({ pressed }) => ({
-        width: sizes.weekArrow,
-        alignItems: 'center',
-        justifyContent: 'flex-end',
-        paddingBottom: 12,
-        opacity: disabled ? 0.35 : pressed ? 0.5 : 1,
-      })}>
-      <Text style={type.weekArrow}>{glyph}</Text>
-    </Pressable>
-  );
-}
-
 function TodayChip({ onPress, duration }: { onPress: () => void; duration: number }) {
   const [pressed, setPressed] = useState(false);
   return (
@@ -465,23 +436,8 @@ function pickLine(widths: readonly (number | undefined)[], room: number | null, 
   return count - 1;
 }
 
-export function WeekStrip({
-  day,
-  today,
-  week,
-  onOpenDay,
-  onMoveWeek,
-}: {
-  day: Date;
-  today: Date;
-  week: readonly DaySummary[] | undefined;
-  onOpenDay: (day: Date) => void;
-  onMoveWeek: (weeks: -1 | 1) => void;
-}) {
-  const reduceMotion = useReducedMotion();
-  const duration = reduceMotion ? 0 : motion.press;
-  const monday = startOfWeek(day);
-  const cells = LETTERS.map((letter, index) => {
+function weekCells(monday: Date, today: Date, week: readonly DaySummary[] | undefined) {
+  return LETTERS.map((letter, index) => {
     const cellDay = addDays(monday, index);
     return {
       letter,
@@ -490,8 +446,60 @@ export function WeekStrip({
       future: cellDay.getTime() > today.getTime(),
     };
   });
+}
+
+function WeekRings({
+  monday,
+  day,
+  today,
+  shownWeek,
+  version,
+  onOpenDay,
+}: {
+  monday: Date;
+  day: Date;
+  today: Date;
+  shownWeek: readonly DaySummary[] | undefined;
+  version: number;
+  onOpenDay: (day: Date) => void;
+}) {
+  const own = useLoader(`week ${toDayKey(monday)} #${version}`, () => mealService.weekOverview(monday));
+  const shown = isSameDay(monday, startOfWeek(day));
+  const cells = weekCells(monday, today, (shown ? shownWeek : undefined) ?? own.data);
+  return (
+    <View style={{ flexDirection: 'row' }}>
+      {cells.map((cell) => (
+        <DayCell
+          key={cell.day.getTime()}
+          day={cell.day}
+          letter={cell.letter}
+          summary={cell.summary}
+          future={cell.future}
+          selected={isSameDay(cell.day, day)}
+          onPress={() => onOpenDay(cell.day)}
+        />
+      ))}
+    </View>
+  );
+}
+
+export function WeekStrip({
+  day,
+  today,
+  week,
+  version,
+  onOpenDay,
+}: {
+  day: Date;
+  today: Date;
+  week: readonly DaySummary[] | undefined;
+  version: number;
+  onOpenDay: (day: Date) => void;
+}) {
+  const reduceMotion = useReducedMotion();
+  const duration = reduceMotion ? 0 : motion.press;
+  const cells = weekCells(startOfWeek(day), today, week);
   const bars = sparkBars(cells, today);
-  const isCurrentWeek = isSameDay(monday, startOfWeek(today));
   const isToday = isSameDay(day, today);
   const options = lines(day, isToday);
   const key = options.map((option) => `${option.name}|${option.date}|${option.spark}`).join('/');
@@ -559,27 +567,21 @@ export function WeekStrip({
           {content(line)}
         </View>
       </View>
-      <View style={{ flexDirection: 'row' }}>
-        <WeekArrow glyph="‹" label="Previous week" side="left" onPress={() => onMoveWeek(-1)} />
-        {cells.map((cell) => (
-          <DayCell
-            key={cell.day.getTime()}
-            day={cell.day}
-            letter={cell.letter}
-            summary={cell.summary}
-            future={cell.future}
-            selected={isSameDay(cell.day, day)}
-            onPress={() => onOpenDay(cell.day)}
+      <WeekPager
+        shown={day}
+        today={today}
+        renderWeek={(monday) => (
+          <WeekRings
+            monday={monday}
+            day={day}
+            today={today}
+            shownWeek={week}
+            version={version}
+            onOpenDay={onOpenDay}
           />
-        ))}
-        <WeekArrow
-          glyph="›"
-          label="Next week"
-          side="right"
-          onPress={() => onMoveWeek(1)}
-          disabled={isCurrentWeek}
-        />
-      </View>
+        )}
+        onSettle={(page) => onOpenDay(sameWeekdayOnPage(day, page, today))}
+      />
     </Card>
   );
 }
