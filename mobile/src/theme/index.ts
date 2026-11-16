@@ -280,7 +280,6 @@ export const sizes = {
   unitSwitch: 28,
   logPill: 30,
   weightSwitch: 30,
-  weightTilePlus: 22,
   weightTileChart: 28,
   weightChart: { height: 172, left: 6, axis: 34, top: 24, bottom: 148, labelTop: 155 },
   weightEndDot: { weight: 4, trend: 4.4, ring: 2 },

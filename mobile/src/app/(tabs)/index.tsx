@@ -16,7 +16,6 @@ import { MicrosTile } from '@/components/micros-tile';
 import { DoneBar, NavBar, useNavBarHeight } from '@/components/nav-bar';
 import { ErrorState } from '@/components/screen-state';
 import { WeekCheckCard, WeekCheckSheet } from '@/components/week-check';
-import { WeightSheet } from '@/components/weight-sheet';
 import { WeightTile } from '@/components/weight-tile';
 import type { WeekCheck } from '@/coaching/domain/week-check/WeekCheck';
 import { WeekCheckStatus } from '@/coaching/domain/week-check/WeekCheckStatus';
@@ -127,7 +126,6 @@ export default function DashboardScreen() {
   const [editing, setEditing] = useState(false);
   const [dragging, setDragging] = useState(false);
   const [adding, setAdding] = useState(false);
-  const [weighing, setWeighing] = useState(false);
   const [checking, setChecking] = useState<{ check: WeekCheck; was: number | null } | null>(null);
   const [cardHeld, setCardHeld] = useState(false);
   const burnBefore = useRef(new Map<number, number | null>());
@@ -202,12 +200,7 @@ export default function DashboardScreen() {
       if (key === 'weight') {
         return (
           <View style={{ flex: 1, minWidth: 0 }}>
-            <WeightTile
-              trend={weights}
-              today={today}
-              onLog={() => setWeighing(true)}
-              onOpen={() => router.push('/body-weight')}
-            />
+            <WeightTile trend={weights} today={today} onOpen={() => router.push('/body-weight')} />
           </View>
         );
       }
@@ -326,9 +319,6 @@ export default function DashboardScreen() {
             weekCheck.reload();
           }}
         />
-      ) : null}
-      {weighing && weights.data !== undefined ? (
-        <WeightSheet trend={weights.data} today={today} onSaved={weights.reload} onClosed={() => setWeighing(false)} />
       ) : null}
     </View>
   );
