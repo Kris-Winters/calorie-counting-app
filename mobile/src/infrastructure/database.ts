@@ -69,6 +69,10 @@ const CREATE_TABLES = `
     fat REAL NOT NULL,
     ${PRODUCT_MICRONUTRIENT_COLUMNS}
   );
+  CREATE TABLE IF NOT EXISTS WEIGHT_ENTRY (
+    day TEXT PRIMARY KEY NOT NULL,
+    weight REAL NOT NULL CHECK (weight > 0)
+  );
 `;
 
 let database: Promise<SQLiteDatabase> | null = null;

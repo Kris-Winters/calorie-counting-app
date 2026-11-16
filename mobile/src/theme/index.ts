@@ -278,6 +278,14 @@ export const sizes = {
   amountField: 44,
   logButton: 52,
   unitSwitch: 28,
+  logPill: 30,
+  weightSwitch: 30,
+  weightTilePlus: 22,
+  weightTileChart: 28,
+  weightChart: { height: 172, left: 6, axis: 34, top: 24, bottom: 148, labelTop: 155 },
+  weightEndDot: { weight: 4, trend: 4.4, ring: 2 },
+  weightUnderline: 150,
+  weightRow: 40,
 } as const;
 
 export const motion = {
@@ -474,6 +482,13 @@ export const type = {
   quickChoiceUnit: { fontFamily: fonts.semibold, fontSize: 10.5, lineHeight: 13, color: colors.mute, ...tabular },
   amountKcal: { fontFamily: fonts.bold, fontSize: 16, lineHeight: 20, letterSpacing: -0.32, color: colors.ink, ...tabular },
   amountMacro: { fontFamily: fonts.semibold, fontSize: 12.5, lineHeight: 16, color: colors.ink, ...tabular },
+  weightInput: { fontFamily: fonts.display, fontSize: 48, lineHeight: 56, letterSpacing: -0.96, color: colors.ink, ...tabular },
+  weightInputUnit: { fontFamily: fonts.medium, fontSize: 17, lineHeight: 22, color: colors.mute },
+  weightToday: { fontFamily: fonts.display, fontSize: 42, lineHeight: 48, letterSpacing: -0.84, color: colors.ink, ...tabular },
+  weightTodayUnit: { fontFamily: fonts.medium, fontSize: 16, lineHeight: 20, color: colors.mute },
+  weightDayLine: { fontFamily: fonts.semibold, fontSize: 13, lineHeight: 18, color: colors.mute },
+  weightEarlier: { fontFamily: fonts.medium, fontSize: 13, lineHeight: 18, color: colors.mute, ...tabular },
+  weightKey: { fontFamily: fonts.semibold, fontSize: 10.5, lineHeight: 13, color: colors.mute },
   struck: {
     fontFamily: fonts.medium,
     fontSize: 13,

@@ -4,6 +4,7 @@ export const MODULES = [
   { key: 'within', name: 'Days within goal', about: 'The days of this week that stayed within', size: 'half' },
   { key: 'micros', name: 'Micros', about: 'Caffeine, fibre, sugar and salt today', size: 'full' },
   { key: 'caffeine', name: 'Caffeine', about: 'How much is still in you, and at bedtime', size: 'full' },
+  { key: 'weight', name: 'Body weight', about: 'Your weight today, and its line', size: 'half' },
 ] as const;
 
 export type DashboardModule = (typeof MODULES)[number];

@@ -25,6 +25,8 @@ import { scheduleOnRN } from 'react-native-worklets';
 
 import { colors, motion, radius, sizes, spacing, type } from '@/theme';
 
+import { useKeyboardShown } from './nav-bar';
+
 const DISMISS_DISTANCE = 120;
 const DISMISS_VELOCITY = 900;
 const KEYBOARD_MARGIN = 24;
@@ -32,19 +34,22 @@ const KEYBOARD_MARGIN = 24;
 type SheetProps = {
   closing: boolean;
   locked?: boolean;
+  compact?: boolean;
   onRequestClose: () => void;
   onClosed: () => void;
   header: ReactNode;
   children: ReactNode;
 };
 
-export function Sheet({ closing, locked, onRequestClose, onClosed, header, children }: SheetProps) {
+// A compact sheet is as high as what it holds and sits on the keyboard; the others fill the screen.
+export function Sheet({ closing, locked, compact = false, onRequestClose, onClosed, header, children }: SheetProps) {
   const insets = useSafeAreaInsets();
   const { height } = useWindowDimensions();
   const offset = useSharedValue(height);
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
   const scrollY = useRef(0);
   const canClose = !locked && !closing;
+  const keyboardShown = useKeyboardShown();
 
   const requestClose = () => {
     if (canClose) onRequestClose();
@@ -136,12 +141,13 @@ export function Sheet({ closing, locked, onRequestClose, onClosed, header, child
       <KeyboardAvoidingView
         behavior="padding"
         pointerEvents="box-none"
-        style={{ flex: 1, paddingTop: insets.top + sizes.sheetGap }}>
+        style={{ flex: 1, paddingTop: insets.top + sizes.sheetGap, justifyContent: compact ? 'flex-end' : undefined }}>
         <Animated.View
           accessibilityViewIsModal
           style={[
             {
-              flex: 1,
+              flex: compact ? undefined : 1,
+              maxHeight: compact ? '100%' : undefined,
               overflow: 'hidden',
               borderTopLeftRadius: radius.sheet,
               borderTopRightRadius: radius.sheet,
@@ -165,21 +171,31 @@ export function Sheet({ closing, locked, onRequestClose, onClosed, header, child
               {header}
             </View>
           </GestureDetector>
-          <ScrollView
-            ref={scrollRef}
-            keyboardShouldPersistTaps="handled"
-            onScroll={(event) => {
-              scrollY.current = event.nativeEvent.contentOffset.y;
-            }}
-            scrollEventThrottle={16}
-            onLayout={keepFocusedInputVisible}
-            contentContainerStyle={{
-              flexGrow: 1,
-              paddingHorizontal: spacing.sheet,
-              paddingBottom: spacing.sheetBottom + insets.bottom,
-            }}>
-            {children}
-          </ScrollView>
+          {compact ? (
+            <View
+              style={{
+                paddingHorizontal: spacing.sheet,
+                paddingBottom: spacing.sheetBottom + (keyboardShown ? 0 : insets.bottom),
+              }}>
+              {children}
+            </View>
+          ) : (
+            <ScrollView
+              ref={scrollRef}
+              keyboardShouldPersistTaps="handled"
+              onScroll={(event) => {
+                scrollY.current = event.nativeEvent.contentOffset.y;
+              }}
+              scrollEventThrottle={16}
+              onLayout={keepFocusedInputVisible}
+              contentContainerStyle={{
+                flexGrow: 1,
+                paddingHorizontal: spacing.sheet,
+                paddingBottom: spacing.sheetBottom + insets.bottom,
+              }}>
+              {children}
+            </ScrollView>
+          )}
         </Animated.View>
       </KeyboardAvoidingView>
     </View>

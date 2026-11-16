@@ -151,3 +151,24 @@ export function TextButton({
     </PressableScale>
   );
 }
+
+export function SoftPill({ icon, label, spoken, onPress }: { icon: IconName; label: string; spoken: string; onPress: () => void }) {
+  return (
+    <PressableScale
+      label={spoken}
+      onPress={onPress}
+      style={{
+        height: sizes.logPill,
+        paddingLeft: 9,
+        paddingRight: 12,
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 5,
+        borderRadius: radius.full,
+        backgroundColor: colors.greenSoft,
+      }}>
+      <Icon name={icon} size={14} color={colors.greenInk} />
+      <Text style={type.goalChipStrong}>{label}</Text>
+    </PressableScale>
+  );
+}
