@@ -41,6 +41,8 @@ const DRAWN = {
     </>
   ),
   check: <Path d="M5.4 12.6l4.3 4.3 8.9-9.4" />,
+  coach: <Path d="M3.8 16.6l5.1-5.1 3.7 3.7 7.4-7.4M15 7.8h5v5" />,
+  arrowRight: <Path d="M4.5 12h14.2M13.5 6.8l5.2 5.2-5.2 5.2" />,
   back: <Path d="M14.6 5.6L8.2 12l6.4 6.4" />,
   gear: (
     <G transform="scale(1.142857)" strokeWidth={1.75}>

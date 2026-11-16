@@ -1,0 +1,6 @@
+export enum ActivityLevel {
+  SEDENTARY = 'SEDENTARY',
+  LIGHTLY_ACTIVE = 'LIGHTLY_ACTIVE',
+  ACTIVE = 'ACTIVE',
+  VERY_ACTIVE = 'VERY_ACTIVE',
+}

@@ -1,14 +1,15 @@
 # Calorie-counting app – Analysis
 
-You type what you ate, an AI estimates the calories and macros, and the micronutrients where it knows them, and the app keeps the meal and shows the totals per day. A scanned barcode logs a packaged product by the amount you ate, a daily goal gives those totals something to aim at, a saved meal can be logged again without the AI, a week overview shows seven days at once, a calories trend shows the last weeks and months, a caffeine curve shows hour by hour how much caffeine is still in you, and a body weight logged once a day gets a trend line that smooths out its ups and downs. One app for iOS and Android, with all data on the device.
+You type what you ate, an AI estimates the calories and macros, and the micronutrients where it knows them, and the app keeps the meal and shows the totals per day. A scanned barcode logs a packaged product by the amount you ate, a daily goal gives those totals something to aim at, a saved meal can be logged again without the AI, a week overview shows seven days at once, a calories trend shows the last weeks and months, a caffeine curve shows hour by hour how much caffeine is still in you, and a body weight logged once a day gets a trend line that smooths out its ups and downs, and a coach works out a daily goal from a few answers about you and proposes a new one each week from what you ate and how your weight moved. One app for iOS and Android, with all data on the device.
 
 ## 1. Subdomains
 
-| Subdomain            | Type    | Rationale                                                                 |
-|----------------------|---------|---------------------------------------------------------------------------|
-| Meal logging         | Core    | The purpose of the app: the diary of what you ate, the totals per day, the daily goal they are held against, the meals saved to log again, the products scanned before, the caffeine curve worked out from the diary and the body weight logged once a day. |
-| Nutrition estimation | Generic | The AI that turns a typed description into calories, macros and the micronutrients it knows, and reads the nutrition table from a photo of a label, used as it is. |
-| Product lookup       | Generic | Open Food Facts, a free online database that gives the name and the values per 100 g of a product by its barcode, used as it is. |
+| Subdomain            | Type       | Rationale                                                                 |
+|----------------------|------------|---------------------------------------------------------------------------|
+| Meal logging         | Core       | The purpose of the app: the diary of what you ate, the totals per day, the daily goal they are held against, the meals saved to log again, the products scanned before, the caffeine curve worked out from the diary and the body weight logged once a day. |
+| Coaching             | Supporting | Works out a daily goal from a few answers about you, and adjusts it each week from what you ate and how your weight moved. It helps the diary by giving its totals a goal that fits; the app also works without it. |
+| Nutrition estimation | Generic    | The AI that turns a typed description into calories, macros and the micronutrients it knows, and reads the nutrition table from a photo of a label, used as it is. |
+| Product lookup       | Generic    | Open Food Facts, a free online database that gives the name and the values per 100 g of a product by its barcode, used as it is. |
 
 ## 2. Bounded contexts
 
@@ -24,13 +25,18 @@ flowchart LR
     subgraph PL["Product lookup"]
         P["Open Food Facts"]
     end
+    subgraph CO["Coaching"]
+        C["CoachProfile, WeekCheck, GoalProposal<br/>ExpenditureMeasurement, DayIntake, WeightPoint"]
+    end
     M -- "typed description<br/>or label photo" --> N
     N -- "estimated items<br/>or label values" --> M
     M -- "barcode" --> P
     P -- "product" --> M
+    M -- "calories per day,<br/>weight trend" --> C
+    C -- "accepted goal,<br/>first weight" --> M
 ```
 
-One bounded context per subdomain. Meal logging is the app and the only part we build. Nutrition estimation is the AI, outside the app. Product lookup is Open Food Facts, outside the app too.
+One bounded context per subdomain. Meal logging and Coaching are the app, the two parts we build. Nutrition estimation is the AI, outside the app. Product lookup is Open Food Facts, outside the app too.
 
 The daily goal and the saved meals live in Meal logging too. They speak the same language of calories and macros, so a context of their own would only add an integration between two contexts.
 
@@ -39,6 +45,8 @@ The caffeine curve and the bedtime live in Meal logging as well. The curve is wo
 The products scanned before live in Meal logging too, for the same reason as the saved meals: they speak the language of calories and macros. The app looks for a barcode among them first, and only asks Product lookup when it does not know it.
 
 The body weight lives in Meal logging as well. It does not speak of calories, but a context of its own would hold a single aggregate, and if the weight is ever held against the calories, the two are already together.
+
+Coaching is a context of its own because it speaks another language: expenditure, pace, activity level and week check mean nothing in the diary. It depends on Meal logging and not the other way round: it reads the calories per day and the weight trend, and hands back a goal once you accept it. At the set-up it also hands over your first weight, when the diary has none yet. It asks for these through an interface of its own, and one class translates between the two contexts, so Coaching never uses the classes of Meal logging. Meal logging does not know that Coaching exists.
 
 ## 3. Tactical design: Meal logging
 
@@ -330,7 +338,235 @@ The caffeine curve of a day is a query as well: the curve of the doses from two 
 
 The weight trend is a query as well: the trend of every weight entry there is. It needs them all, because the trend of a day builds on the trend of the day before.
 
-## 4. Class diagram
+## 4. Tactical design: Coaching
+
+```mermaid
+classDiagram
+    class CoachProfile {
+        <<AggregateRoot>>
+        birthDate
+        height
+        pace
+        isOn
+        setUpOn
+        changeBody(sex, birthDate, height)
+        changeActivityLevel(activityLevel)
+        changeAim(aim, pace, expenditure)
+        changeProteinLevel(proteinLevel)
+        changeDietStyle(dietStyle)
+        turnOn()
+        turnOff()
+        estimateExpenditure(weight, today)
+        propose(expenditure, weight)
+        fastestPace(expenditure)
+    }
+    class WeekCheck {
+        <<AggregateRoot>>
+        week
+        halfLoggedDays
+        expenditure
+        settleDays(halfLoggedDays, expenditure, proposal)
+        accept()
+        decline()
+    }
+    class GoalProposal {
+        <<ValueObject>>
+        calories
+        protein
+        carbs
+        fat
+    }
+    class ExpenditureMeasurement {
+        <<ValueObject>>
+        measured()
+        adjust(expenditure)
+    }
+    class DayIntake {
+        <<ValueObject>>
+        day
+        calories
+        calorieGoal
+        underHalfOfGoal()
+    }
+    class WeightPoint {
+        <<ValueObject>>
+        day
+        trend
+    }
+    class CoachPreview {
+        <<ValueObject>>
+        expenditure
+        fastestPace
+    }
+    class Sex {
+        <<enumeration>>
+        MALE
+        FEMALE
+    }
+    class ActivityLevel {
+        <<enumeration>>
+        SEDENTARY
+        LIGHTLY_ACTIVE
+        ACTIVE
+        VERY_ACTIVE
+    }
+    class Aim {
+        <<enumeration>>
+        LOSE
+        MAINTAIN
+        GAIN
+    }
+    class ProteinLevel {
+        <<enumeration>>
+        LOWER
+        OPTIMAL
+        HIGHER
+    }
+    class DietStyle {
+        <<enumeration>>
+        BALANCED
+        LOW_FAT
+        LOW_CARB
+        KETO
+    }
+    class WeekCheckStatus {
+        <<enumeration>>
+        SETTLING_DAYS
+        PROPOSED
+        ACCEPTED
+        DECLINED
+    }
+    CoachProfile --> Sex
+    CoachProfile --> ActivityLevel
+    CoachProfile --> Aim
+    CoachProfile --> ProteinLevel
+    CoachProfile --> DietStyle
+    CoachProfile ..> GoalProposal : proposes
+    WeekCheck --> "0..1" GoalProposal : proposal
+    WeekCheck --> WeekCheckStatus : status
+    CoachPreview --> GoalProposal : proposal
+    ExpenditureMeasurement "1" *-- "0..*" DayIntake : counted days
+    ExpenditureMeasurement "1" *-- "0..*" WeightPoint : weigh-ins
+```
+
+| Building block | Elements |
+|----------------|----------|
+| Aggregate root | `CoachProfile`, `WeekCheck` |
+| Entity         | None |
+| Value object   | `GoalProposal` (kcal, protein, carbs and fat of a proposed goal), `ExpenditureMeasurement` (the counted days and the weigh-ins of three weeks, with the expenditure they show), `DayIntake` (one logged day as Coaching sees it: the day, its kcal and its kcal goal), `WeightPoint` (one weigh-in as Coaching sees it: the day and the weight trend on it), `CoachPreview` (what the coach would say for a set of answers: the expenditure, the goal it would propose and the fastest pace it would allow), `Sex`, `ActivityLevel`, `Aim`, `ProteinLevel`, `DietStyle` and `WeekCheckStatus` (enumerations) |
+| Domain event   | None: Meal logging does not listen to Coaching. A goal that is accepted is handed over by a call, not by an event |
+
+There are two aggregates because there are two things that change on their own. The answers change when you change them; a week check changes while you go through it on a Monday. No rule needs both to be right in the same transaction, so each one is loaded and saved alone. They do not refer to each other.
+
+Coaching has none of Meal logging's classes. What it needs from the diary comes in as `DayIntake` and `WeightPoint`, and what it hands back goes out as a `GoalProposal`: small value objects in Coaching's own words. One class in the infrastructure translates them (see section 6).
+
+### CoachProfile
+
+A `CoachProfile` holds your answers and whether the coach is on: sex, date of birth, height, activity level, aim, pace, protein level and diet style. You give them once, when you set the coach up, and can change each of them later.
+
+Invariants on `CoachProfile`:
+
+1. There is one coach profile. It has no id, because there is no second one to tell it apart from.
+2. The height is a whole number of cm, above 0. The date of birth lies before today.
+3. The pace is empty when the aim is to maintain. When losing it is 0.1 to 1.0 kg a week, when gaining 0.05 to 0.5, always in steps of 0.05.
+4. When losing, the pace is never so fast that the goal would fall under the floor at the expenditure of that moment (see Proposal).
+5. The diet style is `BALANCED` unless you choose another.
+
+- The profile is made once, at the set-up. Before that there is none, and the coach is not there yet.
+- A no to the first proposal still leaves the coach set up: the answers are kept, the goal stays as it was, and the first week check comes the Monday after.
+- `setUpOn` is the day of the set-up. A week check is only about the week of the set-up or a later one, so setting up on a Wednesday gives a check of that week the Monday after, and never a check of the week before.
+- `changeAim` takes the aim and the pace together, because one decides what the other may be. It also takes the expenditure of that moment, to check invariant 4, as `changeTarget` takes today. The profile does not keep the expenditure itself; it is told it.
+- Changing the sex, the activity level or the body can make the floor higher than the pace allows. That is not refused: the proposal then simply gives the floor.
+- `turnOff` only stops the week checks. The answers stay, the measured expenditure stays in the week checks, and the goal in Meal logging stays. `turnOn` carries on from there.
+- `estimateExpenditure`, `propose` and `fastestPace` change nothing. They are on the profile because they use its answers; see Expenditure and Proposal.
+
+### WeekCheck
+
+A `WeekCheck` is the check of one week, Monday to Sunday: which days were only half logged, what expenditure that shows, the goal it proposes, and whether you said yes or no.
+
+Invariants on `WeekCheck`:
+
+1. Its week is its identity: the Monday the week starts on. There is one week check per week.
+2. A week check is only started for the last finished week, and only when the coach is on and that week is the week of the set-up or a later one. A week that got no check never gets one later.
+3. The half-logged days lie in its week.
+4. The days can be settled again as long as the proposal is not answered. Settling again replaces the days, the expenditure and the proposal.
+5. The expenditure is either empty or above 0. Once a week check has one, every later week check has one too.
+6. A proposal is answered once, with yes or no. After that the week check never changes.
+
+```mermaid
+stateDiagram-v2
+    [*] --> SETTLING_DAYS : startWeekCheck
+    SETTLING_DAYS --> PROPOSED : settleDays
+    PROPOSED --> PROPOSED : settleDays
+    PROPOSED --> ACCEPTED : accept
+    PROPOSED --> DECLINED : decline
+    ACCEPTED --> [*]
+    DECLINED --> [*]
+```
+
+- The week check is started the first time the app is opened in a new week, also when that is a Thursday. It starts with the days of the week under half of their kcal goal already ticked as half logged. A day without a kcal goal is never ticked by this rule, because there is nothing to hold it against; you can still tick it yourself.
+- Step one is settling the days: you tick or untick any day, and `settleDays` stores them together with the expenditure and the proposal that follow from them. Step two is the yes or the no.
+- From step two you can go back to step one. Settling again replaces the days, the expenditure and the proposal. After a yes or a no nothing changes any more.
+- The expenditure is stored, not calculated again. It moves at most 150 kcal a week, so each value builds on the one before; working it out again later would also give another number as soon as an old day in the diary is edited. A stored value keeps the coach where it was.
+- When a week check is settled, the expenditure it builds on is the one of the last earlier week check that has one, never its own earlier value. So settling the same days again gives the same expenditure.
+- The expenditure is empty as long as it was never measured. The coach then uses the formula, which is calculated each time and never stored.
+- The proposal is stored, so that a yes hands over exactly the goal you saw.
+- A no keeps the goal as it was, but the expenditure of the week check stays. The next week check builds on it.
+- Each week check is an aggregate of its own, not a line in one big coaching log, for the same reasons as a `GoalPeriod`: that list would grow forever, and one week check needs no other to check its rules. Settling does read earlier week checks: those of the two weeks before, for their half-logged days, and the last one with an expenditure. That is reading, not writing.
+
+### Expenditure
+
+The expenditure is the kcal the body burns in a day. The coach starts from a formula and, once it has enough data, measures it from what you ate and how your weight moved.
+
+Rules of the expenditure:
+
+1. The current expenditure is the one of the last week check that has one. When there is none, it is the formula.
+2. The formula is Mifflin-St Jeor times the factor of the activity level. For a man: 10 × kg + 6.25 × cm − 5 × age + 5. For a woman the same with − 161 instead of + 5. The factor is 1.2 for `SEDENTARY`, 1.375 for `LIGHTLY_ACTIVE`, 1.55 for `ACTIVE` and 1.725 for `VERY_ACTIVE`.
+3. A measurement looks back 3 weeks: the 21 days that end on the Sunday before the week check.
+4. It is only made with at least 14 counted days and at least 6 weigh-ins in those 21 days. Otherwise the expenditure stays what it was.
+5. The measured value is the average kcal of the counted days minus the change of the weight trend over the 21 days times 7 700 kcal per kg, divided by 21.
+6. Per week check the expenditure moves at most 150 kcal towards the measured value.
+7. Once measured, the expenditure never goes back to the formula.
+
+- `estimateExpenditure(weight, today)` on `CoachProfile` is the formula. The weight is the weight trend of today; the age is in whole years on today. The answer is a whole number of kcal.
+- An `ExpenditureMeasurement` holds the counted days and the weigh-ins of the 21 days, and the weight trend on the day before them. `measured()` returns the measured value, or nothing when rule 4 is not met. `adjust(expenditure)` returns the expenditure moved at most 150 kcal towards the measured value, or the same expenditure when there is no measured value.
+- With an average of 2 400 kcal and a trend that went from 80.0 to 79.4 kg, the change is −0.6 kg, which is −4 620 kcal, or −220 a day. The body burned 220 more than you ate: 2 620 kcal.
+- From 2 365 with 2 620 measured the expenditure becomes 2 515. The next week, with the same measurement, 2 620.
+- The trend change is the trend on the last day minus the trend on the day before the 21 days. When the trend did not exist yet then, it starts at the first weigh-in in the 21 days.
+- A day counts when something was logged on it and it is not half logged. A day with nothing logged is skipped, not counted as zero. For a week that has a week check, its half-logged days are the ones settled in it; for a week without one, they are the days under half of their kcal goal (`underHalfOfGoal()` on `DayIntake`).
+- You are never told that a measurement could not be made. The week check goes on with the expenditure it had.
+- The expenditure only reads what the diary gives. It changes nothing in it.
+
+### Proposal
+
+A `GoalProposal` is a daily goal the coach proposes: kcal, protein, carbs and fat. It is worked out from the answers, the expenditure and the weight trend.
+
+Rules of the proposal:
+
+1. The kcal are the expenditure when maintaining, the expenditure minus pace × 7 700 / 7 when losing, and plus that when gaining.
+2. When losing, the kcal are never under the floor: 60% of the expenditure for a man, 70% for a woman. When the pace would go under it, the floor is proposed.
+3. Protein is grams per kg of the weight trend of today: 1.2, 1.6 or 2.2 for `LOWER`, `OPTIMAL` or `HIGHER` when maintaining or gaining, and 1.6, 2.0 or 2.4 when losing.
+4. The diet style splits the kcal left after protein. `BALANCED`: fat 30% of the kcal, carbs the rest. `LOW_FAT`: fat 20% of the kcal, carbs the rest. `LOW_CARB`: 100 g of carbs, fat the rest. `KETO`: 30 g of carbs, fat the rest.
+5. The macro that gets the rest is never under 20 g. When the split would leave it less, protein gives way until 20 g fits.
+6. Protein and carbs count 4 kcal a gram, fat 9.
+7. The kcal are a whole number, and the grams are rounded to whole grams at the end.
+
+- `propose(expenditure, weight)` on `CoachProfile` makes the proposal. It changes nothing.
+- With 2 515 kcal of expenditure, losing 0.5 kg a week: 0.5 × 7 700 / 7 = 550, so 1 965 kcal. The floor for a man is 1 509, so it holds. At 79.4 kg and `OPTIMAL` that is 2.0 × 79.4 = 159 g of protein. `BALANCED` gives fat 30% of 1 965 = 66 g, and carbs the rest: 185 g.
+- `fastestPace(expenditure)` on `CoachProfile` is the fastest pace the aim allows: when losing, the fastest one that keeps the goal at or above the floor, in steps of 0.05 and never above 1.0; when gaining, 0.5; when maintaining there is no pace, so it returns nothing. At 2 515 kcal it is 0.9 kg a week for a man who is losing: a faster one is refused by `changeAim`.
+- Rule 5 is there because a goal in Meal logging needs more than 0 g of each macro. It only bites in extreme cases, such as a heavy body with a low goal. A woman with a weight trend of 120 kg, losing at 1 584 kcal with `HIGHER` protein: 2.4 × 120 = 288 g of protein is 1 152 kcal, and `BALANCED` fat is 30% of 1 584 = 475 kcal, or 53 g. That leaves −43 kcal for carbs. So carbs get 20 g, which is 80 kcal, and protein gets what is left: (1 584 − 475 − 80) / 4 = 257 g.
+- The same proposal is made in three moments: after the set-up, after a changed answer, and in step two of a week check. Only the last one is stored, in the week check.
+- A proposal becomes your goal only when you say yes. It then goes to Meal logging, where it counts from today, as a goal you type yourself does.
+
+### Queries
+
+The current expenditure is a query: the expenditure of the last week check that has one, or the formula when there is none.
+
+The days of a week check are a query too: the logged days of its week from the diary, each with its kcal and its kcal goal, with the ones under half of their goal ticked.
+
+A preview is a query as well: what the coach would say for a set of answers, before anything is saved. It is a `CoachPreview`: the expenditure, the goal the coach would propose and the fastest pace it would allow. The screens that ask the questions show their numbers from it.
+
+## 5. Class diagram: Meal logging
 
 ```mermaid
 classDiagram
@@ -666,7 +902,207 @@ classDiagram
 - Dependencies point inwards: the domain knows nothing of the database, the AI or Open Food Facts. The screens are not in this diagram; they call the services.
 - The arrangement of the Dashboard is a preference of the screen, not part of the model. It has no class and no table; the screen keeps it on the device.
 
-## 5. Actors
+## 6. Class diagram: Coaching
+
+```mermaid
+classDiagram
+    namespace Domain {
+        class CoachProfile {
+            <<AggregateRoot>>
+            sex: Sex
+            birthDate: Date
+            height: int
+            activityLevel: ActivityLevel
+            aim: Aim
+            pace: decimal [0..1]
+            proteinLevel: ProteinLevel
+            dietStyle: DietStyle
+            isOn: boolean
+            setUpOn: Date
+            changeBody(sex: Sex, birthDate: Date, height: int)
+            changeActivityLevel(activityLevel: ActivityLevel)
+            changeAim(aim: Aim, pace: decimal, expenditure: int)
+            changeProteinLevel(proteinLevel: ProteinLevel)
+            changeDietStyle(dietStyle: DietStyle)
+            turnOn()
+            turnOff()
+            estimateExpenditure(weight: decimal, today: Date) int
+            propose(expenditure: int, weight: decimal) GoalProposal
+            fastestPace(expenditure: int) decimal [0..1]
+        }
+        class WeekCheck {
+            <<AggregateRoot>>
+            week: Date
+            halfLoggedDays: Set~Date~
+            expenditure: int [0..1]
+            proposal: GoalProposal [0..1]
+            status: WeekCheckStatus
+            settleDays(halfLoggedDays: Set~Date~, expenditure: int [0..1], proposal: GoalProposal)
+            accept()
+            decline()
+        }
+        class GoalProposal {
+            <<ValueObject>>
+            calories: int
+            protein: int
+            carbs: int
+            fat: int
+        }
+        class ExpenditureMeasurement {
+            <<ValueObject>>
+            countedDays: List~DayIntake~
+            weighIns: List~WeightPoint~
+            trendBefore: decimal [0..1]
+            measured() int [0..1]
+            adjust(expenditure: int) int
+        }
+        class DayIntake {
+            <<ValueObject>>
+            day: Date
+            calories: int
+            calorieGoal: int [0..1]
+            underHalfOfGoal() boolean
+        }
+        class WeightPoint {
+            <<ValueObject>>
+            day: Date
+            trend: decimal
+        }
+        class CoachPreview {
+            <<ValueObject>>
+            expenditure: int
+            proposal: GoalProposal
+            fastestPace: decimal [0..1]
+        }
+        class Sex {
+            <<enumeration>>
+        }
+        class ActivityLevel {
+            <<enumeration>>
+        }
+        class Aim {
+            <<enumeration>>
+        }
+        class ProteinLevel {
+            <<enumeration>>
+        }
+        class DietStyle {
+            <<enumeration>>
+        }
+        class WeekCheckStatus {
+            <<enumeration>>
+        }
+        class CoachProfileRepository {
+            <<interface>>
+            save(profile: CoachProfile)
+            find() CoachProfile [0..1]
+        }
+        class WeekCheckRepository {
+            <<interface>>
+            save(check: WeekCheck)
+            findByWeek(week: Date) WeekCheck [0..1]
+            findByWeeks(from: Date, to: Date) List~WeekCheck~
+            findLastMeasuredBefore(week: Date) WeekCheck [0..1]
+        }
+        class Diary {
+            <<interface>>
+            daysBetween(from: Date, to: Date) List~DayIntake~
+            weighInsBetween(from: Date, to: Date) List~WeightPoint~
+            trendOn(day: Date) decimal [0..1]
+            logWeight(weight: decimal)
+            setGoal(proposal: GoalProposal)
+        }
+    }
+    namespace Application {
+        class CoachService {
+            setUp(sex, birthDate, height, activityLevel, aim, pace, proteinLevel, dietStyle, weight) GoalProposal
+            changeBody(sex, birthDate, height) GoalProposal
+            changeActivityLevel(activityLevel) GoalProposal
+            changeAim(aim, pace) GoalProposal
+            changeProteinLevel(proteinLevel) GoalProposal
+            changeDietStyle(dietStyle) GoalProposal
+            acceptProposal(proposal)
+            turnOn()
+            turnOff()
+            startWeekCheck() WeekCheck
+            settleDays(week, halfLoggedDays) WeekCheck
+            acceptWeekCheck(week)
+            declineWeekCheck(week)
+            profile() CoachProfile
+            expenditure() int
+            preview(sex, birthDate, height, activityLevel, aim, pace, proteinLevel, dietStyle, weight) CoachPreview
+        }
+    }
+    namespace Infrastructure {
+        class LocalCoachProfileRepository
+        class LocalWeekCheckRepository
+        class MealLoggingDiary
+    }
+    class MealService
+    class WeightService
+    class GoalService
+    CoachProfile --> Sex
+    CoachProfile --> ActivityLevel
+    CoachProfile --> Aim
+    CoachProfile --> ProteinLevel
+    CoachProfile --> DietStyle
+    CoachProfile ..> GoalProposal : proposes
+    WeekCheck --> "0..1" GoalProposal : proposal
+    WeekCheck --> WeekCheckStatus
+    Diary ..> DayIntake : returns
+    Diary ..> WeightPoint : returns
+    ExpenditureMeasurement "1" *-- "0..*" WeightPoint : weighIns
+    ExpenditureMeasurement "1" *-- "0..*" DayIntake : countedDays
+    CoachProfileRepository ..> CoachProfile : stores
+    WeekCheckRepository ..> WeekCheck : stores
+    CoachService --> CoachProfileRepository
+    CoachService --> WeekCheckRepository
+    CoachService --> Diary
+    CoachService ..> CoachProfile
+    CoachService ..> WeekCheck
+    CoachService ..> ExpenditureMeasurement
+    CoachService ..> CoachPreview
+    CoachPreview --> GoalProposal
+    LocalCoachProfileRepository ..|> CoachProfileRepository
+    LocalWeekCheckRepository ..|> WeekCheckRepository
+    MealLoggingDiary ..|> Diary
+    MealLoggingDiary --> MealService
+    MealLoggingDiary --> WeightService
+    MealLoggingDiary --> GoalService
+```
+
+| Layer          | Classes | Role |
+|----------------|---------|------|
+| Domain         | `CoachProfile`, `WeekCheck`, `GoalProposal`, `ExpenditureMeasurement`, `DayIntake`, `WeightPoint`, `CoachPreview`, `Sex`, `ActivityLevel`, `Aim`, `ProteinLevel`, `DietStyle`, `WeekCheckStatus`, `CoachProfileRepository`, `WeekCheckRepository`, `Diary` | The model, its rules and the interfaces it needs from outside, among them what it asks of Meal logging. |
+| Application    | `CoachService` | Carries out one action at a time: loads an aggregate, calls it, saves it, and asks the diary for what it needs. It is one service for both aggregates, not one per aggregate as in Meal logging, because its actions read the profile while they write a week check. |
+| Infrastructure | `LocalCoachProfileRepository`, `LocalWeekCheckRepository`, `MealLoggingDiary` | The database on the phone, and the translation to Meal logging. |
+
+`MealService`, `WeightService` and `GoalService` belong to Meal logging and are drawn without their members; section 5 shows them.
+
+- `Diary` is what Coaching asks of Meal logging, in Coaching's own words. `MealLoggingDiary` implements it and is the anti-corruption layer, like `AiNutritionEstimator` and `OpenFoodFactsProductLookup`: it is the only class in Coaching that knows Meal logging's classes. Meal logging does not know Coaching exists.
+- `daysBetween` returns a `DayIntake` for each day from the first up to and including the last on which something was logged. A day with nothing logged is left out. `MealLoggingDiary` asks `daysOverview` on `MealService` and turns each `DaySummary` into a `DayIntake`: its total kcal and the kcal of its goal, or nothing when it has no goal.
+- `weighInsBetween` returns a `WeightPoint` for each day in the stretch with a weight entry: the day and the weight trend on it. `trendOn` returns the weight trend on one day, or nothing before the first weight. Both ask `weightTrend` on `WeightService`.
+- `logWeight` passes the weight to `logWeight` on `WeightService`. `setGoal` turns the `GoalProposal` into a `Nutrition` without micronutrients and passes it to `setGoal` on `GoalService`, so it counts from today. Rule 5 of the proposal makes sure each macro is above 0, as a goal in Meal logging needs.
+- `DayIntake` holds the kcal only, not the macros: nothing in the coach looks at what you ate in protein, carbs or fat. `underHalfOfGoal` is true when the day has a kcal goal and its kcal are under half of it, so it is false for a day without a kcal goal.
+- `setUp` is called once, at the end of the set-up. When the diary has no weight at all (`trendOn` of today is nothing), it first logs the weight you typed with `logWeight`; otherwise the weight is not asked and stays empty. It makes the profile with today as `setUpOn`, saves it, and returns the first proposal. It does not set the goal.
+- `changeBody`, `changeActivityLevel`, `changeAim`, `changeProteinLevel` and `changeDietStyle` each load the profile, change one answer, save it and return a new proposal at once. `changeAim` passes the current expenditure to the profile, to check the floor.
+- `acceptProposal` is the yes to a proposal outside a week check: after the set-up or after a changed answer. It calls `setGoal` on the diary and stores nothing in Coaching. A no to such a proposal is not a call: the screen closes and nothing changes. After the set-up that means the profile is kept, the goal stays as it was, and the first week check comes the Monday after.
+- `turnOn` and `turnOff` load the profile, call it and save it.
+- `startWeekCheck` is called when the app opens. When the coach is on, the last finished week is the week of `setUpOn` or a later one, and that week has no week check yet (`findByWeek`), it makes one with the days under half of their goal ticked, and saves it. It returns the week check of the last finished week when it is not answered yet, or nothing.
+- `settleDays` loads the week check, reads the 21 days and their weigh-ins from the diary, and the half-logged days of the two weeks before from their week checks (`findByWeeks`) or by the rule of `underHalfOfGoal`. It makes an `ExpenditureMeasurement` and adjusts with it the expenditure of the last earlier week check that has one (`findLastMeasuredBefore` with the week check's own Monday), or the formula when there is none. It asks the profile for the proposal and calls `settleDays` on the week check. One week check is saved. It can be called again until the week check is answered.
+- The expenditure passed to `settleDays` on the week check is empty when nothing was ever measured and this measurement could not be made either; the proposal is then made from the formula.
+- `acceptWeekCheck` calls `accept`, saves the week check and calls `setGoal` on the diary with its proposal. Two aggregates are written, one in each context, each saved alone, as when a scanned product is logged. `declineWeekCheck` calls `decline` and saves the week check; the diary is not touched.
+- `expenditure` returns the current expenditure, for the screens that show it. `CoachService` asks `findLastMeasuredBefore` with the Monday of the current week and uses its expenditure, or `estimateExpenditure` on the profile with the trend of today when there is none. It is only asked once the coach is set up.
+- `preview` returns a `CoachPreview` for a set of answers and saves nothing: the expenditure, the goal the coach would propose, and the fastest pace it would allow (`fastestPace` on the profile). The screens of the set-up call it at each question, before there is a profile, and the screen that changes one answer calls it to show the new numbers before Save. Its expenditure is the measured one when there is one, and otherwise the formula with these answers. The weight is the one you typed when the diary has none; otherwise it is left empty and the weight trend of today is used.
+- `WeekCheckRepository.findByWeek` returns the week check of the week that starts on that Monday, or nothing. `findByWeeks` returns the week checks of the weeks from the first Monday up to and including the last. `findLastMeasuredBefore` returns the latest week check of a week before the given Monday that has an expenditure, or nothing.
+- `CoachProfileRepository.find` returns the one coach profile, or nothing before the set-up.
+- `WeekCheck` has no id of its own: its Monday is its identity, as the start day is the identity of a `GoalPeriod`. `CoachProfile` has none either, as `SleepSchedule` has none.
+- The expenditure and the kcal are whole numbers. The pace and the weight trend are decimals, in kg.
+- `[0..1]` means the value can be missing: a pace when maintaining, a week check without an expenditure or not yet with a proposal, a day without a kcal goal, a trend before the first weight, a fastest pace when maintaining.
+- The services list their parameters by name only; their types are the ones shown in the domain classes.
+- Dependencies point inwards: Coaching's domain knows nothing of the database or of Meal logging. The screens are not in this diagram; they call `CoachService`.
+
+## 7. Actors
 
 | Actor  | Command                                         | Aggregate                                      | Event |
 |--------|-------------------------------------------------|------------------------------------------------|-------|
@@ -692,10 +1128,20 @@ classDiagram
 | `User` | View the caffeine curve (`caffeineCurve`, `bedtime`) | - (only reads)                            | -     |
 | `User` | View the body weight (`weightTrend`)            | - (only reads)                                 | -     |
 | `User` | Open a logged meal (`findMeal`)                 | - (only reads)                                 | -     |
+| `User` | `setUp` (the answers, and the weight when the diary has none) | `WeightEntry` when the diary has no weight, then `CoachProfile` | - |
+| `User` | `changeBody`, `changeActivityLevel`, `changeAim`, `changeProteinLevel`, `changeDietStyle` | `CoachProfile` | - |
+| `User` | `acceptProposal` (after the set-up or a changed answer) | `GoalPeriod`                          | -     |
+| `User` | `turnOn`, `turnOff`                             | `CoachProfile`                                 | -     |
+| `User` | Open the app (`startWeekCheck`)                 | `WeekCheck`                                    | -     |
+| `User` | `settleDays`                                    | `WeekCheck`                                    | -     |
+| `User` | `acceptWeekCheck`                               | `WeekCheck`, then `GoalPeriod`                 | -     |
+| `User` | `declineWeekCheck`                              | `WeekCheck`                                    | -     |
+| `User` | View the coach (`profile`, `expenditure`)       | - (only reads)                                 | -     |
+| `User` | Try out answers (`preview`)                     | - (only reads, nothing is saved)               | -     |
 
-There is one actor, the `User`, and no roles: nobody else uses the app. The AI is not an actor: it never starts anything, it only answers when the app asks. Open Food Facts is not an actor either, for the same reason.
+There is one actor, the `User`, and no roles: nobody else uses the app. The AI is not an actor: it never starts anything, it only answers when the app asks. Open Food Facts is not an actor either, for the same reason. The coach is not an actor either: it never starts anything by itself. A week check starts because the `User` opens the app.
 
-## 6. Database (ERD)
+## 8. Database (ERD)
 
 ```mermaid
 erDiagram
@@ -790,6 +1236,33 @@ erDiagram
         date day PK
         decimal weight "in kg"
     }
+    WEEK_CHECK ||--o{ HALF_LOGGED_DAY : contains
+    COACH_PROFILE {
+        int id PK "always 1"
+        string sex "MALE or FEMALE"
+        date birth_date
+        int height "in cm"
+        string activity_level "SEDENTARY, LIGHTLY_ACTIVE, ACTIVE or VERY_ACTIVE"
+        string aim "LOSE, MAINTAIN or GAIN"
+        decimal pace "kg a week, empty when maintaining"
+        string protein_level "LOWER, OPTIMAL or HIGHER"
+        string diet_style "BALANCED, LOW_FAT, LOW_CARB or KETO"
+        boolean is_on
+        date set_up_on
+    }
+    WEEK_CHECK {
+        date week PK "the Monday"
+        string status "SETTLING_DAYS, PROPOSED, ACCEPTED or DECLINED"
+        int expenditure "empty when never measured"
+        int calories "empty until there is a proposal"
+        int protein "empty until there is a proposal"
+        int carbs "empty until there is a proposal"
+        int fat "empty until there is a proposal"
+    }
+    HALF_LOGGED_DAY {
+        date week PK, FK
+        date day PK
+    }
 ```
 
 | Class        | In the database                                                        |
@@ -807,11 +1280,15 @@ erDiagram
 | `DaySummary` | Not stored                                                             |
 | `CaffeineDose`, `CaffeineCurve` | Not stored                                          |
 | `WeightTrend` | Not stored                                                            |
+| `CoachProfile` | Table `COACH_PROFILE`, with at most one row; `Sex`, `ActivityLevel`, `Aim`, `ProteinLevel` and `DietStyle` are the columns `sex`, `activity_level`, `aim`, `protein_level` and `diet_style` |
+| `WeekCheck`  | Table `WEEK_CHECK`; the Monday is the primary key `week`, and `WeekCheckStatus` is the column `status`. Its half-logged days are rows of `HALF_LOGGED_DAY` |
+| `GoalProposal` | No table: the columns `calories`, `protein`, `carbs` and `fat` of `WEEK_CHECK`. A proposal outside a week check is not stored |
+| `ExpenditureMeasurement`, `DayIntake`, `WeightPoint`, `CoachPreview` | Not stored             |
 
 - One `MEAL` has one or more `MEAL_ITEM`s; a `MEAL_ITEM` belongs to exactly one `MEAL`. Deleting a meal deletes its items.
 - One `SAVED_MEAL` has one or more `SAVED_MEAL_ITEM`s. Deleting a saved meal deletes its items.
 - An `ItemDraft` is a value object, so a `SAVED_MEAL_ITEM` has no id of its own. Its key is the saved meal it belongs to plus its `position` in the list.
-- `GOAL_PERIOD`, `SLEEP_SCHEDULE`, `PRODUCT` and `WEIGHT_ENTRY` stand alone, and no line runs from `SAVED_MEAL` to `MEAL`: the six aggregates do not refer to each other.
+- `GOAL_PERIOD`, `SLEEP_SCHEDULE`, `PRODUCT` and `WEIGHT_ENTRY` stand alone, and no line runs from `SAVED_MEAL` to `MEAL`: the six aggregates of Meal logging do not refer to each other.
 - No line runs from `PRODUCT` to `MEAL_ITEM`: a scanned item is a copy of the numbers for the amount eaten and does not point back to its product.
 - The numbers of a `PRODUCT` are per 100 g or per 100 ml, as `unit` says; the numbers of an item are for its whole portion. `barcode` is text, not a number, so a leading 0 is kept.
 - `SLEEP_SCHEDULE` holds at most one row, with the fixed key 1, because there is only one sleep schedule. No row yet means the same as an empty `bedtime`: no bedtime.
@@ -821,5 +1298,9 @@ erDiagram
 - The ids are UUIDs that the app makes itself.
 - Both item tables have a `portion` column, next to the numbers for the whole portion. An item that was stored before the portion existed has portion 1.
 - Both item tables and `PRODUCT` have twelve micronutrient columns. A column is empty when the amount is not known, which is different from 0. An item that was stored before the micronutrients existed has all twelve empty.
-- Nothing calculated is stored: no item total, no meal total, no day total, no "kcal left", no week or days overview, no caffeine dose or curve, no weight trend. The typed description and the photo of a label are not stored either.
-- The database is SQLite on the device (`expo-sqlite`). The six repositories in the infrastructure layer are the only classes that talk to it.
+- `COACH_PROFILE` holds at most one row, with the fixed key 1, as `SLEEP_SCHEDULE` does. No row yet means the coach is not set up.
+- `WEEK_CHECK` has one row for each week that got a week check. Its `expenditure` is empty while it was never measured, and the four numbers of its proposal are empty until there is a proposal.
+- One `WEEK_CHECK` has zero or more `HALF_LOGGED_DAY`s, one for each half-logged day. A half-logged day is only a date, with no identity of its own, so its key is the week check it belongs to plus the day. Settling the days again replaces these rows.
+- No line runs from a Coaching table to a Meal logging table: the two contexts share one SQLite file and nothing else. `COACH_PROFILE` stands alone, like `SLEEP_SCHEDULE`.
+- Nothing calculated is stored: no item total, no meal total, no day total, no "kcal left", no week or days overview, no caffeine dose or curve, no weight trend, no expenditure from the formula and no measurement. The typed description and the photo of a label are not stored either. The two exceptions are the expenditure and the proposal of a week check, which are stored on purpose (see section 4).
+- The database is SQLite on the device (`expo-sqlite`). The eight repositories in the infrastructure layer are the only classes that talk to it: six of Meal logging and two of Coaching.
