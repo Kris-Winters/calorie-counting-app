@@ -12,7 +12,14 @@ import {
 } from '@/domain/shared/Micronutrients';
 import { Nutrition } from '@/domain/shared/Nutrition';
 import { errorMessage } from '@/helpers/error-message';
-import { formatAmountInput, formatNumberInput, parseNumberInput, parseOptionalNumberInput } from '@/helpers/format';
+import {
+  formatAmountInput,
+  formatCalories,
+  formatNumberInput,
+  formatWholeGrams,
+  parseNumberInput,
+  parseOptionalNumberInput,
+} from '@/helpers/format';
 import { MICRONUTRIENTS } from '@/helpers/micronutrients';
 import { colors, fonts, motion, spacing, type } from '@/theme';
 
@@ -276,7 +283,12 @@ export function ItemSheet({
       <Card>
         {rows.map((row, index) => {
           const next = rows[index + 1]?.key;
-          const struck = total && whole && total[row.key] !== whole[row.key] ? String(whole[row.key]) : null;
+          const struck =
+            total && whole && total[row.key] !== whole[row.key]
+              ? row.key === 'calories'
+                ? formatCalories(whole.calories)
+                : formatWholeGrams(whole[row.key])
+              : null;
           return (
             <Pressable
               key={row.key}

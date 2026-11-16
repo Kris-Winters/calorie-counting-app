@@ -13,7 +13,7 @@ import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 
 import { Nutrition } from '@/domain/shared/Nutrition';
 import { errorMessage } from '@/helpers/error-message';
-import { addDays, formatCalories, formatGrams, formatNumberInput, parseNumberInput, startOfDay } from '@/helpers/format';
+import { addDays, formatCalories, formatWholeGrams, formatNumberInput, parseNumberInput, startOfDay } from '@/helpers/format';
 import { macroCalories } from '@/helpers/macro-split';
 import { goalService } from '@/setup/goal-service';
 import { colors, fonts, motion, sizes, spacing, type } from '@/theme';
@@ -101,7 +101,7 @@ function shownValue(goal: Nutrition, key: Key): number {
 }
 
 function wasLabel(goal: Nutrition, key: Key): string {
-  return key === 'calories' ? formatCalories(goal.calories) : formatGrams(goal[key]);
+  return key === 'calories' ? formatCalories(goal.calories) : formatWholeGrams(goal[key]);
 }
 
 function initialFields(goal: Nutrition): Fields {
