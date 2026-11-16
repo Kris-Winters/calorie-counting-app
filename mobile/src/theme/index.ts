@@ -194,7 +194,7 @@ export const radius = {
 export const sizes = {
   pill: 38,
   totals: 44,
-  totalsCard: { height: 125, ring: 100, stroke: 9, least: 12, overlap: 1 },
+  totalsCard: { height: 125, ring: 100, stroke: 9, least: 12, overlap: 1, number: 64 },
   composer: 52,
   send: 38,
   sheetGap: 24,
@@ -325,7 +325,6 @@ export const type = {
   totalsLetter: { fontFamily: fonts.bold, fontSize: 12, lineHeight: 16 },
   totalsName: { fontFamily: fonts.bold, fontSize: 14, lineHeight: 20 },
   totalsKcal: { fontFamily: fonts.display, fontSize: 26, lineHeight: 30, letterSpacing: -0.39, color: colors.ink, ...tabular },
-  totalsKcalLabel: { fontFamily: fonts.semibold, fontSize: 10.5, lineHeight: 13, color: colors.mute },
   totalsUnit: { fontFamily: fonts.medium, fontSize: 12, lineHeight: 16, color: colors.mute },
   link: { fontFamily: fonts.bold, fontSize: 14, lineHeight: 20, color: colors.green },
   linkSmall: { fontFamily: fonts.bold, fontSize: 13, lineHeight: 18, color: colors.green },
