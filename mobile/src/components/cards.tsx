@@ -85,35 +85,34 @@ function arcPath(center: number, r: number, from: number, to: number): string {
 }
 
 function TotalsRing({ totals }: { totals: Totals }) {
-  const { ring, stroke, gap } = sizes.totalsCard;
+  const { ring, stroke, least, overlap } = sizes.totalsCard;
   const r = (ring - stroke) / 2;
   const center = ring / 2;
   const shares = MACROS.map((macro) => totals[macro.key] * KCAL_PER_GRAM[macro.key]);
   const sum = shares.reduce((running, share) => running + share, 0);
-  const shown = MACROS.map((macro, index) => ({ color: macro.color, span: sum > 0 ? (360 * shares[index]) / sum : 0 }));
-  const drawn = shown.filter((part) => part.span > 0);
-  let start = 0;
+  const spans = shares.map((share) => (share > 0 ? Math.max((360 * share) / sum, least) : 0));
+  const largest = spans.indexOf(Math.max(...spans));
+  spans[largest] += 360 - spans.reduce((running, span) => running + span, 0);
+  const starts = spans.map((_, index) => spans.slice(0, index).reduce((running, span) => running + span, 0));
+  const parts = MACROS.map((macro, index) => ({ color: macro.color, from: starts[index] })).filter(
+    (_, index) => shares[index] > 0,
+  );
+  const last = parts.length - 1;
   return (
     <Svg width={ring} height={ring} accessible={false}>
-      <Circle cx={center} cy={center} r={r} fill="none" stroke={colors.track} strokeWidth={stroke} />
-      {drawn.length === 1 ? (
-        <Circle cx={center} cy={center} r={r} fill="none" stroke={drawn[0].color} strokeWidth={stroke} />
+      {parts.length <= 1 ? (
+        <Circle cx={center} cy={center} r={r} fill="none" stroke={parts[0]?.color ?? colors.track} strokeWidth={stroke} />
       ) : (
-        shown.map((part) => {
-          const from = start + gap / 2;
-          const to = start + part.span - gap / 2;
-          start += part.span;
-          return to > from ? (
-            <Path
-              key={part.color}
-              d={arcPath(center, r, from, to)}
-              fill="none"
-              stroke={part.color}
-              strokeWidth={stroke}
-              strokeLinecap="round"
-            />
-          ) : null;
-        })
+        // Each part runs a little on beneath the next one, so every joint is one clean edge over solid colour.
+        parts.map((part, index) => (
+          <Path
+            key={part.color}
+            d={arcPath(center, r, index === 0 ? -overlap : part.from, index === last ? 360 : parts[index + 1].from + overlap)}
+            fill="none"
+            stroke={part.color}
+            strokeWidth={stroke}
+          />
+        ))
       )}
     </Svg>
   );

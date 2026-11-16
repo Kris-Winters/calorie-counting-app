@@ -194,7 +194,7 @@ export const radius = {
 export const sizes = {
   pill: 38,
   totals: 44,
-  totalsCard: { height: 125, ring: 100, stroke: 9, gap: 15 },
+  totalsCard: { height: 125, ring: 100, stroke: 9, least: 12, overlap: 1 },
   composer: 52,
   send: 38,
   sheetGap: 24,
