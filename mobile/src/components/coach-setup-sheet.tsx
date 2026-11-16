@@ -145,11 +145,13 @@ export function CoachSetupSheet({ onChanged, onClosed }: { onChanged: () => void
       void finish();
       return;
     }
+    Keyboard.dismiss();
     setError(null);
     setAt(at + 1);
   };
 
   const back = () => {
+    Keyboard.dismiss();
     setError(null);
     setAt(Math.max(0, at - 1));
   };
