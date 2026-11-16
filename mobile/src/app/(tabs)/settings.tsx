@@ -65,9 +65,6 @@ export default function SettingsScreen() {
         <SettingsGroup label="Your diary">
           <ComingLaterRow icon="box" label="Back-up" about="Save your diary as a file" />
         </SettingsGroup>
-        <SettingsGroup label="Typing a meal">
-          <ComingLaterRow icon="sparkle" label="AI estimate" about="See if estimates work" />
-        </SettingsGroup>
         <View style={{ flex: 1, minHeight: spacing.md }} />
         {says !== null ? <BurgerSays size={sizes.burgerTrend}>{says}</BurgerSays> : null}
       </ScrollView>
