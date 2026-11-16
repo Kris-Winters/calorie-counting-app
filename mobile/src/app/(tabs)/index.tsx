@@ -15,6 +15,8 @@ import { Icon } from '@/components/icon';
 import { MicrosTile } from '@/components/micros-tile';
 import { DoneBar, NavBar, useNavBarHeight } from '@/components/nav-bar';
 import { ErrorState } from '@/components/screen-state';
+import { WeightSheet } from '@/components/weight-sheet';
+import { WeightTile } from '@/components/weight-tile';
 import type { DaySummary } from '@/domain/shared/DaySummary';
 import { trendWindow } from '@/helpers/calories-trend';
 import { burgerLine, type Metric } from '@/helpers/dashboard';
@@ -24,6 +26,7 @@ import { useDashboardLayout } from '@/helpers/use-dashboard-layout';
 import { useLoader } from '@/helpers/use-loader';
 import { mealService } from '@/setup/meal-service';
 import { sleepService } from '@/setup/sleep-service';
+import { weightService } from '@/setup/weight-service';
 import { colors, motion, shadows, sizes, spacing, type } from '@/theme';
 
 function chosenDay(key: string, today: Date): Date {
@@ -120,9 +123,11 @@ export default function DashboardScreen() {
   const [editing, setEditing] = useState(false);
   const [dragging, setDragging] = useState(false);
   const [adding, setAdding] = useState(false);
+  const [weighing, setWeighing] = useState(false);
   const { layout, notKept, show, keep } = useDashboardLayout();
   const caffeine = useLoader(`caffeine ${toDayKey(today)}`, () => mealService.caffeineCurve(today));
   const bedtime = useLoader('bedtime', () => sleepService.bedtime());
+  const weights = useLoader(`weights ${toDayKey(today)}`, () => weightService.weightTrend());
 
   const week = useLoader(`dashboard ${toDayKey(weekStart)}`, () => mealService.weekOverview(today));
   const trend = useLoader(`calories trend ${toDayKey(today)}`, () => {
@@ -171,6 +176,18 @@ export default function DashboardScreen() {
       if (key === 'micros') {
         const todaySummary = shown.find((summary) => isSameDay(summary.day, today));
         return <MicrosTile total={todaySummary?.total ?? null} onPress={() => router.push('/micros')} />;
+      }
+      if (key === 'weight') {
+        return (
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <WeightTile
+              trend={weights}
+              today={today}
+              onLog={() => setWeighing(true)}
+              onOpen={() => router.push('/body-weight')}
+            />
+          </View>
+        );
       }
       return (
         <CaffeineTile
@@ -265,6 +282,9 @@ export default function DashboardScreen() {
             added.current = false;
           }}
         />
+      ) : null}
+      {weighing && weights.data !== undefined ? (
+        <WeightSheet trend={weights.data} today={today} onSaved={weights.reload} onClosed={() => setWeighing(false)} />
       ) : null}
     </View>
   );

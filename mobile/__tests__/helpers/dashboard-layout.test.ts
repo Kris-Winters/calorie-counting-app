@@ -16,7 +16,7 @@ describe('defaultLayout', () => {
   it('shows every module, the week first', () => {
     const layout = defaultLayout();
 
-    expect(layout).toEqual(['week', 'trend', 'within', 'micros', 'caffeine']);
+    expect(layout).toEqual(['week', 'trend', 'within', 'micros', 'caffeine', 'weight']);
   });
 });
 
@@ -24,35 +24,41 @@ describe('readLayout', () => {
   it('gives the default when nothing was kept', () => {
     const layout = readLayout(null);
 
-    expect(layout).toEqual(['week', 'trend', 'within', 'micros', 'caffeine']);
+    expect(layout).toEqual(['week', 'trend', 'within', 'micros', 'caffeine', 'weight']);
   });
 
   it('gives the modules that were on, in the order they were kept', () => {
-    const layout = readLayout('{"on":["micros","week"],"off":["trend","within","caffeine"]}');
+    const layout = readLayout('{"on":["micros","week"],"off":["trend","within","caffeine","weight"]}');
 
     expect(layout).toEqual(['micros', 'week']);
   });
 
   it('keeps an empty Dashboard empty', () => {
-    const layout = readLayout('{"on":[],"off":["week","trend","within","micros","caffeine"]}');
+    const layout = readLayout('{"on":[],"off":["week","trend","within","micros","caffeine","weight"]}');
 
     expect(layout).toEqual([]);
   });
 
   it('puts a module that did not exist yet at the end', () => {
-    const layout = readLayout('{"on":["trend","week"],"off":["within","micros"]}');
+    const layout = readLayout('{"on":["trend","week"],"off":["within","micros","weight"]}');
 
     expect(layout).toEqual(['trend', 'week', 'caffeine']);
   });
 
+  it('puts body weight at the end of a Dashboard kept before it existed', () => {
+    const layout = readLayout('{"on":["week","micros"],"off":["trend","within","caffeine"]}');
+
+    expect(layout).toEqual(['week', 'micros', 'weight']);
+  });
+
   it('leaves out a module the app no longer has', () => {
-    const layout = readLayout('{"on":["week","streak","micros"],"off":["trend","within","caffeine"]}');
+    const layout = readLayout('{"on":["week","streak","micros"],"off":["trend","within","caffeine","weight"]}');
 
     expect(layout).toEqual(['week', 'micros']);
   });
 
   it('shows a module once when it was kept twice', () => {
-    const layout = readLayout('{"on":["week","micros","week"],"off":["trend","within","caffeine"]}');
+    const layout = readLayout('{"on":["week","micros","week"],"off":["trend","within","caffeine","weight"]}');
 
     expect(layout).toEqual(['week', 'micros']);
   });
@@ -60,13 +66,13 @@ describe('readLayout', () => {
   it('gives the default when what was kept cannot be read', () => {
     const layout = readLayout('{"on":["week"');
 
-    expect(layout).toEqual(['week', 'trend', 'within', 'micros', 'caffeine']);
+    expect(layout).toEqual(['week', 'trend', 'within', 'micros', 'caffeine', 'weight']);
   });
 
   it('gives the default when what was kept is not a layout', () => {
     const layout = readLayout('["week","micros"]');
 
-    expect(layout).toEqual(['week', 'trend', 'within', 'micros', 'caffeine']);
+    expect(layout).toEqual(['week', 'trend', 'within', 'micros', 'caffeine', 'weight']);
   });
 });
 
@@ -74,7 +80,7 @@ describe('writeLayout', () => {
   it('keeps what is on in its order, and what is off', () => {
     const kept = writeLayout(['micros', 'week']);
 
-    expect(kept).toBe('{"on":["micros","week"],"off":["trend","within","caffeine"]}');
+    expect(kept).toBe('{"on":["micros","week"],"off":["trend","within","caffeine","weight"]}');
   });
 });
 
@@ -82,7 +88,7 @@ describe('offModules', () => {
   it('gives the modules that are not on the Dashboard', () => {
     const off = offModules(['caffeine', 'week', 'trend']);
 
-    expect(off).toEqual(['within', 'micros']);
+    expect(off).toEqual(['within', 'micros', 'weight']);
   });
 });
 
@@ -169,6 +175,12 @@ describe('moduleWidth', () => {
     const width = moduleWidth('week', 375, 10);
 
     expect(width).toBe(375);
+  });
+
+  it('gives body weight half of the width, like the other half modules', () => {
+    const width = moduleWidth('weight', 375, 10);
+
+    expect(width).toBe(182);
   });
 
   it('gives a half module half of what is left beside the gap, in whole points', () => {
