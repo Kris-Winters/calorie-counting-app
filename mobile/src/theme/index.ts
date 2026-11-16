@@ -237,7 +237,7 @@ export const sizes = {
   navPill: { height: 50, item: 42, icon: 19, bottom: 24, aboveSafeArea: 6 },
   back: 38,
   screenTitleBar: 58,
-  dashboardChart: { area: 104, barSpace: 84, bar: 18, stub: 9, tick: 28, tickHeight: 3, tickRing: 1.5 },
+  dashboardChart: { area: 104, barSpace: 80, bar: 18, stub: 9, tick: 28, tickHeight: 3, tickRing: 1.5 },
   burgerDashboard: 44,
   tileRing: 16,
   segment: 40,
