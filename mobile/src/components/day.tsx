@@ -1,34 +1,63 @@
-import type { ReactNode } from 'react';
+import { Fragment, type ReactNode } from 'react';
 import { ActivityIndicator, Pressable, Text, TextInput, View } from 'react-native';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
 
 import type { Meal } from '@/domain/meal/Meal';
-import { formatCalories, formatTime } from '@/helpers/format';
+import type { Nutrition } from '@/domain/shared/Nutrition';
+import { formatCalories, formatTime, formatWholeGrams } from '@/helpers/format';
 import { colors, motion, radius, shadows, sizes, spacing, type } from '@/theme';
 
 import { PillButton, PressableScale } from './buttons';
-import { DottedLeader, PortionTag } from './cards';
+import { DottedLeader, MACROS, PortionTag, spokenTotals } from './cards';
 import { Icon } from './icon';
 
-function NoteLine({ name, portion = 1, kcal }: { name: string; portion?: number; kcal: ReactNode }) {
+function MacroLine({ totals, strong }: { totals: Pick<Nutrition, 'protein' | 'carbs' | 'fat'>; strong?: boolean }) {
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'baseline', paddingVertical: spacing.xs }}>
-      <Text style={[type.body, { flexShrink: 1 }]}>
-        <PortionTag portion={portion} />
-        {name}
-      </Text>
-      <DottedLeader lineHeight={type.body.lineHeight} />
-      {kcal}
+    <View style={{ flexDirection: 'row', alignItems: 'baseline' }}>
+      {MACROS.map((macro, index) => (
+        <Fragment key={macro.key}>
+          {index > 0 ? <Text style={[type.macroLineMute, { color: colors.faint, marginHorizontal: 5 }]}>·</Text> : null}
+          <Text style={[type.macroLineLetter, { color: macro.ink, marginRight: 2 }]}>{macro.letter}</Text>
+          <Text style={strong ? type.macroLine : type.macroLineMute}>{formatWholeGrams(totals[macro.key])}</Text>
+        </Fragment>
+      ))}
+    </View>
+  );
+}
+
+function NoteLine({
+  name,
+  portion = 1,
+  kcal,
+  macros,
+}: {
+  name: string;
+  portion?: number;
+  kcal: ReactNode;
+  macros?: ReactNode;
+}) {
+  return (
+    <View style={{ paddingTop: spacing.xs, paddingBottom: macros ? spacing.xxs : spacing.xs }}>
+      <View style={{ flexDirection: 'row', alignItems: 'baseline' }}>
+        <Text style={[type.body, { flexShrink: 1 }]}>
+          <PortionTag portion={portion} />
+          {name}
+        </Text>
+        <DottedLeader lineHeight={type.body.lineHeight} />
+        {kcal}
+      </View>
+      {macros}
     </View>
   );
 }
 
 export function MealNote({ meal, onPress, disabled }: { meal: Meal; onPress: () => void; disabled?: boolean }) {
   const time = formatTime(meal.eatenAt);
+  const total = meal.total();
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`Meal at ${time}, ${formatCalories(meal.total().calories)} kcal`}
+      accessibilityLabel={`Meal at ${time}, ${spokenTotals(total)}`}
       accessibilityHint="Opens the meal"
       disabled={disabled}
       onPress={onPress}
@@ -40,19 +69,30 @@ export function MealNote({ meal, onPress, disabled }: { meal: Meal; onPress: () 
         borderRadius: radius.pressed,
         backgroundColor: pressed ? colors.greenSoft : 'transparent',
       })}>
-      <Text style={[type.time, { marginBottom: 1 }]}>{time}</Text>
-      {meal.items.map((item) => (
-        <NoteLine
-          key={item.id.value}
-          name={item.name}
-          portion={item.portion}
-          kcal={
-            <Text style={type.bodyMute}>
-              <Text style={type.lineKcal}>{formatCalories(item.total().calories)}</Text> kcal
-            </Text>
-          }
-        />
-      ))}
+      <View style={{ flexDirection: 'row', alignItems: 'baseline', marginBottom: 1 }}>
+        <Text style={[type.time, { flex: 1 }]}>{time}</Text>
+        <MacroLine totals={total} strong />
+        <Text style={[type.mealKcal, { marginLeft: 10 }]}>
+          {formatCalories(total.calories)}
+          <Text style={type.totalsUnit}> kcal</Text>
+        </Text>
+      </View>
+      {meal.items.map((item) => {
+        const itemTotal = item.total();
+        return (
+          <NoteLine
+            key={item.id.value}
+            name={item.name}
+            portion={item.portion}
+            kcal={
+              <Text style={type.bodyMute}>
+                <Text style={type.lineKcal}>{formatCalories(itemTotal.calories)}</Text> kcal
+              </Text>
+            }
+            macros={<MacroLine totals={itemTotal} />}
+          />
+        );
+      })}
     </Pressable>
   );
 }

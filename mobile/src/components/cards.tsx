@@ -3,7 +3,7 @@ import { Pressable, type StyleProp, Text, type TextStyle, View, type ViewStyle }
 import Animated, { Extrapolation, interpolate, type SharedValue, useAnimatedStyle } from 'react-native-reanimated';
 import Svg, { Circle, Line, Path } from 'react-native-svg';
 
-import { formatCalories, formatGrams, formatPortion } from '@/helpers/format';
+import { formatCalories, formatWholeGrams, formatPortion } from '@/helpers/format';
 import { colors, fonts, radius, shadows, sizes, spacing, type } from '@/theme';
 
 import { MinusGlyph, SwipeToRemove, useSwipeRow } from './swipe-to-remove';
@@ -141,7 +141,7 @@ export function NutritionCard({ totals }: { totals: Totals }) {
             <Text style={[type.totalsName, { color: macro.ink }]}>{macro.label}</Text>
             <DottedLeader lineHeight={type.totalsName.lineHeight} />
             <Text selectable style={type.totals}>
-              {formatGrams(totals[macro.key])}
+              {formatWholeGrams(totals[macro.key])}
             </Text>
             <Text style={[type.totalsUnit, { marginLeft: 3 }]}>g</Text>
           </View>
@@ -178,7 +178,7 @@ export function spokenItemName(name: string, portion: number): string {
 }
 
 export function spokenTotals(totals: Totals): string {
-  const macros = MACROS.map((macro) => `${macro.label.toLowerCase()} ${formatGrams(totals[macro.key])} g`).join(', ');
+  const macros = MACROS.map((macro) => `${macro.label.toLowerCase()} ${formatWholeGrams(totals[macro.key])} g`).join(', ');
   return `${formatCalories(totals.calories)} kcal, ${macros}`;
 }
 
@@ -209,7 +209,7 @@ export function NutritionMeta({ nutrition }: { nutrition: Totals }) {
         <Text style={type.meta}> kcal</Text>
       </Text>
       {MACROS.map((macro) => (
-        <MacroCapsule key={macro.key} macro={macro} grams={formatGrams(nutrition[macro.key])} />
+        <MacroCapsule key={macro.key} macro={macro} grams={formatWholeGrams(nutrition[macro.key])} />
       ))}
     </View>
   );

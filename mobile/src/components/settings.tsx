@@ -3,7 +3,7 @@ import { Pressable, Text, View } from 'react-native';
 
 import type { Nutrition } from '@/domain/shared/Nutrition';
 import { formatBedtime } from '@/helpers/caffeine';
-import { formatCalories, formatGrams } from '@/helpers/format';
+import { formatCalories, formatWholeGrams } from '@/helpers/format';
 import { colors, fonts, radius, sizes, type } from '@/theme';
 
 import { Card, MACROS } from './cards';
@@ -69,7 +69,7 @@ function rowStyle(pressed: boolean) {
 }
 
 function spokenGoal(goal: Nutrition): string {
-  const macros = MACROS.map((macro) => `${macro.label.toLowerCase()} ${formatGrams(goal[macro.key])} grams`).join(', ');
+  const macros = MACROS.map((macro) => `${macro.label.toLowerCase()} ${formatWholeGrams(goal[macro.key])} grams`).join(', ');
   return `Daily goal, ${formatCalories(goal.calories)} kcal, ${macros}`;
 }
 
@@ -89,7 +89,7 @@ export function GoalRow({
     sub = MACROS.map((macro, index) => (
       <Text key={macro.key}>
         {index > 0 ? ' · ' : ''}
-        <Text style={[type.settingsSubLetter, { color: macro.ink }]}>{macro.letter}</Text> {formatGrams(goal[macro.key])}
+        <Text style={[type.settingsSubLetter, { color: macro.ink }]}>{macro.letter}</Text> {formatWholeGrams(goal[macro.key])}
         {index === MACROS.length - 1 ? ' g' : ''}
       </Text>
     ));

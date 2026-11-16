@@ -10,7 +10,7 @@ import { MICRONUTRIENT_KEYS, type MicronutrientKey } from '@/domain/shared/Micro
 import type { Nutrition } from '@/domain/shared/Nutrition';
 import { eatenAtFor } from '@/helpers/eaten-at';
 import { errorMessage } from '@/helpers/error-message';
-import { formatAmountInput, formatCalories, formatGrams, formatTime, parseNumberInput } from '@/helpers/format';
+import { formatAmountInput, formatCalories, formatWholeGrams, formatTime, parseNumberInput } from '@/helpers/format';
 import { mealService } from '@/setup/meal-service';
 import { productService } from '@/setup/product-service';
 import { colors, fonts, radius, shadows, sizes, spacing, type } from '@/theme';
@@ -489,7 +489,7 @@ function AmountTotals({ nutrition }: { nutrition: Nutrition | null }) {
       accessibilityLabel={
         nutrition === null
           ? 'Type the numbers and the amount'
-          : `${formatCalories(nutrition.calories)} kcal, ${MACROS.map((macro) => `${macro.label.toLowerCase()} ${formatGrams(nutrition[macro.key])} g`).join(', ')}`
+          : `${formatCalories(nutrition.calories)} kcal, ${MACROS.map((macro) => `${macro.label.toLowerCase()} ${formatWholeGrams(nutrition[macro.key])} g`).join(', ')}`
       }
       style={{
         height: sizes.totals,
@@ -513,7 +513,7 @@ function AmountTotals({ nutrition }: { nutrition: Nutrition | null }) {
           nutrition === null ? (
             <EmptyCapsule key={macro.key} macro={macro} last={index === MACROS.length - 1} />
           ) : (
-            <MacroCapsule key={macro.key} macro={macro} grams={formatGrams(nutrition[macro.key])} />
+            <MacroCapsule key={macro.key} macro={macro} grams={formatWholeGrams(nutrition[macro.key])} />
           ),
         )}
       </View>

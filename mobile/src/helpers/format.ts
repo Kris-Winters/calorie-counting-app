@@ -68,10 +68,6 @@ export function formatCalories(calories: number): string {
   return groupThousands(Math.round(calories));
 }
 
-export function formatGrams(grams: number): string {
-  return String(Math.round(grams * 10) / 10);
-}
-
 function wholeGrams(grams: number): number {
   // A sum of decimals carries float noise (0.1 + 4.6 + 2.8 = 7.499999999999999); clear it before rounding.
   return Math.round(Math.round(grams * 1_000_000) / 1_000_000);
