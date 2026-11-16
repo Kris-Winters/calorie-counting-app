@@ -137,13 +137,13 @@ export function MicrosList({
               alignItems: 'center',
               gap: 10,
               borderTopWidth: index === 0 ? 0 : 1,
-              borderTopColor: colors.soft,
+              borderTopColor: colors.line,
             }}>
             <Text numberOfLines={1} style={[type.microRowName, { flex: 1 }]}>
               {item.label}
             </Text>
             <Spark bars={bars} pickedIndex={pickedIndex} />
-            <Text numberOfLines={1} style={[type.microRowAmount, { width: 78, textAlign: 'right' }]}>
+            <Text numberOfLines={1} style={[type.microRowAmountStrong, { width: 78, textAlign: 'right' }]}>
               <Text style={amount === null ? { color: colors.microNone } : null}>
                 {amount === null ? '–' : formatDayAmount(amount)}
               </Text>

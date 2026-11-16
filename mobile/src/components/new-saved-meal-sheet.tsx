@@ -5,7 +5,7 @@ import Animated, { FadeIn, ReduceMotion } from 'react-native-reanimated';
 import { ItemDraft } from '@/domain/shared/ItemDraft';
 import { errorMessage } from '@/helpers/error-message';
 import { savedMealService } from '@/setup/saved-meal-service';
-import { colors, motion, spacing, type } from '@/theme';
+import { colors, fonts, motion, spacing, type } from '@/theme';
 
 import { SheetIntro } from './burger';
 import { PillButton, TextButton } from './buttons';
@@ -75,7 +75,7 @@ export function NewSavedMealSheet({ onClosed }: { onClosed: () => void }) {
             value={name}
             onChangeText={setName}
             placeholder="Give it a name"
-            placeholderTextColor={colors.mute}
+            placeholderTextColor={colors.placeholder}
             multiline
             submitBehavior="blurAndSubmit"
             returnKeyType="done"
@@ -109,7 +109,7 @@ export function NewSavedMealSheet({ onClosed }: { onClosed: () => void }) {
         {items.length === 0 ? (
           <Animated.View entering={FadeIn.duration(motion.fade).reduceMotion(ReduceMotion.System)}>
             <Card style={{ paddingVertical: 14, paddingHorizontal: spacing.md, marginBottom: spacing.sm }}>
-              <Text style={type.bodyMute}>No items yet. It needs at least one.</Text>
+              <Text style={[type.bodyMute, { fontFamily: fonts.medium }]}>No items yet. It needs at least one.</Text>
             </Card>
           </Animated.View>
         ) : null}

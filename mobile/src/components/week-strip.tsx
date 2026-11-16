@@ -192,7 +192,7 @@ function Ring({ state, selected }: { state: RingState; selected: boolean }) {
         cy={CENTER}
         r={RADIUS}
         fill={selected ? colors.surface : 'none'}
-        stroke={state.kind === 'noGoal' ? 'none' : selected ? colors.surface : colors.soft}
+        stroke={state.kind === 'noGoal' ? 'none' : selected ? colors.surface : colors.track}
         strokeWidth={sizes.ringStroke}
       />
       {state.kind === 'noGoal'
@@ -272,7 +272,7 @@ function DayCell({
       <View style={{ width: sizes.ring, height: sizes.ring }}>
         <Ring state={ringState(summary, future)} selected={selected} />
         <View style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center' }]}>
-          <Text style={[type.ringDay, future ? { color: colors.mute } : null]}>{day.getDate()}</Text>
+          <Text style={[type.ringDay, future ? { color: colors.faint } : null]}>{day.getDate()}</Text>
         </View>
       </View>
     </Pressable>

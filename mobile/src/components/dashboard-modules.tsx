@@ -33,6 +33,7 @@ import {
 } from '@/helpers/dashboard-layout';
 import { colors, motion, radius, shadows, sizes, spacing, type } from '@/theme';
 
+import { Bowl } from './bowl';
 import { PressableScale } from './buttons';
 import { Icon } from './icon';
 import { MinusGlyph } from './swipe-to-remove';
@@ -292,6 +293,18 @@ function AddModuleCard({ width, moving, onPress }: { width: number; moving: bool
   );
 }
 
+function EmptyBowl({ width }: { width: number }) {
+  const bowl = sizes.bowlDashboard;
+  return (
+    <Animated.View
+      entering={APPEAR}
+      exiting={LEAVE}
+      style={{ width, alignItems: 'center', paddingTop: bowl.top, pointerEvents: 'none' }}>
+      <Bowl width={bowl.width} height={bowl.height} />
+    </Animated.View>
+  );
+}
+
 function announce(message: string) {
   AccessibilityInfo.announceForAccessibility(message);
 }
@@ -518,6 +531,7 @@ export function DashboardModules({
           </Module>
         ))}
         {canAdd ? <AddModuleCard width={width} moving={editing} onPress={onAdd} /> : null}
+        {layout.length === 0 ? <EmptyBowl width={width} /> : null}
         {drag !== null ? (
           <Lifted drag={drag} dragX={dragX} dragY={dragY} lift={lift}>
             {renderModule(drag.key)}

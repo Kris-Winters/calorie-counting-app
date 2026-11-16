@@ -8,7 +8,7 @@ import type { SavedMeal } from '@/domain/saved-meal/SavedMeal';
 import type { SavedMealId } from '@/domain/saved-meal/SavedMealId';
 import { errorMessage } from '@/helpers/error-message';
 import { savedMealService } from '@/setup/saved-meal-service';
-import { colors, motion, spacing, type } from '@/theme';
+import { colors, fonts, motion, spacing, type } from '@/theme';
 import { useLoader } from '@/helpers/use-loader';
 
 import { CloseButton, TextButton } from './buttons';
@@ -177,7 +177,7 @@ export function SavedMealSheet({ savedMealId, onClosed }: { savedMealId: SavedMe
                 }}
                 onEndEditing={() => commitName(savedMeal)}
                 placeholder={name}
-                placeholderTextColor={colors.mute}
+                placeholderTextColor={colors.placeholder}
                 multiline
                 submitBehavior="blurAndSubmit"
                 returnKeyType="done"
@@ -222,8 +222,8 @@ export function SavedMealSheet({ savedMealId, onClosed }: { savedMealId: SavedMe
             <View style={{ flex: 1, minHeight: spacing.lg }} />
             {confirming ? (
               <Card style={{ paddingTop: 14, paddingHorizontal: spacing.md, paddingBottom: spacing.xs }}>
-                <Text style={type.label}>Delete {name}?</Text>
-                <Text style={[type.bodyMute, { marginTop: spacing.xs }]}>
+                <Text style={[type.label, { fontFamily: fonts.bold }]}>Delete {name}?</Text>
+                <Text style={[type.bodyMute, { fontFamily: fonts.medium, marginTop: spacing.xs }]}>
                   It leaves your saved meals. Meals you logged with it stay in your diary.
                 </Text>
                 <View style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: 6, marginTop: spacing.xs }}>

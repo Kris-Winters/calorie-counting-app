@@ -241,7 +241,7 @@ function MacroPill({
           style={{ position: 'absolute', top: 0, bottom: 0, left: 0, width: `${filled * 100}%`, backgroundColor: TINTS[macro.key] }}
         />
       )}
-      <Text style={[type.stripPill, { color: over ? colors.ink : macro.color }]}>{macro.letter}</Text>
+      <Text style={[type.stripPill, { color: over ? colors.ink : macro.ink }]}>{macro.letter}</Text>
       <Text style={type.stripPill}>{number}</Text>
     </View>
   );
@@ -351,7 +351,7 @@ function Strip({ summary, isToday, inset = false }: { summary: DaySummary; isTod
   const { total, goal } = summary;
   const padding = inset ? PADDING.inset : PADDING.card;
   const pillTrack = inset ? colors.surface : colors.goalPillTrack;
-  const barTrack = inset ? colors.insetStripTrack : colors.soft;
+  const barTrack = inset ? colors.insetStripTrack : colors.track;
   const kcal = kcalOf(total, goal, isToday, showing);
   const opened = open && goal !== null;
   return (

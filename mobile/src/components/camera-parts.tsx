@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeIn, FadeInDown, ReduceMotion, useReducedMotion } from 'react-native-reanimated';
 
-import { colors, gradients, motion, radius, shadows, sizes, spacing, type } from '@/theme';
+import { colors, motion, radius, shadows, sizes, spacing, type } from '@/theme';
 
 import { Burger } from './burger';
 import { PressableScale } from './buttons';
@@ -166,7 +166,7 @@ export function TrayAction({ label, onPress, tone = 'green' }: { label: string; 
         borderRadius: radius.full,
         alignItems: 'center',
         justifyContent: 'center',
-        backgroundColor: tone === 'green' ? colors.greenSoft : colors.soft,
+        backgroundColor: tone === 'green' ? colors.greenSoft : colors.chipTrack,
       }}>
       <Text style={[type.trayAction, tone === 'plain' ? { color: colors.ink } : null]}>{label}</Text>
     </PressableScale>
@@ -311,7 +311,6 @@ export function UnknownSheet({
           borderTopLeftRadius: radius.sheet,
           borderTopRightRadius: radius.sheet,
           backgroundColor: colors.sheet,
-          backgroundImage: gradients.sheet,
         }}>
         <View
           style={{

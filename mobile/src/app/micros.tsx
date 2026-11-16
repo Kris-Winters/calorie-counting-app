@@ -6,11 +6,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MicrosDayPicker, MicrosList } from '@/components/micros-week';
 import { BackButton } from '@/components/nav-bar';
 import { ErrorState, LoadingState } from '@/components/screen-state';
-import { Scribbles } from '@/components/scribbles';
 import { fromDayKey, startOfDay, startOfWeek, toDayKey } from '@/helpers/format';
 import { useLoader } from '@/helpers/use-loader';
 import { mealService } from '@/setup/meal-service';
-import { colors, gradients, motion, sizes, spacing, type } from '@/theme';
+import { colors, motion, sizes, spacing, type } from '@/theme';
 
 const BOTTOM_GAP = 22;
 
@@ -30,8 +29,7 @@ export default function MicrosScreen() {
   const picked = pickedDay(pickedKey, weekStart, today);
 
   return (
-    <View style={{ flex: 1, backgroundColor: colors.page, backgroundImage: gradients.page }}>
-      <Scribbles />
+    <View style={{ flex: 1, backgroundColor: colors.page }}>
       <View
         style={{
           height: insets.top + sizes.screenTitleBar,

@@ -10,7 +10,7 @@ import { colors, fonts, motion, radius, shadows, sizes, spacing, type } from '@/
 
 import { Burger } from './burger';
 import { TextButton } from './buttons';
-import { ErrorText, MACROS, spokenTotals, totalOf } from './cards';
+import { ErrorText, MacroCapsule, MACROS, spokenTotals, totalOf } from './cards';
 import { Icon } from './icon';
 import { LoadingState } from './screen-state';
 
@@ -134,7 +134,7 @@ export function QuickSavedMeals({
                 <View
                   style={{
                     borderTopWidth: 1,
-                    borderTopColor: colors.soft,
+                    borderTopColor: colors.line,
                     paddingVertical: spacing.xxs,
                   }}>
                   <TextButton label="All saved meals ›" size="sm" align="center" onPress={onOpenAll} disabled={busy} />
@@ -181,7 +181,7 @@ function QuickRow({
         paddingRight: spacing.sm,
         borderRadius: radius.quickRow,
         borderTopWidth: first || pressed ? 0 : 1,
-        borderTopColor: colors.soft,
+        borderTopColor: colors.line,
         marginTop: !first && pressed ? 1 : 0,
         backgroundColor: pressed ? colors.greenSoft : colors.surface,
         opacity: disabled && !pressed ? 0.55 : 1,
@@ -190,17 +190,14 @@ function QuickRow({
         <Text numberOfLines={1} style={type.itemName}>
           {savedMeal.name}
         </Text>
-        <View style={{ flexDirection: 'row', columnGap: 9, marginTop: spacing.xxs }}>
+        <View style={{ flexDirection: 'row', columnGap: 5, marginTop: spacing.xxs }}>
           {MACROS.map((macro) => (
-            <Text key={macro.key} style={type.meta}>
-              <Text style={[type.metaLetter, { color: macro.color }]}>{macro.letter}:</Text>{' '}
-              {formatWholeGrams(total[macro.key])}g
-            </Text>
+            <MacroCapsule key={macro.key} macro={macro} grams={formatWholeGrams(total[macro.key])} />
           ))}
         </View>
       </View>
       <Text style={type.small}>
-        <Text style={type.value}>{formatCalories(total.calories)}</Text> kcal
+        <Text style={[type.value, { color: colors.ink2 }]}>{formatCalories(total.calories)}</Text> kcal
       </Text>
       <View
         style={{

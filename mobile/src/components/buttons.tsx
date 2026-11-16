@@ -65,6 +65,8 @@ export function PillButton({
   busy?: boolean;
 }) {
   const go = variant === 'go';
+  const pale = go && disabled === true;
+  const ink = pale ? colors.onGreenPale : go ? colors.onGreen : colors.ink;
   return (
     <PressableScale
       label={label}
@@ -81,12 +83,13 @@ export function PillButton({
         alignItems: 'center',
         justifyContent: 'center',
         gap: icon ? 6 : spacing.sm,
-        backgroundColor: go ? colors.green : colors.surface,
-        boxShadow: go ? shadows.go : shadows.card,
+        backgroundColor: pale ? colors.greenPale : go ? colors.green : colors.surface,
+        boxShadow: pale ? undefined : go ? shadows.go : shadows.card,
+        ...(pale ? { opacity: 1 } : null),
       }}>
       {busy ? <ActivityIndicator size="small" color={go ? colors.onGreen : colors.green} /> : null}
-      {icon ? <Icon name={icon} size={17} color={go ? colors.onGreen : colors.green} /> : null}
-      <Text style={[type.label, { color: go ? colors.onGreen : colors.ink }]}>{label}</Text>
+      {icon ? <Icon name={icon} size={17} color={pale || go ? ink : colors.green} /> : null}
+      <Text style={[type.label, { color: ink }]}>{label}</Text>
     </PressableScale>
   );
 }
@@ -106,7 +109,7 @@ export function CloseButton({ onPress, disabled }: { onPress: () => void; disabl
         backgroundColor: colors.surface,
         boxShadow: shadows.card,
       }}>
-      <Text style={type.close}>×</Text>
+      <Icon name="close" size={20} color={colors.ink} />
     </PressableScale>
   );
 }

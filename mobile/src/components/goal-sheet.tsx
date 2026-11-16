@@ -16,13 +16,13 @@ import { errorMessage } from '@/helpers/error-message';
 import { addDays, formatCalories, formatGrams, formatNumberInput, parseNumberInput, startOfDay } from '@/helpers/format';
 import { macroCalories } from '@/helpers/macro-split';
 import { goalService } from '@/setup/goal-service';
-import { colors, motion, sizes, spacing, type } from '@/theme';
+import { colors, fonts, motion, sizes, spacing, type } from '@/theme';
 import { useLoader } from '@/helpers/use-loader';
 
 import { SheetIntro } from './burger';
 import { PillButton, TextButton } from './buttons';
 import { Card, Dot, ErrorText, MACROS, SectionLabel } from './cards';
-import { Flame } from './icon';
+import { KcalMark } from './icon';
 import { ErrorState, LoadingState } from './screen-state';
 import { Sheet, SheetHeader } from './sheet';
 
@@ -42,7 +42,7 @@ const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 const ROWS: readonly Row[] = [
-  { key: 'calories', label: 'Calories', unit: 'kcal', marker: <Flame size={MARKER_WIDTH} />, widest: '99 999' },
+  { key: 'calories', label: 'Calories', unit: 'kcal', marker: <KcalMark size={MARKER_WIDTH} />, widest: '99 999' },
   ...MACROS.map((macro) => ({
     key: macro.key,
     label: macro.label,
@@ -70,7 +70,7 @@ function Unseen({
       accessible={false}
       importantForAccessibility="no"
       onLayout={onLayout}
-      style={[type.value, { opacity: 0 }, style]}>
+      style={[type.value, { fontFamily: fonts.bold, opacity: 0 }, style]}>
       {children}
     </Text>
   );
@@ -253,7 +253,7 @@ export function GoalSheet({ onChanged, onClosed }: { onChanged: () => void; onCl
                   style={{
                     paddingHorizontal: spacing.md,
                     borderBottomWidth: index < ROWS.length - 1 ? 1 : 0,
-                    borderColor: colors.soft,
+                    borderColor: colors.track,
                   }}>
                   <Unseen
                     style={{ position: 'absolute', paddingLeft: spacing.xs }}
@@ -265,7 +265,7 @@ export function GoalSheet({ onChanged, onClosed }: { onChanged: () => void; onCl
                   </Unseen>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: ROW_GAP, minHeight: sizes.touch }}>
                     {row.marker}
-                    <Text style={[type.bodyMedium, { flex: 1 }]}>{row.label}</Text>
+                    <Text style={[type.bodyMedium, { flex: 1, color: colors.ink2 }]}>{row.label}</Text>
                     {was !== null ? (
                       <Animated.Text
                         entering={FadeIn.duration(motion.fade)}
@@ -316,6 +316,7 @@ export function GoalSheet({ onChanged, onClosed }: { onChanged: () => void; onCl
                               ...(inputWidth === undefined ? { left: 1 } : { width: inputWidth }),
                               padding: 0,
                               textAlign: 'right',
+                              fontFamily: fonts.bold,
                               color: isFocused ? colors.green : colors.ink,
                             },
                           ]}
@@ -344,7 +345,7 @@ export function GoalSheet({ onChanged, onClosed }: { onChanged: () => void; onCl
               accessible
               accessibilityLabel={`Counts from today, ${shortDate(today)}`}
               style={{ minHeight: sizes.touch, flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing.md }}>
-              <Text style={[type.bodyMedium, { flex: 1 }]}>Counts from</Text>
+              <Text style={[type.bodyMedium, { flex: 1, color: colors.ink2 }]}>Counts from</Text>
               <Text style={type.value}>Today</Text>
               <Text style={[type.valueMute, { marginLeft: 5 }]}>{shortDate(today)}</Text>
             </View>

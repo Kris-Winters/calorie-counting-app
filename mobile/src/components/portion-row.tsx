@@ -55,6 +55,7 @@ export function PortionRow({ portion, onChange, disabled, hint }: PortionRowProp
           borderRadius: radius.portionTrack,
           borderCurve: 'continuous',
           backgroundColor: colors.soft,
+          boxShadow: shadows.field,
         }}>
         {CHOICES.map((choice) => (
           <Choice
@@ -239,6 +240,7 @@ function StepButton({
           alignItems: 'center',
           justifyContent: 'center',
           backgroundColor: pressed && !disabled ? colors.divider : colors.soft,
+          boxShadow: shadows.field,
           transform: [{ scale: pressed && !disabled ? 0.92 : 1 }],
           transitionProperty: ['transform', 'backgroundColor'],
           transitionDuration: motion.press,

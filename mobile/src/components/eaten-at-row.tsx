@@ -42,7 +42,7 @@ export function EatenAtRow({ value, onChange, disabled }: Props) {
           paddingLeft: spacing.md,
           paddingRight: spacing.sm,
         }}>
-        <Text style={[type.bodyMedium, { flex: 1 }]}>Eaten</Text>
+        <Text style={[type.bodyMedium, { flex: 1, color: colors.ink2 }]}>Eaten</Text>
         {process.env.EXPO_OS === 'ios' ? (
           <View style={{ flexDirection: 'row', gap: spacing.sm, paddingVertical: spacing.sm }}>
             <DateTimePicker

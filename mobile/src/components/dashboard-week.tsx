@@ -9,7 +9,7 @@ import { formatCalories, formatLongDay, formatWholeGrams, isSameDay } from '@/he
 import { macroSplit } from '@/helpers/macro-split';
 import { colors, motion, radius, sizes, type } from '@/theme';
 
-import { Card, Dot, MACROS } from './cards';
+import { Card, Dash, Dot, MACROS } from './cards';
 import { GoalStrip } from './goal-card';
 
 const CHART = sizes.dashboardChart;
@@ -123,7 +123,7 @@ function Chip({
           paddingRight: 11,
           flexDirection: 'row',
           alignItems: 'center',
-          gap: 6,
+          gap: 3,
           borderRadius: 14,
           borderCurve: 'continuous',
           backgroundColor: selected ? tint : pressed ? colors.soft : colors.chipTrack,
@@ -132,7 +132,7 @@ function Chip({
           transitionDuration: motion.press,
           transitionTimingFunction: BAR_EASING,
         }}>
-        <Dot color={color} size={7} />
+        <Dash color={color} />
         <Text numberOfLines={1} style={selected ? type.chipOn : type.chip}>
           {label}
         </Text>
@@ -150,7 +150,7 @@ function Stub() {
         borderRadius: 5,
         borderWidth: 1.5,
         borderStyle: 'dashed',
-        borderColor: colors.divider,
+        borderColor: colors.chartMark,
       }}
     />
   );
@@ -222,7 +222,7 @@ function Column({
               alignItems: 'center',
               justifyContent: 'flex-end',
               borderBottomWidth: 1,
-              borderBottomColor: colors.soft,
+              borderBottomColor: colors.line,
             }}>
             {bar.kind === 'none' ? (
               <Stub />

@@ -7,16 +7,17 @@ import { formatCalories, formatTime } from '@/helpers/format';
 import { colors, motion, radius, shadows, sizes, spacing, type } from '@/theme';
 
 import { PillButton, PressableScale } from './buttons';
-import { PortionTag } from './cards';
+import { DottedLeader, PortionTag } from './cards';
 import { Icon } from './icon';
 
 function NoteLine({ name, portion = 1, kcal }: { name: string; portion?: number; kcal: ReactNode }) {
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: spacing.md, paddingVertical: spacing.xs }}>
-      <Text style={[type.body, { flex: 1 }]}>
+    <View style={{ flexDirection: 'row', alignItems: 'baseline', paddingVertical: spacing.xs }}>
+      <Text style={[type.body, { flexShrink: 1 }]}>
         <PortionTag portion={portion} />
         {name}
       </Text>
+      <DottedLeader lineHeight={type.body.lineHeight} />
       {kcal}
     </View>
   );
@@ -105,7 +106,7 @@ function ClockButton({ onPress, disabled }: { onPress: () => void; disabled: boo
           justifyContent: 'center',
           backgroundColor: colors.soft,
         }}>
-        <Icon name="clock" size={19} color={colors.ink} />
+        <Icon name="clock" size={19} color={colors.ink2} />
       </View>
     </PressableScale>
   );
@@ -193,7 +194,7 @@ function SavedMealsButton({ open, onPress, disabled }: { open: boolean; onPress:
         backgroundColor: open ? colors.greenSoft : colors.soft,
         opacity: disabled ? 0.45 : pressed ? 0.6 : 1,
       })}>
-      <Icon name="bookmark" size={19} color={open ? colors.green : colors.ink} filled={open} />
+      <Icon name="bookmark" size={19} color={open ? colors.green : colors.ink2} filled={open} />
     </Pressable>
   );
 }
@@ -205,6 +206,7 @@ const sendStyle = {
   alignItems: 'center',
   justifyContent: 'center',
   backgroundColor: colors.green,
+  boxShadow: shadows.go,
 } as const;
 
 export function Composer({
@@ -257,7 +259,7 @@ export function Composer({
           value={value}
           onChangeText={onChangeText}
           placeholder={busy ? 'Chewing on it…' : namesDay ? undefined : 'Tell me what you ate…'}
-          placeholderTextColor={colors.mute}
+          placeholderTextColor={colors.placeholder}
           multiline
           submitBehavior="submit"
           returnKeyType="send"
@@ -280,7 +282,7 @@ export function Composer({
             accessibilityElementsHidden
             importantForAccessibility="no-hide-descendants"
             style={{ position: 'absolute', top: 0, left: 0, right: 0, paddingVertical: 9 }}>
-            <Text numberOfLines={1} style={type.bodyMute}>
+            <Text numberOfLines={1} style={[type.body, { color: colors.placeholder }]}>
               Add to <Text style={type.composerDay}>{logsTo}</Text>…
             </Text>
           </View>

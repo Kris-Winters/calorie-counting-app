@@ -1,19 +1,19 @@
 import { type ReactNode, useState } from 'react';
 import { Pressable, type StyleProp, Text, type TextStyle, View, type ViewStyle } from 'react-native';
 import Animated, { Extrapolation, interpolate, type SharedValue, useAnimatedStyle } from 'react-native-reanimated';
+import Svg, { Circle, Line, Path } from 'react-native-svg';
 
 import { formatCalories, formatGrams, formatPortion } from '@/helpers/format';
-import { colors, fonts, radius, shadows, spacing, type } from '@/theme';
+import { colors, fonts, radius, shadows, sizes, spacing, type } from '@/theme';
 
-import { Flame } from './icon';
 import { MinusGlyph, SwipeToRemove, useSwipeRow } from './swipe-to-remove';
 
 type Totals = { calories: number; protein: number; carbs: number; fat: number };
 
 export const MACROS = [
-  { key: 'protein', label: 'Protein', letter: 'P', color: colors.protein },
-  { key: 'carbs', label: 'Carbs', letter: 'C', color: colors.carbs },
-  { key: 'fat', label: 'Fat', letter: 'F', color: colors.fat },
+  { key: 'protein', label: 'Protein', letter: 'P', color: colors.protein, ink: colors.proteinInk, tint: colors.proteinChip },
+  { key: 'carbs', label: 'Carbs', letter: 'C', color: colors.carbs, ink: colors.carbsInk, tint: colors.carbsChip },
+  { key: 'fat', label: 'Fat', letter: 'F', color: colors.fat, ink: colors.fatInk, tint: colors.fatChip },
 ] as const;
 
 export function Card({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
@@ -40,26 +40,107 @@ export function Dot({ color, size }: { color: string; size: number }) {
   return <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: color }} />;
 }
 
-export function NutritionCard({ totals }: { totals: Totals }) {
+export function Dash({ color }: { color: string }) {
+  const { width, height } = sizes.macroDash;
+  return <View style={{ width, height, borderRadius: height / 2, backgroundColor: color }} />;
+}
+
+export function DottedLeader({ lineHeight, lift = 8 }: { lineHeight: number; lift?: number }) {
   return (
-    <Card style={{ paddingTop: spacing.md, paddingHorizontal: 18, paddingBottom: 14 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
-        <Flame size={30} />
-        <Text selectable style={type.bigNumber}>
-          {formatCalories(totals.calories)}
-        </Text>
-        <Text style={[type.bodyMute, { marginLeft: spacing.xs }]}>kcal in total</Text>
+    <View
+      accessible={false}
+      importantForAccessibility="no-hide-descendants"
+      style={{
+        flex: 1,
+        alignSelf: 'flex-start',
+        height: lineHeight,
+        justifyContent: 'flex-end',
+        paddingBottom: lift,
+        marginHorizontal: spacing.sm,
+      }}>
+      <Svg height={2} width="100%">
+        <Line
+          x1={1}
+          y1={1}
+          x2="100%"
+          y2={1}
+          stroke={colors.leader}
+          strokeWidth={2}
+          strokeDasharray="0.01 4"
+          strokeLinecap="round"
+        />
+      </Svg>
+    </View>
+  );
+}
+
+const KCAL_PER_GRAM = { protein: 4, carbs: 4, fat: 9 } as const;
+
+function arcPath(center: number, r: number, from: number, to: number): string {
+  const point = (angle: number) => {
+    const rad = ((angle - 90) * Math.PI) / 180;
+    return `${(center + r * Math.cos(rad)).toFixed(2)} ${(center + r * Math.sin(rad)).toFixed(2)}`;
+  };
+  return `M${point(from)}A${r} ${r} 0 ${to - from > 180 ? 1 : 0} 1 ${point(to)}`;
+}
+
+function TotalsRing({ totals }: { totals: Totals }) {
+  const { ring, stroke, gap } = sizes.totalsCard;
+  const r = (ring - stroke) / 2;
+  const center = ring / 2;
+  const shares = MACROS.map((macro) => totals[macro.key] * KCAL_PER_GRAM[macro.key]);
+  const sum = shares.reduce((running, share) => running + share, 0);
+  const shown = MACROS.map((macro, index) => ({ color: macro.color, span: sum > 0 ? (360 * shares[index]) / sum : 0 }));
+  const drawn = shown.filter((part) => part.span > 0);
+  let start = 0;
+  return (
+    <Svg width={ring} height={ring} accessible={false}>
+      <Circle cx={center} cy={center} r={r} fill="none" stroke={colors.track} strokeWidth={stroke} />
+      {drawn.length === 1 ? (
+        <Circle cx={center} cy={center} r={r} fill="none" stroke={drawn[0].color} strokeWidth={stroke} />
+      ) : (
+        shown.map((part) => {
+          const from = start + gap / 2;
+          const to = start + part.span - gap / 2;
+          start += part.span;
+          return to > from ? (
+            <Path
+              key={part.color}
+              d={arcPath(center, r, from, to)}
+              fill="none"
+              stroke={part.color}
+              strokeWidth={stroke}
+              strokeLinecap="round"
+            />
+          ) : null;
+        })
+      )}
+    </Svg>
+  );
+}
+
+export function NutritionCard({ totals }: { totals: Totals }) {
+  const { height, ring } = sizes.totalsCard;
+  return (
+    <Card style={{ height, flexDirection: 'row', alignItems: 'center', paddingLeft: 18, paddingRight: 18, gap: 22 }}>
+      <View style={{ width: ring, height: ring }}>
+        <TotalsRing totals={totals} />
+        <View style={{ position: 'absolute', inset: 0, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 14 }}>
+          <Text selectable numberOfLines={1} adjustsFontSizeToFit style={type.totalsKcal}>
+            {formatCalories(totals.calories)}
+          </Text>
+          <Text style={[type.totalsKcalLabel, { marginTop: 2 }]}>kcal in total</Text>
+        </View>
       </View>
-      <View style={{ flexDirection: 'row', marginTop: 14 }}>
+      <View style={{ flex: 1, gap: 7 }}>
         {MACROS.map((macro) => (
-          <View key={macro.key} style={{ flex: 1, alignItems: 'center' }}>
-            <Text selectable style={type.statValue}>
-              {formatGrams(totals[macro.key])} g
+          <View key={macro.key} style={{ flexDirection: 'row', alignItems: 'baseline' }}>
+            <Text style={[type.totalsName, { color: macro.ink }]}>{macro.label}</Text>
+            <DottedLeader lineHeight={type.totalsName.lineHeight} />
+            <Text selectable style={type.totals}>
+              {formatGrams(totals[macro.key])}
             </Text>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 3 }}>
-              <Dot color={macro.color} size={7} />
-              <Text style={type.small}>{macro.label}</Text>
-            </View>
+            <Text style={[type.totalsUnit, { marginLeft: 3 }]}>g</Text>
           </View>
         ))}
       </View>
@@ -98,18 +179,34 @@ export function spokenTotals(totals: Totals): string {
   return `${formatCalories(totals.calories)} kcal, ${macros}`;
 }
 
+export function MacroCapsule({ macro, grams }: { macro: (typeof MACROS)[number]; grams: string }) {
+  return (
+    <View
+      style={{
+        height: sizes.capsule,
+        marginVertical: (type.meta.lineHeight - sizes.capsule) / 2,
+        paddingHorizontal: 6,
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 3,
+        borderRadius: sizes.capsule / 2,
+        backgroundColor: macro.tint,
+      }}>
+      <Text style={[type.capsuleLetter, { color: macro.ink }]}>{macro.letter}</Text>
+      <Text style={type.capsule}>{grams} g</Text>
+    </View>
+  );
+}
+
 export function NutritionMeta({ nutrition }: { nutrition: Totals }) {
   return (
-    <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 10, marginTop: spacing.xs }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}>
-        <Flame size={13} />
-        <Text style={type.meta}>{formatCalories(nutrition.calories)} kcal</Text>
-      </View>
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 5, marginTop: spacing.xs }}>
+      <Text style={[type.metaKcal, { marginRight: 4 }]}>
+        {formatCalories(nutrition.calories)}
+        <Text style={type.meta}> kcal</Text>
+      </Text>
       {MACROS.map((macro) => (
-        <Text key={macro.key} style={type.meta}>
-          <Text style={[type.metaLetter, { color: macro.color }]}>{macro.letter}:</Text>{' '}
-          {formatGrams(nutrition[macro.key])}g
-        </Text>
+        <MacroCapsule key={macro.key} macro={macro} grams={formatGrams(nutrition[macro.key])} />
       ))}
     </View>
   );

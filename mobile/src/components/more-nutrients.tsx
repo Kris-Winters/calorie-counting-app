@@ -5,7 +5,7 @@ import Svg, { Path } from 'react-native-svg';
 
 import type { MicronutrientKey } from '@/domain/shared/Micronutrients';
 import { MICRONUTRIENTS, type MicronutrientUnit, spokenUnit } from '@/helpers/micronutrients';
-import { colors, motion, radius, shadows, sizes, spacing, type } from '@/theme';
+import { colors, fonts, motion, radius, shadows, sizes, spacing, type } from '@/theme';
 
 import { Struck } from './cards';
 import { PortionChip } from './portion-row';
@@ -62,7 +62,7 @@ export function MoreNutrients({
           <>
             <FourDots />
             <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', opacity: pressed ? 0.6 : 1 }}>
-              <Text numberOfLines={1} style={type.label}>
+              <Text numberOfLines={1} style={[type.label, { fontFamily: fonts.bold }]}>
                 More nutrients
               </Text>
               {open && portion !== 1 ? <PortionChip portion={portion} style={{ marginLeft: 7, marginRight: 0 }} /> : null}
@@ -112,7 +112,7 @@ function FourDots() {
     <View style={{ width: 18, height: 18, alignItems: 'center', justifyContent: 'center' }}>
       <View style={{ width: 11, flexDirection: 'row', flexWrap: 'wrap', gap: 3 }}>
         {[0, 1, 2, 3].map((dot) => (
-          <View key={dot} style={{ width: 4, height: 4, borderRadius: 2, backgroundColor: colors.microMark }} />
+          <View key={dot} style={{ width: 4, height: 4, borderRadius: 2, backgroundColor: colors.faint }} />
         ))}
       </View>
     </View>
@@ -162,10 +162,10 @@ function Key() {
         paddingRight: spacing.md,
         paddingBottom: 9,
       }}>
-      <Text style={type.microKeyMark}>–</Text>
+      <Text style={[type.microKeyMark, { fontFamily: fonts.heavy }]}>–</Text>
       <Text style={type.microKey}>not known</Text>
-      <View style={{ width: 3, height: 3, borderRadius: 1.5, marginHorizontal: 2, backgroundColor: colors.chevron }} />
-      <Text style={type.microKeyMark}>0</Text>
+      <View style={{ width: 3, height: 3, borderRadius: 1.5, marginHorizontal: 2, backgroundColor: colors.faint }} />
+      <Text style={[type.microKeyMark, { fontFamily: fonts.heavy }]}>0</Text>
       <Text style={type.microKey}>none</Text>
     </View>
   );
@@ -216,7 +216,7 @@ function Cell({
     paddingRight: editing ? 10 + sizes.microClear + spacing.sm : 10,
     borderTopWidth: 1,
     borderRightWidth: left ? 1 : 0,
-    borderColor: colors.soft,
+    borderColor: colors.track,
   } as const;
 
   if (editing) {
@@ -253,7 +253,7 @@ function Cell({
             selectionHandleColor={colors.green}
             style={[
               type.microValue,
-              { flexShrink: 1, minWidth: 12, height: 20, padding: 0, margin: 0, textAlignVertical: 'center' },
+              { fontFamily: fonts.bold, flexShrink: 1, minWidth: 12, height: 20, padding: 0, margin: 0, textAlignVertical: 'center' },
             ]}
           />
           <Text style={[type.microUnit, { marginLeft: 3 }]}>{unit}</Text>
@@ -314,7 +314,10 @@ function Cell({
         )}
         <Text
           numberOfLines={1}
-          style={[type.microValue, empty ? { color: colors.microNone, fontFamily: type.microUnit.fontFamily } : null]}>
+          style={[
+            type.microValue,
+            empty ? { color: colors.microNone, fontFamily: type.microUnit.fontFamily } : { fontFamily: fonts.bold },
+          ]}>
           {empty ? '–' : amount.shown}
         </Text>
         <Text style={[type.microUnit, { marginLeft: 3 }, empty ? { color: colors.microNoneUnit } : null]}>{unit}</Text>

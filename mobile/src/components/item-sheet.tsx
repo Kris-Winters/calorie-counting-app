@@ -19,7 +19,7 @@ import { colors, fonts, motion, spacing, type } from '@/theme';
 import { SheetIntro } from './burger';
 import { PillButton, TextButton } from './buttons';
 import { Card, Dot, ErrorText, MACROS, SectionLabel, Struck } from './cards';
-import { Flame } from './icon';
+import { KcalMark } from './icon';
 import { type MicroAmount, MoreNutrients } from './more-nutrients';
 import { PortionChip, PortionRow } from './portion-row';
 import { Sheet, SheetHeader } from './sheet';
@@ -202,7 +202,7 @@ export function ItemSheet({
     });
 
   const rows: { key: NumberKey; label: string; unit: string; marker: ReactNode; decimals: boolean }[] = [
-    { key: 'calories', label: 'Calories', unit: 'kcal', marker: <Flame size={18} />, decimals: false },
+    { key: 'calories', label: 'Calories', unit: 'kcal', marker: <KcalMark size={18} />, decimals: false },
     ...MACROS.map((macro) => ({
       key: macro.key,
       label: macro.label,
@@ -249,7 +249,7 @@ export function ItemSheet({
             value={fields.name}
             onChangeText={change('name')}
             placeholder="Apple (1 medium)"
-            placeholderTextColor={colors.mute}
+            placeholderTextColor={colors.placeholder}
             multiline
             submitBehavior="blurAndSubmit"
             returnKeyType="next"
@@ -291,10 +291,10 @@ export function ItemSheet({
                 paddingRight: spacing.md,
                 minHeight: 50,
                 borderBottomWidth: 1,
-                borderColor: colors.soft,
+                borderColor: colors.track,
               }}>
               {row.marker}
-              <Text style={[type.bodyMedium, { flex: 1 }]}>{row.label}</Text>
+              <Text style={[type.bodyMedium, { flex: 1, color: colors.ink2 }]}>{row.label}</Text>
               {struck === null ? null : (
                 <Animated.View entering={appear}>
                   <Struck style={type.struck}>{struck}</Struck>
@@ -311,7 +311,7 @@ export function ItemSheet({
                 submitBehavior={next ? 'submit' : 'blurAndSubmit'}
                 onSubmitEditing={() => (next ? inputs.current[next]?.focus() : undefined)}
                 placeholder="0"
-                placeholderTextColor={colors.mute}
+                placeholderTextColor={colors.faint}
                 selectTextOnFocus
                 editable={busy === null}
                 accessibilityLabel={
@@ -325,7 +325,7 @@ export function ItemSheet({
                 selectionHandleColor={colors.green}
                 style={[
                   type.value,
-                  { minWidth: 56, paddingVertical: spacing.sm, paddingHorizontal: 0, textAlign: 'right', fontFamily: fonts.semibold },
+                  { minWidth: 56, paddingVertical: spacing.sm, paddingHorizontal: 0, textAlign: 'right', fontFamily: fonts.bold },
                 ]}
               />
               <Text style={[type.bodyMute, { minWidth: 30 }]}>{row.unit}</Text>

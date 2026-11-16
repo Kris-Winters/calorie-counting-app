@@ -15,7 +15,6 @@ import { Icon } from '@/components/icon';
 import { MicrosTile } from '@/components/micros-tile';
 import { DoneBar, NavBar, useNavBarHeight } from '@/components/nav-bar';
 import { ErrorState } from '@/components/screen-state';
-import { Scribbles } from '@/components/scribbles';
 import type { DaySummary } from '@/domain/shared/DaySummary';
 import { trendWindow } from '@/helpers/calories-trend';
 import { burgerLine, type Metric } from '@/helpers/dashboard';
@@ -25,7 +24,7 @@ import { useDashboardLayout } from '@/helpers/use-dashboard-layout';
 import { useLoader } from '@/helpers/use-loader';
 import { mealService } from '@/setup/meal-service';
 import { sleepService } from '@/setup/sleep-service';
-import { colors, gradients, motion, shadows, sizes, spacing, type } from '@/theme';
+import { colors, motion, shadows, sizes, spacing, type } from '@/theme';
 
 function chosenDay(key: string, weekStart: Date, today: Date): Date {
   const day = fromDayKey(key);
@@ -97,7 +96,7 @@ function Title({
               backgroundColor: editing ? colors.green : colors.surface,
               boxShadow: editing ? shadows.go : shadows.card,
             }}>
-            <Icon name="modules" size={19} color={editing ? colors.onGreen : colors.ink} />
+            <Icon name="modules" size={19} color={editing ? colors.onGreen : colors.ink2} />
           </PressableScale>
         </View>
       </View>
@@ -191,8 +190,7 @@ export default function DashboardScreen() {
   }
 
   return (
-    <View style={{ flex: 1, backgroundColor: colors.page, backgroundImage: gradients.page }}>
-      <Scribbles />
+    <View style={{ flex: 1, backgroundColor: colors.page }}>
       <Animated.ScrollView
         ref={scrollRef}
         style={{ flex: 1 }}

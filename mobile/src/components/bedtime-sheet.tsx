@@ -80,7 +80,7 @@ export function BedtimeSheet({
             paddingLeft: spacing.md,
             paddingRight: spacing.sm,
           }}>
-          <Text style={[type.bodyMedium, { flex: 1 }]}>Time</Text>
+          <Text style={[type.bodyMedium, { flex: 1, color: colors.ink2 }]}>Time</Text>
           {process.env.EXPO_OS === 'ios' ? (
             <View style={{ paddingVertical: spacing.sm }}>
               <DateTimePicker

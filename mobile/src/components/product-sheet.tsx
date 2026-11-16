@@ -17,8 +17,8 @@ import { colors, fonts, radius, shadows, sizes, spacing, type } from '@/theme';
 
 import { SheetIntro } from './burger';
 import { PillButton, PressableScale } from './buttons';
-import { Card, Dot, ErrorText, MACROS, SectionLabel } from './cards';
-import { Flame, Icon } from './icon';
+import { Card, Dash, ErrorText, MacroCapsule, MACROS, SectionLabel } from './cards';
+import { Icon } from './icon';
 import {
   type Fields,
   initialMicros,
@@ -182,7 +182,7 @@ export function ProductSheet({
           value={fields.name}
           onChangeText={change('name')}
           placeholder="Oat cookies"
-          placeholderTextColor={colors.mute}
+          placeholderTextColor={colors.placeholder}
           autoCapitalize="sentences"
           autoFocus={source === 'typed'}
           returnKeyType="next"
@@ -230,7 +230,7 @@ export function ProductSheet({
                 key={key}
                 first={index === 0}
                 label={macro ? macro.label : 'Calories'}
-                marker={macro ? <Dot color={macro.color} size={7} /> : <Flame size={13} />}
+                marker={<Dash color={macro ? macro.color : colors.green} />}
                 unit={macro ? 'g' : 'kcal'}
                 value={fields[key]}
                 onChange={change(key)}
@@ -245,7 +245,7 @@ export function ProductSheet({
             );
           })}
         </View>
-        <View style={{ borderTopWidth: 1, borderColor: colors.soft }}>
+        <View style={{ borderTopWidth: 1, borderColor: colors.line }}>
           <MoreNutrients
             open={microsOpen}
             onToggle={() => {
@@ -278,7 +278,7 @@ export function ProductSheet({
               borderRadius: radius.amountField,
               borderCurve: 'continuous',
               backgroundColor: amountFocused ? colors.surface : colors.soft,
-              boxShadow: amountFocused ? shadows.fieldOn : undefined,
+              boxShadow: amountFocused ? shadows.fieldOn : shadows.field,
             }}>
             <TextInput
               ref={amountInput}
@@ -289,7 +289,7 @@ export function ProductSheet({
               keyboardType="decimal-pad"
               returnKeyType="done"
               placeholder="0"
-              placeholderTextColor={colors.mute}
+              placeholderTextColor={colors.placeholder}
               selectTextOnFocus
               editable={!saving}
               accessibilityLabel={`How much, in ${unit === Unit.GRAM ? 'grams' : 'millilitres'}`}
@@ -368,7 +368,7 @@ function Per100Cell({
         paddingLeft: 8,
         paddingRight: spacing.xs,
         borderLeftWidth: first ? 0 : 1,
-        borderColor: colors.soft,
+        borderColor: colors.line,
       }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
         {marker}
@@ -396,7 +396,7 @@ function Per100Cell({
           cursorColor={colors.green}
           selectionColor={colors.greenSoft}
           selectionHandleColor={colors.green}
-          style={[type.per100Value, { flexShrink: 1, minWidth: 14, padding: 0, margin: 0 }]}
+          style={[type.per100Value, { fontFamily: fonts.bold, flexShrink: 1, minWidth: 14, padding: 0, margin: 0 }]}
         />
         <Text style={[type.per100Unit, { marginLeft: 2 }]}>{unit}</Text>
       </View>
@@ -409,7 +409,13 @@ function UnitSwitch({ unit, onChange, disabled }: { unit: Unit; onChange: (unit:
     <View
       accessibilityRole="radiogroup"
       accessibilityLabel="Measured in"
-      style={{ flexDirection: 'row', padding: 2, borderRadius: radius.full, backgroundColor: colors.goalPillTrack }}>
+      style={{
+        flexDirection: 'row',
+        padding: 2,
+        borderRadius: radius.full,
+        backgroundColor: colors.soft,
+        boxShadow: shadows.field,
+      }}>
       {[Unit.GRAM, Unit.MILLILITRE].map((choice) => {
         const selected = choice === unit;
         return (
@@ -494,22 +500,41 @@ function AmountTotals({ nutrition }: { nutrition: Nutrition | null }) {
         alignItems: 'center',
         gap: 12,
         borderTopWidth: 1,
-        borderColor: colors.soft,
+        borderColor: colors.line,
       }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xs }}>
-        <Flame size={15} />
-        <Text style={type.amountKcal}>{nutrition === null ? '–' : formatCalories(nutrition.calories)}</Text>
+      <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: spacing.xs }}>
+        <Text style={[type.amountKcal, { color: nutrition === null ? colors.faint : colors.ink2 }]}>
+          {nutrition === null ? '–' : formatCalories(nutrition.calories)}
+        </Text>
         <Text style={type.tileUnit}>kcal</Text>
       </View>
-      <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 10, marginLeft: 'auto' }}>
-        {MACROS.map((macro, index) => (
-          <Text key={macro.key} style={type.footnote}>
-            <Text style={[type.totalsLetter, { color: macro.color }]}>{macro.letter}</Text>{' '}
-            <Text style={type.amountMacro}>{nutrition === null ? '–' : formatGrams(nutrition[macro.key])}</Text>
-            {index === MACROS.length - 1 ? ' g' : ''}
-          </Text>
-        ))}
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, marginLeft: 'auto' }}>
+        {MACROS.map((macro, index) =>
+          nutrition === null ? (
+            <EmptyCapsule key={macro.key} macro={macro} last={index === MACROS.length - 1} />
+          ) : (
+            <MacroCapsule key={macro.key} macro={macro} grams={formatGrams(nutrition[macro.key])} />
+          ),
+        )}
       </View>
+    </View>
+  );
+}
+
+function EmptyCapsule({ macro, last }: { macro: (typeof MACROS)[number]; last: boolean }) {
+  return (
+    <View
+      style={{
+        height: sizes.capsule,
+        paddingHorizontal: 6,
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 3,
+        borderRadius: sizes.capsule / 2,
+        backgroundColor: macro.tint,
+      }}>
+      <Text style={[type.capsuleLetter, { color: macro.ink }]}>{macro.letter}</Text>
+      <Text style={type.capsule}>{last ? '– g' : '–'}</Text>
     </View>
   );
 }
@@ -544,7 +569,7 @@ function LogButton({
           justifyContent: 'center',
           gap: spacing.sm,
           paddingHorizontal: spacing.md,
-          backgroundColor: ready || busy ? colors.green : colors.soft,
+          backgroundColor: ready || busy ? colors.green : colors.track,
           boxShadow: ready || busy ? shadows.logButton : undefined,
         }}>
         {busy ? <ActivityIndicator size="small" color={colors.onGreen} /> : null}

@@ -23,7 +23,7 @@ import { logDayFrom, logTimeFrom } from '@/helpers/eaten-at';
 import { errorMessage } from '@/helpers/error-message';
 import { formatLongDay, isSameDay, startOfDay, toDayKey } from '@/helpers/format';
 import { productService } from '@/setup/product-service';
-import { colors, radius, sizes, spacing, type } from '@/theme';
+import { colors, radius, shadows, sizes, spacing, type } from '@/theme';
 
 type Phase =
   | { kind: 'aiming' }
@@ -201,7 +201,7 @@ export default function ScanScreen() {
                   returnKeyType="search"
                   onSubmitEditing={lookUpTyped}
                   placeholder="5 411188 110835"
-                  placeholderTextColor={colors.mute}
+                  placeholderTextColor={colors.placeholder}
                   accessibilityLabel="Barcode numbers"
                   cursorColor={colors.green}
                   selectionColor={colors.greenSoft}
@@ -215,6 +215,7 @@ export default function ScanScreen() {
                       paddingHorizontal: 12,
                       borderRadius: radius.field,
                       backgroundColor: colors.soft,
+                      boxShadow: shadows.field,
                       letterSpacing: 0.5,
                     },
                   ]}

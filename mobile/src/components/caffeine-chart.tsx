@@ -89,7 +89,7 @@ export function CaffeineSparkline({
           x2={TILE.width - TILE.right}
           y1={TILE.bottom + 0.5}
           y2={TILE.bottom + 0.5}
-          stroke={colors.soft}
+          stroke={colors.line}
           strokeWidth={1}
         />
         {chart.empty ? (
@@ -234,7 +234,7 @@ export function CaffeineChartView({
                 x2={width - CHART.right}
                 y1={tick.y}
                 y2={tick.y}
-                stroke={colors.soft}
+                stroke={colors.track}
                 strokeWidth={1}
               />
             ))}
@@ -243,7 +243,7 @@ export function CaffeineChartView({
               x2={width - CHART.right}
               y1={CHART.bottom + 0.5}
               y2={CHART.bottom + 0.5}
-              stroke={colors.weekSparkStub}
+              stroke={colors.trendBase}
               strokeWidth={1}
             />
             <Curve chart={chart} id={id} strokes={DETAIL} />
@@ -286,8 +286,7 @@ export function CaffeineChartView({
               key={hour.x}
               numberOfLines={1}
               style={[
-                type.caffeineHour,
-                hour.current ? { color: colors.ink } : null,
+                hour.current ? type.caffeineHourNow : type.caffeineHour,
                 { position: 'absolute', left: hour.x - HOUR_WIDTH / 2, top: CHART.hours, width: HOUR_WIDTH, textAlign: 'center' },
               ]}>
               {hour.label}
