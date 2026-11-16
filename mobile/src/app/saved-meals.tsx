@@ -12,7 +12,6 @@ import { NewSavedMealSheet } from '@/components/new-saved-meal-sheet';
 import { SavedMealSheet } from '@/components/saved-meal-sheet';
 import { NoSavedMeals, SavedMealCard } from '@/components/saved-meals';
 import { ErrorState, LoadingState } from '@/components/screen-state';
-import { Scribbles } from '@/components/scribbles';
 import type { SavedMeal } from '@/domain/saved-meal/SavedMeal';
 import type { SavedMealId } from '@/domain/saved-meal/SavedMealId';
 import { errorMessage } from '@/helpers/error-message';
@@ -21,7 +20,7 @@ import { formatLongDay, formatTime, isSameDay, startOfDay, toDayKey } from '@/he
 import { useLoader } from '@/helpers/use-loader';
 import { mealService } from '@/setup/meal-service';
 import { savedMealService } from '@/setup/saved-meal-service';
-import { colors, gradients, motion, sizes, spacing, type } from '@/theme';
+import { colors, motion, sizes, spacing, type } from '@/theme';
 
 const SWIPES = 'Swipe right to remove, left to change.';
 
@@ -81,8 +80,7 @@ export default function SavedMealsScreen() {
   };
 
   return (
-    <View style={{ flex: 1, backgroundColor: colors.page, backgroundImage: gradients.page }}>
-      <Scribbles />
+    <View style={{ flex: 1, backgroundColor: colors.page }}>
       <View
         style={{
           height: insets.top + sizes.screenTitleBar,

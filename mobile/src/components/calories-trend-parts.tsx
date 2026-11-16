@@ -157,7 +157,7 @@ function Cell({
         paddingLeft: spacing.md,
         borderRightWidth: right ? 1 : 0,
         borderBottomWidth: bottom ? 1 : 0,
-        borderColor: colors.soft,
+        borderColor: colors.line,
       }}>
       <Text numberOfLines={1} style={type.tileLabel}>
         {label}

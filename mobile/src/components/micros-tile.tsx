@@ -52,7 +52,7 @@ export function MicrosTile({ total, onPress }: { total: Nutrition | null; onPres
                 minWidth: 0,
                 paddingLeft: index === 0 ? 0 : 10,
                 borderLeftWidth: index === 0 ? 0 : 1,
-                borderLeftColor: colors.soft,
+                borderLeftColor: colors.line,
               }}>
               <Text numberOfLines={1} style={type.microTileValue}>
                 <Text style={amount === null ? { color: colors.microNone } : null}>

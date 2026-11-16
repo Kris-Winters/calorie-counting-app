@@ -285,7 +285,7 @@ export function TrendChartView({
                 strokeWidth={1}
               />
               {chart.monthMarks.map((x) => (
-                <Line key={x} x1={x} x2={x} y1={CHART.bottom + 1} y2={CHART.bottom + 1 + MONTH_MARK} stroke={colors.divider} strokeWidth={1} />
+                <Line key={x} x1={x} x2={x} y1={CHART.bottom + 1} y2={CHART.bottom + 1 + MONTH_MARK} stroke={colors.chartMark} strokeWidth={1} />
               ))}
               {bubble !== null && pickedPoint !== null ? (
                 <Line

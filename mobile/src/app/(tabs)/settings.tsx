@@ -6,13 +6,12 @@ import { BedtimeSheet } from '@/components/bedtime-sheet';
 import { BurgerSays } from '@/components/burger';
 import { GoalSheet } from '@/components/goal-sheet';
 import { NavBar, useNavBarHeight } from '@/components/nav-bar';
-import { Scribbles } from '@/components/scribbles';
 import { BedtimeRow, ComingLaterRow, GoalRow, RowDivider, SettingsGroup } from '@/components/settings';
 import { startOfDay, toDayKey } from '@/helpers/format';
 import { useLoader } from '@/helpers/use-loader';
 import { goalService } from '@/setup/goal-service';
 import { sleepService } from '@/setup/sleep-service';
-import { colors, gradients, sizes, spacing, type } from '@/theme';
+import { colors, sizes, spacing, type } from '@/theme';
 
 export default function SettingsScreen() {
   const insets = useSafeAreaInsets();
@@ -28,8 +27,7 @@ export default function SettingsScreen() {
   else if (goal.data !== undefined) says = 'All set!';
 
   return (
-    <View style={{ flex: 1, backgroundColor: colors.page, backgroundImage: gradients.page }}>
-      <Scribbles />
+    <View style={{ flex: 1, backgroundColor: colors.page }}>
       <ScrollView
         style={{ flex: 1 }}
         showsVerticalScrollIndicator={false}

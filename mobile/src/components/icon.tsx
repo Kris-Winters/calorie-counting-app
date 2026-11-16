@@ -1,7 +1,6 @@
 import { SymbolView } from 'expo-symbols';
-import { useId } from 'react';
-import type { ColorValue } from 'react-native';
-import Svg, { Circle, Defs, G, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
+import { type ColorValue, View } from 'react-native';
+import Svg, { Circle, G, Path, Rect } from 'react-native-svg';
 
 import { colors } from '@/theme';
 
@@ -44,10 +43,10 @@ const DRAWN = {
   check: <Path d="M5.4 12.6l4.3 4.3 8.9-9.4" />,
   back: <Path d="M14.6 5.6L8.2 12l6.4 6.4" />,
   gear: (
-    <>
-      <Circle cx={12} cy={12} r={3} />
-      <Path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
-    </>
+    <G transform="scale(1.142857)" strokeWidth={1.75}>
+      <Circle cx={10.5} cy={10.5} r={2.7} />
+      <Path d="M10.5 2.3l1.6 1.9 2.4-.6.7 2.4 2.4.7-.6 2.4 1.9 1.6-1.9 1.6.6 2.4-2.4.7-.7 2.4-2.4-.6-1.6 1.9-1.6-1.9-2.4.6-.7-2.4-2.4-.7.6-2.4-1.9-1.6 1.9-1.6-.6-2.4 2.4-.7.7-2.4 2.4.6Z" />
+    </G>
   ),
   box: (
     <>
@@ -130,30 +129,14 @@ export function Icon({
   );
 }
 
-export function Flame({ size }: { size: number }) {
-  const gradientId = `flame${useId()}`;
+export function KcalMark({ size }: { size: number }) {
+  const dot = Math.round(size / 2);
   return (
-    <Svg
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
+    <View
       accessible={false}
-      accessibilityElementsHidden
-      importantForAccessibility="no-hide-descendants">
-      <Defs>
-        <LinearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
-          <Stop offset="0" stopColor={colors.flameTop} />
-          <Stop offset="1" stopColor={colors.flameBottom} />
-        </LinearGradient>
-      </Defs>
-      <Path
-        fill={`url(#${gradientId})`}
-        d="M12.6 1.8c.5 3.1 4 4.9 5 8.5 1 3.7-.9 7.9-5.2 8.3-4.5.4-7.1-3.3-6.3-7 .3-1.5 1.1-2.8 2.2-3.7.1 1.5.7 2.5 1.8 2.9-.3-3.4.7-6.6 2.5-9z"
-      />
-      <Path
-        fill={colors.flameCore}
-        d="M12.2 11.5c1.6 1.5 2.3 3 1.9 4.5-.3 1.2-1.2 1.9-2.3 1.9-1.3 0-2.2-1-2.1-2.3.1-1.5 1.5-2.3 2.5-4.1z"
-      />
-    </Svg>
+      importantForAccessibility="no-hide-descendants"
+      style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
+      <View style={{ width: dot, height: dot, borderRadius: dot / 2, backgroundColor: colors.green }} />
+    </View>
   );
 }

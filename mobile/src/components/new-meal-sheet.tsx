@@ -6,7 +6,7 @@ import { ItemDraft } from '@/domain/shared/ItemDraft';
 import type { Meal } from '@/domain/meal/Meal';
 import { errorMessage } from '@/helpers/error-message';
 import { mealService } from '@/setup/meal-service';
-import { motion, spacing, type } from '@/theme';
+import { fonts, motion, spacing, type } from '@/theme';
 
 import { SheetIntro } from './burger';
 import { PillButton, TextButton } from './buttons';
@@ -110,7 +110,7 @@ export function NewMealSheet({
         {drafts.length === 0 ? (
           <Animated.View entering={FadeIn.duration(motion.fade).reduceMotion(ReduceMotion.System)}>
             <Card style={{ paddingVertical: 14, paddingHorizontal: spacing.md, marginBottom: spacing.sm }}>
-              <Text style={type.bodyMute}>No items yet. A meal needs at least one.</Text>
+              <Text style={[type.bodyMute, { fontFamily: fonts.medium }]}>No items yet. A meal needs at least one.</Text>
             </Card>
           </Animated.View>
         ) : null}

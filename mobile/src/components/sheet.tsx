@@ -23,7 +23,7 @@ import Animated, {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
 
-import { colors, gradients, motion, radius, sizes, spacing, type } from '@/theme';
+import { colors, motion, radius, sizes, spacing, type } from '@/theme';
 
 const DISMISS_DISTANCE = 120;
 const DISMISS_VELOCITY = 900;
@@ -146,7 +146,6 @@ export function Sheet({ closing, locked, onRequestClose, onClosed, header, child
               borderTopLeftRadius: radius.sheet,
               borderTopRightRadius: radius.sheet,
               backgroundColor: colors.sheet,
-              backgroundImage: gradients.sheet,
             },
             panelStyle,
           ]}>

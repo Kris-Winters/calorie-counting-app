@@ -47,7 +47,7 @@ export function BurgerSays({
         }}>
         <Text
           selectable
-          style={[small ? type.bubbleSmall : type.bodyMedium, tone === 'error' ? { color: colors.danger } : null]}>
+          style={[small ? type.bubbleSmall : type.bodyMedium, { color: tone === 'error' ? colors.danger : colors.bubbleText }]}>
           {children}
         </Text>
       </View>

@@ -6,12 +6,11 @@ import { BurgerSays } from '@/components/burger';
 import { CaffeineCard, CaffeineList } from '@/components/caffeine-day';
 import { BackButton } from '@/components/nav-bar';
 import { ErrorState, LoadingState } from '@/components/screen-state';
-import { Scribbles } from '@/components/scribbles';
 import { startOfDay, toDayKey } from '@/helpers/format';
 import { useLoader } from '@/helpers/use-loader';
 import { mealService } from '@/setup/meal-service';
 import { sleepService } from '@/setup/sleep-service';
-import { colors, gradients, motion, sizes, spacing, type } from '@/theme';
+import { colors, motion, sizes, spacing, type } from '@/theme';
 
 export default function CaffeineScreen() {
   const insets = useSafeAreaInsets();
@@ -28,8 +27,7 @@ export default function CaffeineScreen() {
   const data = loaded.data;
 
   return (
-    <View style={{ flex: 1, backgroundColor: colors.page, backgroundImage: gradients.page }}>
-      <Scribbles />
+    <View style={{ flex: 1, backgroundColor: colors.page }}>
       <View
         style={{
           height: insets.top + sizes.screenTitleBar,

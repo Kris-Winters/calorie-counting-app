@@ -10,9 +10,10 @@ import { errorMessage } from '@/helpers/error-message';
 import { formatDay, formatTime } from '@/helpers/format';
 import { mealService } from '@/setup/meal-service';
 import { savedMealService } from '@/setup/saved-meal-service';
-import { colors, motion, radius, sizes, spacing, type } from '@/theme';
+import { colors, motion, radius, shadows, sizes, spacing, type } from '@/theme';
 import { useLoader } from '@/helpers/use-loader';
 
+import { Bowl } from './bowl';
 import { CloseButton, PillButton, TextButton } from './buttons';
 import { Card, ErrorText, ItemCard, NutritionCard, SectionLabel } from './cards';
 import { EatenAtRow } from './eaten-at-row';
@@ -140,11 +141,22 @@ export function MealSheet({
           </View>
         ) : (
           <>
-            <Text
-              accessibilityRole="header"
-              style={[type.heading, { marginTop: 6, marginHorizontal: spacing.xs, marginBottom: 12 }]}>
-              {formatDay(meal.eatenAt)}, {formatTime(meal.eatenAt)}
-            </Text>
+            <View>
+              <Text
+                accessibilityRole="header"
+                style={[type.heading, { marginTop: 6, marginHorizontal: spacing.xs, marginBottom: 12 }]}>
+                {formatDay(meal.eatenAt)}, {formatTime(meal.eatenAt)}
+              </Text>
+              <View
+                pointerEvents="none"
+                style={{
+                  position: 'absolute',
+                  right: spacing.sm,
+                  top: 6 + (type.heading.lineHeight - sizes.bowlSheet.height) / 2,
+                }}>
+                <Bowl width={sizes.bowlSheet.width} height={sizes.bowlSheet.height} />
+              </View>
+            </View>
             <NutritionCard totals={meal.total()} />
             {loaded.error ? <ErrorText message={loaded.error} /> : null}
             <SectionLabel>Items · swipe right to remove, tap to change</SectionLabel>
@@ -252,7 +264,7 @@ function KeepCard({ mealId, disabled }: { mealId: MealId; disabled: boolean }) {
               onChangeText={setName}
               onSubmitEditing={keep}
               placeholder="Give it a name"
-              placeholderTextColor={colors.mute}
+              placeholderTextColor={colors.placeholder}
               returnKeyType="done"
               submitBehavior="blurAndSubmit"
               autoCapitalize="sentences"
@@ -271,6 +283,7 @@ function KeepCard({ mealId, disabled }: { mealId: MealId; disabled: boolean }) {
                   borderRadius: radius.field,
                   borderCurve: 'continuous',
                   backgroundColor: colors.soft,
+                  boxShadow: shadows.field,
                 },
               ]}
             />

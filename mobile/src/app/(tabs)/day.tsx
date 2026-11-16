@@ -4,6 +4,7 @@ import { Keyboard, ScrollView, View } from 'react-native';
 import Animated, { FadeIn, useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Bowl } from '@/components/bowl';
 import { BurgerSays } from '@/components/burger';
 import { AddByHand, Composer, MealNote, PendingNote } from '@/components/day';
 import { GoalCard } from '@/components/goal-card';
@@ -14,7 +15,6 @@ import { NavBar, useKeyboardShown, useNavBarHeight } from '@/components/nav-bar'
 import { NewMealSheet } from '@/components/new-meal-sheet';
 import { QuickSavedMeals, QuickSavedMealsScrim } from '@/components/quick-saved-meals';
 import { ErrorState, LoadingState } from '@/components/screen-state';
-import { Scribbles } from '@/components/scribbles';
 import { WeekStrip } from '@/components/week-strip';
 import type { ItemDraft } from '@/domain/shared/ItemDraft';
 import type { Meal } from '@/domain/meal/Meal';
@@ -44,6 +44,7 @@ type Pending = { text: string; eatenAt?: Date };
 type Panel = 'time' | null;
 
 const SHADOW_ROOM = 16;
+const EMPTY_BOWL_ROOM = 220;
 
 function openableDay(key: string | undefined, today: Date): Date | null {
   const day = key ? fromDayKey(key) : null;
@@ -235,8 +236,7 @@ export default function DayScreen() {
             : null));
 
   return (
-    <View style={{ flex: 1, backgroundColor: colors.page, backgroundImage: gradients.page }}>
-      <Scribbles />
+    <View style={{ flex: 1, backgroundColor: colors.page }}>
       <KeyboardAvoidingScreen raised={savedOpen}>
         <View style={{ flex: 1, paddingTop: insets.top, paddingHorizontal: spacing.screen }}>
           <WeekStrip
@@ -303,6 +303,13 @@ export default function DayScreen() {
               ) : null}
               {meals !== undefined ? <AddByHand onPress={addByHand} disabled={pending !== null} /> : null}
             </ScrollView>
+            {isToday && meals !== undefined && meals.length === 0 && pendingShown === null && listHeight > EMPTY_BOWL_ROOM ? (
+              <View
+                pointerEvents="none"
+                style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' }}>
+                <Bowl width={sizes.bowlDay.width} height={sizes.bowlDay.height} line={1.4} />
+              </View>
+            ) : null}
             {contentHeight > listHeight + 1 && !atTop ? (
               <View
                 pointerEvents="none"

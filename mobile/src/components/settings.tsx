@@ -4,7 +4,7 @@ import { Pressable, Text, View } from 'react-native';
 import type { Nutrition } from '@/domain/shared/Nutrition';
 import { formatBedtime } from '@/helpers/caffeine';
 import { formatCalories, formatGrams } from '@/helpers/format';
-import { colors, radius, sizes, type } from '@/theme';
+import { colors, fonts, radius, sizes, type } from '@/theme';
 
 import { Card, MACROS } from './cards';
 import { Icon, type IconName } from './icon';
@@ -89,7 +89,7 @@ export function GoalRow({
     sub = MACROS.map((macro, index) => (
       <Text key={macro.key}>
         {index > 0 ? ' · ' : ''}
-        <Text style={[type.settingsSubLetter, { color: macro.color }]}>{macro.letter}</Text> {formatGrams(goal[macro.key])}
+        <Text style={[type.settingsSubLetter, { color: macro.ink }]}>{macro.letter}</Text> {formatGrams(goal[macro.key])}
         {index === MACROS.length - 1 ? ' g' : ''}
       </Text>
     ));
@@ -104,7 +104,7 @@ export function GoalRow({
       <IconTile name="target" green />
       <RowText label="Daily goal">{sub}</RowText>
       {goal ? (
-        <Text style={type.value}>
+        <Text style={[type.value, { fontFamily: fonts.bold }]}>
           {formatCalories(goal.calories)}
           <Text style={type.settingsUnit}> kcal</Text>
         </Text>
@@ -144,7 +144,7 @@ export function RowDivider() {
         height: 1,
         marginLeft: ROW.left + sizes.settingsIconTile + ROW.gap,
         marginRight: ROW.right,
-        backgroundColor: colors.soft,
+        backgroundColor: colors.line,
       }}
     />
   );
@@ -176,7 +176,7 @@ export function BedtimeRow({
       style={({ pressed }) => rowStyle(pressed)}>
       <IconTile name="moon" green />
       <RowText label="Bedtime">{sub}</RowText>
-      {time !== null ? <Text style={type.value}>{time}</Text> : null}
+      {time !== null ? <Text style={[type.value, { fontFamily: fonts.bold }]}>{time}</Text> : null}
       {bedtime === null ? (
         <SetChip label="Set a time" />
       ) : (

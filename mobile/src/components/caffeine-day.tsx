@@ -12,10 +12,13 @@ import {
   formatMg,
 } from '@/helpers/caffeine';
 import { formatTime } from '@/helpers/format';
-import { colors, sizes, spacing, type } from '@/theme';
+import { colors, fonts, sizes, spacing, type } from '@/theme';
 
 import { CaffeineChartView } from './caffeine-chart';
 import { Card, Dot, PortionTag, SectionLabel, spokenItemName } from './cards';
+import { Cup } from './cup';
+
+const CUP = sizes.cupCaffeine;
 
 export function CaffeineCard({
   curve,
@@ -88,15 +91,15 @@ function Row({
         alignItems: 'center',
         gap: 8,
         borderTopWidth: first ? 0 : 1,
-        borderTopColor: colors.soft,
+        borderTopColor: colors.line,
       }}>
-      <Text numberOfLines={1} style={[type.caffeineRowTime, { width: 42 }]}>
+      <Text numberOfLines={1} style={[type.time, { width: 42 }, muted ? { color: colors.timeMute } : null]}>
         {time}
       </Text>
       <Text numberOfLines={1} style={[type.microRowName, { flex: 1 }, muted ? { color: colors.navInactive } : null]}>
         {children}
       </Text>
-      <Text numberOfLines={1} style={[type.microRowAmount, muted ? { color: colors.navInactive } : null]}>
+      <Text numberOfLines={1} style={[type.microRowAmountStrong, muted ? { color: colors.navInactive } : null]}>
         {formatMg(amount)}
         <Text style={type.microRowUnit}> mg</Text>
       </Text>
@@ -125,7 +128,12 @@ export function CaffeineList({
       <SectionLabel>Today</SectionLabel>
       {!showLeft && rows.length === 0 ? (
         <Card style={{ paddingVertical: 14, paddingHorizontal: spacing.md }}>
-          <Text style={type.bodyMute}>Nothing with caffeine logged today.</Text>
+          <Text style={[type.bodyMute, { fontFamily: fonts.medium, paddingRight: CUP.width + spacing.sm }]}>
+            Nothing with caffeine logged today.
+          </Text>
+          <View style={{ position: 'absolute', right: spacing.md, top: 0, bottom: 0, justifyContent: 'center' }}>
+            <Cup width={CUP.width} height={CUP.height} />
+          </View>
         </Card>
       ) : (
         <Card style={{ paddingVertical: 2 }}>
