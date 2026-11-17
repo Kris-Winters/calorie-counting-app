@@ -1,12 +1,28 @@
 import { type ComponentRef, type ReactNode, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Pressable,
+  type StyleProp,
+  Text,
+  TextInput,
+  type TextStyle,
+  View,
+} from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
-import Svg, { Line } from 'react-native-svg';
+import Animated, {
+  useAnimatedRef,
+  useAnimatedStyle,
+  useScrollOffset,
+  useSharedValue,
+  withSpring,
+  withTiming,
+} from 'react-native-reanimated';
+import Svg, { Defs, Line, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { scheduleOnRN } from 'react-native-worklets';
 
 import { formatPace, stepPace } from '@/helpers/coach';
 import { formatCalories, formatWholeGrams } from '@/helpers/format';
-import { colors, fonts, radius, shadows, sizes, spacing, type } from '@/theme';
+import { colors, fonts, motion, radius, shadows, sizes, spacing, type } from '@/theme';
 
 import { Burger, BurgerSays } from './burger';
 import { PressableScale } from './buttons';
@@ -358,7 +374,25 @@ export function GoalStaysCard({ expenditure, goal }: { expenditure: number; goal
 
 const THUMB = 23;
 const TRACK = 5;
+const SLIDER = 44;
+const SNAP = { duration: 260, dampingRatio: 0.9 } as const;
 
+type Scale = { usable: number; least: number; most: number; stop: number };
+
+function paceAt(x: number, scale: Scale): number {
+  'worklet';
+  if (scale.usable <= 0 || scale.most === scale.least) return scale.least;
+  const raw = scale.least + ((x - THUMB / 2) / scale.usable) * (scale.most - scale.least);
+  return Math.min(scale.stop, Math.max(scale.least, Math.round(raw * 20) / 20));
+}
+
+function xOf(pace: number, scale: Scale): number {
+  'worklet';
+  const share = scale.most === scale.least ? 0 : (pace - scale.least) / (scale.most - scale.least);
+  return THUMB / 2 + share * scale.usable;
+}
+
+// The thumb follows the finger on the UI thread and lands on the nearest step when it lets go.
 export function PaceSlider({
   value,
   least,
@@ -375,17 +409,38 @@ export function PaceSlider({
   disabled?: boolean;
 }) {
   const [width, setWidth] = useState(0);
-  const share = (pace: number) => (most === least ? 0 : (pace - least) / (most - least));
   const usable = Math.max(0, width - THUMB);
-  const left = (pace: number) => THUMB / 2 + share(pace) * usable;
+  const left = (pace: number) => xOf(pace, { usable, least, most, stop });
   const stopped = stop < most;
 
-  const pick = (x: number) => {
-    if (usable <= 0) return;
-    const raw = least + ((x - THUMB / 2) / usable) * (most - least);
-    const stepped = Math.round(raw * 20) / 20;
-    const next = Math.min(stop, Math.max(least, stepped));
-    if (next !== value) onChange(next);
+  const scale = useSharedValue<Scale>({ usable, least, most, stop });
+  const thumbX = useSharedValue(left(value));
+  const held = useSharedValue(false);
+  const sent = useSharedValue(value);
+  const placed = useRef(false);
+
+  useEffect(() => {
+    const next = { usable, least, most, stop };
+    scale.set(next);
+    sent.set(value);
+    if (held.get()) return;
+    if (!placed.current) {
+      if (usable > 0) placed.current = true;
+      thumbX.set(xOf(value, next));
+    } else {
+      thumbX.set(withSpring(xOf(value, next), SNAP));
+    }
+  }, [value, usable, least, most, stop, scale, held, sent, thumbX]);
+
+  const follow = (x: number) => {
+    'worklet';
+    const current = scale.get();
+    thumbX.set(Math.min(xOf(current.stop, current), Math.max(xOf(current.least, current), x)));
+    const pace = paceAt(x, current);
+    if (pace !== sent.get()) {
+      sent.set(pace);
+      scheduleOnRN(onChange, pace);
+    }
   };
 
   const pan = usePanGesture({
@@ -393,13 +448,27 @@ export function PaceSlider({
     minDistance: 0,
     onActivate: (event) => {
       'worklet';
-      scheduleOnRN(pick, event.x);
+      held.set(true);
+      follow(event.x);
     },
     onUpdate: (event) => {
       'worklet';
-      scheduleOnRN(pick, event.x);
+      follow(event.x);
+    },
+    onFinalize: () => {
+      'worklet';
+      held.set(false);
+      thumbX.set(withSpring(xOf(sent.get(), scale.get()), SNAP));
     },
   });
+
+  const fillStyle = useAnimatedStyle(() => ({ width: Math.max(0, thumbX.get() - THUMB / 2) }));
+  const thumbStyle = useAnimatedStyle(() => ({
+    transform: [
+      { translateX: thumbX.get() - THUMB / 2 },
+      { scale: withTiming(held.get() ? 1.15 : 1, { duration: motion.press }) },
+    ],
+  }));
 
   return (
     <GestureDetector gesture={pan}>
@@ -414,7 +483,7 @@ export function PaceSlider({
           if (next >= least - 1e-9 && next <= stop + 1e-9) onChange(next);
         }}
         onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
-        style={{ height: 30, justifyContent: 'center' }}>
+        style={{ height: SLIDER, justifyContent: 'center' }}>
         {width > 0 ? (
           <>
             <View
@@ -422,7 +491,7 @@ export function PaceSlider({
                 position: 'absolute',
                 left: THUMB / 2,
                 width: left(stop) - THUMB / 2,
-                top: (30 - TRACK) / 2,
+                top: (SLIDER - TRACK) / 2,
                 height: TRACK,
                 borderRadius: TRACK / 2,
                 backgroundColor: colors.insetStripTrack,
@@ -433,14 +502,14 @@ export function PaceSlider({
                 <Svg
                   width={Math.max(0, width - THUMB / 2 - left(stop) - 5)}
                   height={2}
-                  style={{ position: 'absolute', left: left(stop) + 5, top: 14 }}>
+                  style={{ position: 'absolute', left: left(stop) + 5, top: SLIDER / 2 - 1 }}>
                   <Line x1={1} y1={1} x2="100%" y2={1} stroke={colors.ringNoGoalDashed} strokeWidth={2} strokeDasharray="0.01 5" strokeLinecap="round" />
                 </Svg>
                 <View
                   style={{
                     position: 'absolute',
                     left: left(stop) - 1.25,
-                    top: 7,
+                    top: SLIDER / 2 - 8,
                     width: 2.5,
                     height: 16,
                     borderRadius: 1.25,
@@ -449,32 +518,37 @@ export function PaceSlider({
                 />
               </>
             ) : null}
-            <View
-              style={{
-                position: 'absolute',
-                left: THUMB / 2,
-                width: left(value) - THUMB / 2,
-                top: (30 - TRACK) / 2,
-                height: TRACK,
-                borderRadius: TRACK / 2,
-                backgroundColor: colors.green,
-              }}
+            <Animated.View
+              style={[
+                {
+                  position: 'absolute',
+                  left: THUMB / 2,
+                  top: (SLIDER - TRACK) / 2,
+                  height: TRACK,
+                  borderRadius: TRACK / 2,
+                  backgroundColor: colors.green,
+                },
+                fillStyle,
+              ]}
             />
-            <View
-              style={{
-                position: 'absolute',
-                left: left(value) - THUMB / 2,
-                top: (30 - THUMB) / 2,
-                width: THUMB,
-                height: THUMB,
-                borderRadius: THUMB / 2,
-                alignItems: 'center',
-                justifyContent: 'center',
-                backgroundColor: colors.surface,
-                boxShadow: '0 2px 7px rgba(60, 40, 15, 0.28), 0 0 0 1px rgba(74, 52, 24, 0.06)',
-              }}>
+            <Animated.View
+              style={[
+                {
+                  position: 'absolute',
+                  left: 0,
+                  top: (SLIDER - THUMB) / 2,
+                  width: THUMB,
+                  height: THUMB,
+                  borderRadius: THUMB / 2,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  backgroundColor: colors.surface,
+                  boxShadow: '0 2px 7px rgba(60, 40, 15, 0.28), 0 0 0 1px rgba(74, 52, 24, 0.06)',
+                },
+                thumbStyle,
+              ]}>
               <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: colors.green }} />
-            </View>
+            </Animated.View>
           </>
         ) : null}
       </View>
@@ -483,6 +557,7 @@ export function PaceSlider({
 }
 
 export function PaceCard({
+  losing,
   pace,
   least,
   most,
@@ -492,6 +567,7 @@ export function PaceCard({
   onChange,
   disabled,
 }: {
+  losing: boolean;
   pace: number;
   least: number;
   most: number;
@@ -503,20 +579,22 @@ export function PaceCard({
 }) {
   const difference = expenditure !== null && calories !== null ? calories - expenditure : null;
   return (
-    <Card style={{ paddingTop: 15, paddingHorizontal: 15, paddingBottom: 13 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6 }}>
+    <Card style={{ paddingTop: 14, paddingHorizontal: 15, paddingBottom: 13 }}>
+      <Text style={type.coachLabel}>{losing ? 'You lose' : 'You gain'}</Text>
+      <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6, marginTop: 2 }}>
         <Text style={[type.coachHuge, { fontSize: 36, lineHeight: 40 }]}>{formatPace(pace)}</Text>
         <Text style={[type.coachUnit, { fontSize: 15 }]}>kg a week</Text>
       </View>
-      <View style={{ marginTop: 12 }}>
+      <View style={{ marginTop: 4 }}>
         <PaceSlider value={pace} least={least} most={most} stop={stop} onChange={onChange} disabled={disabled} />
       </View>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 3 }}>
-        <Text style={type.coachTick}>{formatPace(least)}</Text>
-        <Text style={type.coachTick}>{formatPace(most)}</Text>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+        <Text style={type.coachTick}>Slower</Text>
+        <Text style={type.coachTick}>Faster</Text>
       </View>
       <View style={{ height: 1, backgroundColor: colors.track, marginHorizontal: -15, marginTop: 13, marginBottom: 11 }} />
-      <View style={{ minHeight: 44, justifyContent: 'center' }}>
+      <Text style={type.coachLabel}>Your daily goal</Text>
+      <View style={{ minHeight: 44, justifyContent: 'center', marginTop: 2 }}>
         {calories !== null && expenditure !== null && difference !== null ? (
           <>
             <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 5 }}>
@@ -526,7 +604,8 @@ export function PaceCard({
               <Text style={type.coachUnit}>kcal a day</Text>
             </View>
             <Text style={[type.footnote, { marginTop: 3 }]}>
-              {formatCalories(Math.abs(difference))} {difference <= 0 ? 'under' : 'over'} your {formatCalories(expenditure)}
+              {formatCalories(Math.abs(difference))} kcal {difference <= 0 ? 'under' : 'over'} your approx. burn of{' '}
+              {formatCalories(expenditure)}
             </Text>
           </>
         ) : (
@@ -547,7 +626,20 @@ export function FastestSays() {
 
 const ROW = 38;
 const SHOWN = 5;
+const BAND_INSET = 6;
+// Keeps the bold band inside the soft band behind it, so no edge peeks out on any screen density.
+const BAND_TRIM = 1;
 
+function WheelText({ items, style }: { items: readonly string[]; style: StyleProp<TextStyle> }) {
+  return items.map((item, at) => (
+    <View key={`${item}-${at}`} style={{ height: ROW, alignItems: 'center', justifyContent: 'center' }}>
+      <Text style={style}>{item}</Text>
+    </View>
+  ));
+}
+
+// Scrolling never re-renders: the bold copy in the band moves with the scroll on the UI thread,
+// and the answer is passed up only once the wheel has come to rest.
 export function WheelColumn({
   items,
   index,
@@ -561,24 +653,26 @@ export function WheelColumn({
   label: string;
   flex?: number;
 }) {
-  const ref = useRef<ComponentRef<typeof ScrollView>>(null);
-  const [centre, setCentre] = useState(index);
+  const ref = useAnimatedRef<Animated.ScrollView>();
+  const start = useSharedValue(index * ROW);
+  const offset = useScrollOffset(ref, start);
   const settled = useRef(index);
 
   useEffect(() => {
     if (settled.current !== index) {
       settled.current = index;
-      setCentre(index);
       ref.current?.scrollTo({ y: index * ROW, animated: false });
     }
-  }, [index]);
+  }, [index, ref]);
 
-  const settle = (offset: number) => {
-    const next = Math.max(0, Math.min(items.length - 1, Math.round(offset / ROW)));
+  const settle = (y: number) => {
+    const next = Math.max(0, Math.min(items.length - 1, Math.round(y / ROW)));
+    if (next === settled.current) return;
     settled.current = next;
-    setCentre(next);
-    if (next !== index) onChange(next);
+    onChange(next);
   };
+
+  const bandStyle = useAnimatedStyle(() => ({ transform: [{ translateY: -offset.get() - BAND_TRIM }] }));
 
   return (
     <View
@@ -592,49 +686,72 @@ export function WheelColumn({
         const next = index + (event.nativeEvent.actionName === 'increment' ? 1 : -1);
         if (next >= 0 && next < items.length) onChange(next);
       }}>
-      <ScrollView
+      <Animated.ScrollView
         ref={ref}
         nestedScrollEnabled
         showsVerticalScrollIndicator={false}
         snapToInterval={ROW}
-        decelerationRate="fast"
+        decelerationRate="normal"
         contentOffset={{ x: 0, y: index * ROW }}
         contentContainerStyle={{ paddingVertical: ROW * 2 }}
         scrollEventThrottle={16}
-        onScroll={(event) => {
-          const near = Math.max(0, Math.min(items.length - 1, Math.round(event.nativeEvent.contentOffset.y / ROW)));
-          if (near !== centre) setCentre(near);
-        }}
         onMomentumScrollEnd={(event) => settle(event.nativeEvent.contentOffset.y)}
         onScrollEndDrag={(event) => {
           const velocity = event.nativeEvent.velocity?.y ?? 0;
           if (Math.abs(velocity) < 0.05) settle(event.nativeEvent.contentOffset.y);
         }}>
-        {items.map((item, at) => {
-          const distance = Math.abs(at - centre);
-          return (
-            <Pressable
-              key={`${item}-${at}`}
-              accessible={false}
-              onPress={() => {
-                ref.current?.scrollTo({ y: at * ROW, animated: true });
-                settled.current = at;
-                setCentre(at);
-                if (at !== index) onChange(at);
-              }}
-              style={{ height: ROW, alignItems: 'center', justifyContent: 'center' }}>
-              <Text
-                style={[
-                  distance === 0 ? type.coachWheelOn : type.coachWheel,
-                  distance >= 2 ? { color: colors.leader, fontSize: 14 } : null,
-                ]}>
-                {item}
-              </Text>
-            </Pressable>
-          );
-        })}
-      </ScrollView>
+        {items.map((item, at) => (
+          <Pressable
+            key={`${item}-${at}`}
+            accessible={false}
+            onPress={() => {
+              ref.current?.scrollTo({ y: at * ROW, animated: true });
+              settle(at * ROW);
+            }}
+            style={{ height: ROW, alignItems: 'center', justifyContent: 'center' }}>
+            <Text style={type.coachWheel}>{item}</Text>
+          </Pressable>
+        ))}
+      </Animated.ScrollView>
+      <View
+        pointerEvents="none"
+        style={{
+          position: 'absolute',
+          top: ROW * 2 + BAND_TRIM,
+          left: BAND_INSET,
+          right: BAND_INSET,
+          height: ROW - BAND_TRIM * 2,
+          overflow: 'hidden',
+          borderRadius: 10,
+          borderCurve: 'continuous',
+          backgroundColor: colors.soft,
+        }}>
+        <Animated.View style={bandStyle}>
+          <WheelText items={items} style={type.coachWheelOn} />
+        </Animated.View>
+      </View>
     </View>
+  );
+}
+
+const FADE = ROW * 2;
+
+function WheelFade({ edge }: { edge: 'top' | 'bottom' }) {
+  const id = `wheel-fade-${edge}`;
+  return (
+    <Svg
+      pointerEvents="none"
+      width="100%"
+      height={FADE}
+      style={{ position: 'absolute', left: 0, right: 0, [edge]: 0 }}>
+      <Defs>
+        <LinearGradient id={id} x1="0" y1={edge === 'top' ? '0' : '1'} x2="0" y2={edge === 'top' ? '1' : '0'}>
+          <Stop offset="0" stopColor={colors.surface} stopOpacity={0.85} />
+          <Stop offset="1" stopColor={colors.surface} stopOpacity={0} />
+        </LinearGradient>
+      </Defs>
+      <Rect x="0" y="0" width="100%" height={FADE} fill={`url(#${id})`} />
+    </Svg>
   );
 }
 
@@ -655,6 +772,12 @@ export function WheelCard({ children }: { children: ReactNode }) {
         }}
       />
       <View style={{ flexDirection: 'row', paddingHorizontal: 8 }}>{children}</View>
+      <View
+        pointerEvents="none"
+        style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, borderRadius: radius.card, overflow: 'hidden' }}>
+        <WheelFade edge="top" />
+        <WheelFade edge="bottom" />
+      </View>
     </Card>
   );
 }

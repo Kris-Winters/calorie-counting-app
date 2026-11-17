@@ -267,8 +267,14 @@ export function PaceQuestion({
   const stop = preview?.fastestPace ?? limits.most;
   return (
     <>
-      {heading ? <Question title="How fast?" sub="Slower is easier to keep up." /> : null}
+      {heading ? (
+        <Question
+          title={aim === Aim.LOSE ? 'How fast do you want to lose?' : 'How fast do you want to gain?'}
+          sub="Slower is easier to keep up."
+        />
+      ) : null}
       <PaceCard
+        losing={aim === Aim.LOSE}
         pace={pace}
         least={limits.least}
         most={limits.most}
