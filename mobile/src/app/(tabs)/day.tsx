@@ -11,7 +11,7 @@ import { GoalCard } from '@/components/goal-card';
 import { KeyboardAvoidingScreen } from '@/components/keyboard-avoiding-screen';
 import { MealSheet } from '@/components/meal-sheet';
 import { MealTimePicker } from '@/components/meal-time-picker';
-import { NavBar, useKeyboardShown, useNavBarHeight } from '@/components/nav-bar';
+import { useKeyboardShown, useNavBarHeight, useTabReselect } from '@/components/nav-bar';
 import { NewMealSheet } from '@/components/new-meal-sheet';
 import { QuickSavedMeals, QuickSavedMealsScrim } from '@/components/quick-saved-meals';
 import { ErrorState, LoadingState } from '@/components/screen-state';
@@ -119,6 +119,8 @@ export default function DayScreen() {
     setDay(next.getTime() > today.getTime() ? today : next);
     setSpeech(null);
   };
+
+  useTabReselect(() => goTo(today));
 
   const open = (next: Panel) => {
     setPanel(next);
@@ -368,7 +370,6 @@ export default function DayScreen() {
           ) : null}
         </View>
       </KeyboardAvoidingScreen>
-      <NavBar active="day" onReselect={() => goTo(today)} />
       {panel === 'time' ? (
         <MealTimePicker value={mealTime ?? new Date()} onPick={setMealTime} onClosed={() => setPanel(null)} />
       ) : null}

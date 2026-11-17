@@ -1,5 +1,6 @@
-import { useRouter } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useNavigation, useRouter } from 'expo-router';
+import type { MaterialTopTabBarProps, MaterialTopTabNavigationProp } from 'expo-router/js-top-tabs';
+import { useEffect, useEffectEvent, useState } from 'react';
 import { Keyboard, Platform, Pressable, Text, View } from 'react-native';
 import Animated, { cubicBezier, FadeIn, ReduceMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -11,13 +12,11 @@ import { Icon, type IconName } from './icon';
 
 const PRESS_EASING = cubicBezier(0.23, 1, 0.32, 1);
 
-export type TabName = 'dashboard' | 'day' | 'settings';
-
-const TABS: readonly { name: TabName; label: string; icon: IconName }[] = [
-  { name: 'dashboard', label: 'Dashboard', icon: 'dashboard' },
-  { name: 'day', label: 'Day', icon: 'day' },
-  { name: 'settings', label: 'Settings', icon: 'gear' },
-];
+const TAB_ICONS: Readonly<Record<string, IconName>> = {
+  index: 'dashboard',
+  day: 'day',
+  settings: 'gear',
+};
 
 export function useKeyboardShown(): boolean {
   const [shown, setShown] = useState(() => Keyboard.isVisible());
@@ -42,22 +41,37 @@ export function useNavBarHeight(): number {
   return usePillBottom() + sizes.navPill.height;
 }
 
-export function NavBar({ active, onReselect }: { active: TabName; onReselect?: () => void }) {
-  const router = useRouter();
+// A tap on the tab that is already open fires this, so the screen can go back to today.
+export function useTabReselect(onReselect: () => void) {
+  const navigation = useNavigation<MaterialTopTabNavigationProp<Record<string, object | undefined>>>();
+  const reselect = useEffectEvent(onReselect);
+
+  useEffect(
+    () =>
+      navigation.addListener('tabPress', () => {
+        if (navigation.isFocused()) reselect();
+      }),
+    [navigation],
+  );
+}
+
+export function TabPill({ state, descriptors, emitter, jumpTo, hidden }: MaterialTopTabBarProps & { hidden: boolean }) {
   const bottom = usePillBottom();
   const keyboardShown = useKeyboardShown();
   if (keyboardShown) return null;
 
-  const open = (tab: TabName) => {
-    if (tab === active) onReselect?.();
-    else if (tab === 'dashboard') router.navigate('/');
-    else if (tab === 'day') router.navigate('/day');
-    else router.navigate('/settings');
+  const open = (key: string) => {
+    const event = emitter.emit({ type: 'tabPress', target: key, canPreventDefault: true });
+    if (key !== state.routes[state.index].key && !event.defaultPrevented) jumpTo(key);
   };
 
   return (
-    <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 0, bottom, alignItems: 'center' }}>
-      <View
+    <View
+      pointerEvents={hidden ? 'none' : 'box-none'}
+      accessibilityElementsHidden={hidden}
+      importantForAccessibility={hidden ? 'no-hide-descendants' : 'auto'}
+      style={{ position: 'absolute', left: 0, right: 0, bottom, alignItems: 'center' }}>
+      <Animated.View
         accessibilityRole="tablist"
         style={{
           height: sizes.navPill.height,
@@ -68,17 +82,20 @@ export function NavBar({ active, onReselect }: { active: TabName; onReselect?: (
           borderCurve: 'continuous',
           backgroundColor: colors.surface,
           boxShadow: shadows.navPill,
+          opacity: hidden ? 0 : 1,
+          transitionProperty: 'opacity',
+          transitionDuration: motion.fade,
         }}>
-        {TABS.map((tab) => (
+        {state.routes.map((route, index) => (
           <PillTab
-            key={tab.name}
-            label={tab.label}
-            icon={tab.icon}
-            selected={tab.name === active}
-            onPress={() => open(tab.name)}
+            key={route.key}
+            label={descriptors[route.key].options.title ?? route.name}
+            icon={TAB_ICONS[route.name] ?? 'dashboard'}
+            selected={index === state.index}
+            onPress={() => open(route.key)}
           />
         ))}
-      </View>
+      </Animated.View>
     </View>
   );
 }
