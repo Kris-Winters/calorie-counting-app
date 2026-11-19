@@ -17,6 +17,13 @@ AGENTS.local.md
 CLAUDE.local.md
 .claude/
 
+# Design pictures and mockups: kept locally, never committed
+visuals/
+
+# Built apps: a build made with the API key contains the key
+*.apk
+*.aab
+
 # Dependencies and generated output
 node_modules/
 .expo/

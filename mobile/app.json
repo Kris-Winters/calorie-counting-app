@@ -8,6 +8,8 @@
     "scheme": "mobile",
     "userInterfaceStyle": "automatic",
     "android": {
+      "package": "app.caloriecounter.mobile.burger",
+      "versionCode": 1,
       "adaptiveIcon": {
         "backgroundColor": "#221F1A",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
