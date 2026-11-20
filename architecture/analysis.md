@@ -1,6 +1,6 @@
 # Calorie-counting app – Analysis
 
-You type what you ate, an AI estimates the calories and macros, and the micronutrients where it knows them, and the app keeps the meal and shows the totals per day. A scanned barcode logs a packaged product by the amount you ate, a daily goal gives those totals something to aim at, a saved meal can be logged again without the AI, a week overview shows seven days at once, a calories trend shows the last weeks and months, a caffeine curve shows hour by hour how much caffeine is still in you, and a body weight logged once a day gets a trend line that smooths out its ups and downs, and a coach works out a daily goal from a few answers about you and proposes a new one each week from what you ate and how your weight moved. One app for iOS and Android, with all data on the device.
+You type what you ate, or take a photo of it, an AI estimates the calories and macros, and the micronutrients where it knows them, and the app keeps the meal and shows the totals per day. A scanned barcode logs a packaged product by the amount you ate, a daily goal gives those totals something to aim at, a saved meal can be logged again without the AI, a week overview shows seven days at once, a calories trend shows the last weeks and months, a caffeine curve shows hour by hour how much caffeine is still in you, and a body weight logged once a day gets a trend line that smooths out its ups and downs, and a coach works out a daily goal from a few answers about you and proposes a new one each week from what you ate and how your weight moved. One app for iOS and Android, with all data on the device.
 
 ## 1. Subdomains
 
@@ -8,7 +8,7 @@ You type what you ate, an AI estimates the calories and macros, and the micronut
 |----------------------|------------|---------------------------------------------------------------------------|
 | Meal logging         | Core       | The purpose of the app: the diary of what you ate, the totals per day, the daily goal they are held against, the meals saved to log again, the products scanned before, the caffeine curve worked out from the diary and the body weight logged once a day. |
 | Coaching             | Supporting | Works out a daily goal from a few answers about you, and adjusts it each week from what you ate and how your weight moved. It helps the diary by giving its totals a goal that fits; the app also works without it. |
-| Nutrition estimation | Generic    | The AI that turns a typed description into calories, macros and the micronutrients it knows, and reads the nutrition table from a photo of a label, used as it is. |
+| Nutrition estimation | Generic    | The AI that turns a typed description, or a photo of a meal with a note, into calories, macros and the micronutrients it knows, and reads the nutrition table from a photo of a label, used as it is. |
 | Product lookup       | Generic    | Open Food Facts, a free online database that gives the name and the values per 100 g of a product by its barcode, used as it is. |
 
 ## 2. Bounded contexts
@@ -28,7 +28,7 @@ flowchart LR
     subgraph CO["Coaching"]
         C["CoachProfile, WeekCheck, GoalProposal<br/>ExpenditureMeasurement, DayIntake, WeightPoint"]
     end
-    M -- "typed description<br/>or label photo" --> N
+    M -- "typed description,<br/>meal photo or label photo" --> N
     N -- "estimated items<br/>or label values" --> M
     M -- "barcode" --> P
     P -- "product" --> M
@@ -724,6 +724,7 @@ classDiagram
         class NutritionEstimator {
             <<interface>>
             estimate(description: String) List~ItemDraft~
+            estimatePhoto(photo: Image, note: String) List~ItemDraft~
             readLabel(barcode: Barcode, photo: Image) Product
         }
         class Micronutrients {
@@ -745,6 +746,7 @@ classDiagram
     namespace Application {
         class MealService {
             estimate(description) List~ItemDraft~
+            estimatePhoto(photo, note) List~ItemDraft~
             logMeal(eatenAt, items) Meal
             addItem(mealId, name, nutrition, portion)
             changeItem(mealId, itemId, name, nutrition, portion)
@@ -858,9 +860,9 @@ classDiagram
 | Application    | `MealService`, `GoalService`, `SavedMealService`, `SleepService`, `ProductService`, `WeightService` | One service per aggregate. Each carries out one action at a time: loads an aggregate, calls it, saves it. |
 | Infrastructure | `LocalMealRepository`, `LocalGoalPeriodRepository`, `LocalSavedMealRepository`, `LocalSleepScheduleRepository`, `LocalProductRepository`, `LocalWeightEntryRepository`, `AiNutritionEstimator`, `OpenFoodFactsProductLookup` | The real work behind the interfaces: the database on the phone, the call to the AI and the call to Open Food Facts. |
 
-- An `ItemDraft` is an item that is not in a meal yet: a name, its `Nutrition` and a portion. `estimate` returns a list of them for the typed description, each with portion 1; the manual form makes one; a `Product` makes one for the amount eaten (`draftFor`); a `SavedMeal` holds them. `logMeal` turns the checked drafts into a `Meal` with `MealItem`s.
+- An `ItemDraft` is an item that is not in a meal yet: a name, its `Nutrition` and a portion. `estimate` returns a list of them for the typed description, and `estimatePhoto` for a photo of a meal, each with portion 1; the manual form makes one; a `Product` makes one for the amount eaten (`draftFor`); a `SavedMeal` holds them. `logMeal` turns the checked drafts into a `Meal` with `MealItem`s.
 - `AiNutritionEstimator` is the anti-corruption layer: it translates the AI's answer into `ItemDraft`s, or into a `Product` for a label, so nothing else in the app knows the AI's format.
-- `estimate` fills in a micronutrient only when the description makes it known, such as a plain food in a clear amount. Otherwise it leaves it empty. An item typed by hand has all twelve empty until one is typed.
+- `estimate` fills in a micronutrient only when the description makes it known, such as a plain food in a clear amount, and `estimatePhoto` only when the photo and its note make it known. Otherwise it leaves it empty. An item typed by hand has all twelve empty until one is typed.
 - The services list their parameters by name only; their types are the ones shown in the domain classes.
 - `findMeal` returns one meal by its id, for the screen that opens a logged meal. It only reads: it calls `findById` on the repository and changes nothing. `findSavedMeal` does the same for a saved meal.
 - Calories are a whole number of kcal. Protein, carbs and fat are grams with decimals. A portion is a decimal too: 0.5, 1, 1.5. Micronutrients are decimals as well: fibre, sugar and salt in grams, vitamin D and vitamin B12 in micrograms, the other seven in milligrams.
@@ -889,6 +891,7 @@ classDiagram
 - `draftFor` returns the `ItemDraft` for an amount, as section 3 describes under Product: the name with the amount and the unit, `per100` times the amount / 100, and portion 1.
 - `ProductRepository.findByBarcode` returns the stored product with that barcode, or nothing. `save` replaces a product with the same barcode. There is no `delete`: a wrong product is corrected, not removed.
 - `ProductLookup.find` asks outside the app for a product by its barcode. It returns a product that is not stored yet, or nothing when the barcode is not known. `OpenFoodFactsProductLookup` implements it and is an anti-corruption layer like `AiNutritionEstimator`: it translates the answer of Open Food Facts into a `Product`, so nothing else in the app knows its format.
+- `estimatePhoto` sends the photo of a meal and a note to the AI and returns the items it sees, as `estimate` does for a typed description. The note says what the photo cannot show, such as the butter something was cooked in; it may be empty. `estimatePhoto` on `MealService` passes both on and saves nothing. Neither the photo nor the note is stored.
 - `readLabel` on `NutritionEstimator` sends the photo of a label to the AI and returns a `Product` with the given barcode and the name and values the AI read from the nutrition table. That product is not stored yet. `Image` is the photo as the camera took it; it is never stored.
 - `findProduct` looks on the device first (`findByBarcode`) and asks `ProductLookup` only when the device does not know the barcode. It saves nothing, and returns nothing when neither knows it. `readLabel` on `ProductService` passes the photo on to the `NutritionEstimator` and saves nothing either.
 - `saveProduct` is called when you confirm the product on the screen. It makes the product, or calls `change` on the stored one, and saves it. So a product is only stored once it is used.
@@ -1107,6 +1110,7 @@ classDiagram
 | Actor  | Command                                         | Aggregate                                      | Event |
 |--------|-------------------------------------------------|------------------------------------------------|-------|
 | `User` | `estimate` (typed description)                  | - (only returns `ItemDraft`s, nothing is saved) | -     |
+| `User` | `estimatePhoto` (photo of a meal and a note)    | - (only returns `ItemDraft`s, nothing is saved) | -     |
 | `User` | `logMeal`                                       | `Meal`                                         | -     |
 | `User` | `addItem`, `changeItem`, `removeItem`           | `Meal`                                         | -     |
 | `User` | `changeEatenAt`                                 | `Meal`                                         | -     |
@@ -1302,5 +1306,5 @@ erDiagram
 - `WEEK_CHECK` has one row for each week that got a week check. Its `expenditure` is empty while it was never measured, and the four numbers of its proposal are empty until there is a proposal.
 - One `WEEK_CHECK` has zero or more `HALF_LOGGED_DAY`s, one for each half-logged day. A half-logged day is only a date, with no identity of its own, so its key is the week check it belongs to plus the day. Settling the days again replaces these rows.
 - No line runs from a Coaching table to a Meal logging table: the two contexts share one SQLite file and nothing else. `COACH_PROFILE` stands alone, like `SLEEP_SCHEDULE`.
-- Nothing calculated is stored: no item total, no meal total, no day total, no "kcal left", no week or days overview, no caffeine dose or curve, no weight trend, no expenditure from the formula and no measurement. The typed description and the photo of a label are not stored either. The two exceptions are the expenditure and the proposal of a week check, which are stored on purpose (see section 4).
+- Nothing calculated is stored: no item total, no meal total, no day total, no "kcal left", no week or days overview, no caffeine dose or curve, no weight trend, no expenditure from the formula and no measurement. The typed description, the photo of a meal with its note, and the photo of a label are not stored either. The two exceptions are the expenditure and the proposal of a week check, which are stored on purpose (see section 4).
 - The database is SQLite on the device (`expo-sqlite`). The eight repositories in the infrastructure layer are the only classes that talk to it: six of Meal logging and two of Coaching.

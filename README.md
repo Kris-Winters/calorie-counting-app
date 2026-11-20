@@ -14,6 +14,7 @@ I have always used calorie-tracking apps, but I wanted to build my own, with a c
 ## What it does
 
 - **Log by typing.** Describe a meal in plain words; the AI splits it into items with calories, protein, carbs and fat. You check and correct the estimate before it is saved.
+- **Log by photo.** Take a photo of a meal and add what the photo cannot show, like the butter it was cooked in; the AI counts it the same way.
 - **Scan a barcode.** Packaged products are looked up in Open Food Facts.
 - **Photograph a label.** When a product is unknown, the AI reads the nutrition table from a photo.
 - **Saved meals.** Favourites that are logged again with one tap.

@@ -29,6 +29,16 @@ Each item also has twelve micronutrients: caffeine, fibre, sugar, salt, vitamin 
 
 Write the names in the language the user wrote in. If the text does not mention anything eaten or drunk, return an empty list.`;
 
+const PHOTO_INSTRUCTIONS = `You estimate the nutrition of food and drink for a personal calorie-counting app. The user has taken a photo of a meal they are eating or just ate, and may add a short note about what the photo cannot show, such as the butter something was cooked in, a sauce underneath, or that they ate only half. The app shows your estimate as a list of items, which the user checks and corrects before saving it.
+
+Split the meal into the separate foods and drinks you see, one item for each. Add an item for anything the note mentions that the photo cannot show, such as cooking fat or a drink out of frame, and follow the note where it changes what you see, such as an amount eaten. The app has no separate field for amounts, so the name of each item has to carry its portion as you judge it from the photo, for example "Basmati rice (1½ cups)" or "Chicken thigh (1 large)".
+
+For each item, give the energy in whole kilocalories and the protein, carbohydrates and fat in grams; the grams may have decimals. Base the numbers on typical values for that food as it looks prepared and on the portion in the name. A best estimate is more useful to the user than no answer, so estimate even when the photo is not sharp.
+
+Each item also has twelve micronutrients: caffeine, fibre, sugar, salt, vitamin C, vitamin D, vitamin B12, calcium, iron, magnesium, potassium and zinc. Fibre, sugar and salt are in grams, vitamin D and vitamin B12 in micrograms, and the other seven in milligrams, as the field names say. Salt means salt, not sodium. For these the rule is the opposite of the one for calories and macros: give a number only when the photo and the note make the amount known, which is when it is a plain food or drink in a clear amount, such as one medium apple, a cup of black coffee or a glass of milk, so that its typical values are well established. For a mixed or home-made dish, a restaurant meal, or anything whose recipe or amount you would have to guess, give null. The app adds these amounts up over a day and shows them as facts, with no way for the user to see which ones were guessed, so a guessed number misleads while null honestly says the amount is not known. Give 0 only when the food has none of it, such as caffeine in an apple; 0 means none, null means not known.
+
+Write the names in the language of the note, or in English when there is no note. If the photo shows no food or drink, return an empty list.`;
+
 const MICRONUTRIENT_FIELDS: Record<MicronutrientKey, string> = {
   caffeine: 'caffeine_mg',
   fibre: 'fibre_g',
@@ -120,6 +130,11 @@ const ESTIMATE_WORDING: Wording = {
   cutOff: 'The AI’s answer was cut off; try a shorter description.',
 };
 
+const PHOTO_WORDING: Wording = {
+  refused: 'The AI declined to estimate this photo; try another photo.',
+  cutOff: 'The AI’s answer was cut off; try again.',
+};
+
 const LABEL_WORDING: Wording = {
   refused: 'The AI declined to read this label; try another photo.',
   cutOff: 'The AI’s answer was cut off; try again.',
@@ -153,21 +168,26 @@ export class AiNutritionEstimator implements NutritionEstimator {
     return answer.items.map((item) => toDraft(item));
   }
 
+  async estimatePhoto(photo: Image, note: string): Promise<readonly ItemDraft[]> {
+    const apiKey = this.requireApiKey();
+    checkPhoto(photo);
+    const text = note.trim();
+    const content = [
+      imageBlock(photo),
+      { type: 'text', text: text === '' ? 'Estimate this meal.' : `Estimate this meal. My note: ${text}` },
+    ];
+    const message = await this.ask(apiKey, PHOTO_INSTRUCTIONS, content, ANSWER_SCHEMA);
+    const answer = readAnswer(message, PHOTO_WORDING);
+    if (!isRecord(answer) || !Array.isArray(answer.items)) {
+      throw unreadableAnswer();
+    }
+    return answer.items.map((item) => toDraft(item));
+  }
+
   async readLabel(barcode: Barcode, photo: Image): Promise<Product> {
     const apiKey = this.requireApiKey();
-    if (photo.base64 === '') {
-      throw new Error('There is no photo to read; take it again.');
-    }
-    if (photo.base64.length > MAX_PHOTO_LENGTH) {
-      throw new Error('This photo is too large to send to the AI; take it again.');
-    }
-    const content = [
-      {
-        type: 'image',
-        source: { type: 'base64', media_type: photo.mediaType, data: photo.base64 },
-      },
-      { type: 'text', text: 'Read the nutrition table on this label.' },
-    ];
+    checkPhoto(photo);
+    const content = [imageBlock(photo), { type: 'text', text: 'Read the nutrition table on this label.' }];
     const message = await this.ask(apiKey, LABEL_INSTRUCTIONS, content, LABEL_SCHEMA);
     return toProduct(barcode, readAnswer(message, LABEL_WORDING));
   }
@@ -263,6 +283,19 @@ export class AiNutritionEstimator implements NutritionEstimator {
     return GENERIC_FAILURE;
   }
 
+}
+
+function checkPhoto(photo: Image): void {
+  if (photo.base64 === '') {
+    throw new Error('There is no photo to read; take it again.');
+  }
+  if (photo.base64.length > MAX_PHOTO_LENGTH) {
+    throw new Error('This photo is too large to send to the AI; take it again.');
+  }
+}
+
+function imageBlock(photo: Image): object {
+  return { type: 'image', source: { type: 'base64', media_type: photo.mediaType, data: photo.base64 } };
 }
 
 function readAnswer(message: unknown, wording: Wording): unknown {

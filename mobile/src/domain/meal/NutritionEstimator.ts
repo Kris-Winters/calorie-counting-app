@@ -10,5 +10,6 @@ export type Image = {
 
 export interface NutritionEstimator {
   estimate(description: string): Promise<readonly ItemDraft[]>;
+  estimatePhoto(photo: Image, note: string): Promise<readonly ItemDraft[]>;
   readLabel(barcode: Barcode, photo: Image): Promise<Product>;
 }

@@ -239,6 +239,30 @@ function SavedMealsButton({ open, onPress, disabled }: { open: boolean; onPress:
   );
 }
 
+function PhotoButton({ onPress, disabled }: { onPress: () => void; disabled: boolean }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel="Photo of your meal"
+      accessibilityHint="Opens the camera to count a meal from a photo"
+      accessibilityState={{ disabled }}
+      disabled={disabled}
+      onPress={onPress}
+      hitSlop={{ top: 6, bottom: 6, left: 5, right: 5 }}
+      style={({ pressed }) => ({
+        width: sizes.clockButton,
+        height: sizes.clockButton,
+        borderRadius: radius.full,
+        alignItems: 'center',
+        justifyContent: 'center',
+        backgroundColor: colors.soft,
+        opacity: disabled ? 0.45 : pressed ? 0.6 : 1,
+      })}>
+      <Icon name="camera" size={20} color={colors.ink2} />
+    </Pressable>
+  );
+}
+
 const sendStyle = {
   width: sizes.send,
   height: sizes.send,
@@ -261,11 +285,13 @@ export function Composer({
   savedOpen,
   onToggleSaved,
   onScan,
+  onPhoto,
 }: {
   value: string;
   onChangeText: (text: string) => void;
   onSend: () => void;
   onScan: () => void;
+  onPhoto: () => void;
   busy: boolean;
   time: Date | null;
   onPickTime: () => void;
@@ -329,6 +355,7 @@ export function Composer({
         ) : null}
       </View>
       <SavedMealsButton open={savedOpen} onPress={onToggleSaved} disabled={busy} />
+      <PhotoButton onPress={onPhoto} disabled={busy} />
       {empty && !busy ? (
         <PressableScale key="scan" label="Scan a barcode" onPress={onScan}>
           <View style={sendStyle}>

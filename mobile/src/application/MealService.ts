@@ -8,7 +8,7 @@ import type { MealItemId } from '@/domain/meal/MealItemId';
 import type { MealRepository } from '@/domain/meal/MealRepository';
 import { addUpMicros } from '@/domain/shared/Micronutrients';
 import { Nutrition } from '@/domain/shared/Nutrition';
-import type { NutritionEstimator } from '@/domain/meal/NutritionEstimator';
+import type { Image, NutritionEstimator } from '@/domain/meal/NutritionEstimator';
 
 export class MealService {
   private readonly repository: MealRepository;
@@ -31,6 +31,10 @@ export class MealService {
       throw new Error('Describe what you ate first.');
     }
     return this.estimator.estimate(trimmed);
+  }
+
+  async estimatePhoto(photo: Image, note: string): Promise<readonly ItemDraft[]> {
+    return this.estimator.estimatePhoto(photo, note.trim());
   }
 
   async logMeal(eatenAt: Date, items: readonly ItemDraft[]): Promise<Meal> {

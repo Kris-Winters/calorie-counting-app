@@ -347,7 +347,7 @@ export function UnknownSheet({
   );
 }
 
-export function BigGreenButton({ icon, label, onPress }: { icon: IconName; label: string; onPress: () => void }) {
+export function BigGreenButton({ icon, label, onPress }: { icon?: IconName; label: string; onPress: () => void }) {
   return (
     <PressableScale
       label={label}
@@ -363,7 +363,7 @@ export function BigGreenButton({ icon, label, onPress }: { icon: IconName; label
         backgroundColor: colors.green,
         boxShadow: shadows.logButton,
       }}>
-      <Icon name={icon} size={18} color={colors.onGreen} />
+      {icon ? <Icon name={icon} size={18} color={colors.onGreen} /> : null}
       <Text style={type.logButton}>{label}</Text>
     </PressableScale>
   );
