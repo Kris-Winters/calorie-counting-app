@@ -196,6 +196,15 @@ export default function DayScreen() {
     router.push({ pathname: '/scan', params: logParams(day, mealTime) });
   };
 
+  const openPhoto = () => {
+    Keyboard.dismiss();
+    setSavedOpen(false);
+    setSpeech(null);
+    const note = description.trim();
+    setDescription('');
+    router.push({ pathname: '/meal-photo', params: { ...logParams(day, mealTime), ...(note !== '' ? { note } : {}) } });
+  };
+
   const logSaved = async (savedMeal: SavedMeal) => {
     if (logging) return;
     setLogging(true);
@@ -353,6 +362,7 @@ export default function DayScreen() {
                 savedOpen={savedOpen}
                 onToggleSaved={toggleSaved}
                 onScan={openScan}
+                onPhoto={openPhoto}
               />
             </View>
           </View>

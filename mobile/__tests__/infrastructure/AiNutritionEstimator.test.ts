@@ -405,4 +405,70 @@ describe('AiNutritionEstimator', () => {
       estimator.readLabel(new Barcode('96385074'), { base64: '', mediaType: 'image/jpeg' }),
     ).rejects.toThrow('There is no photo to read; take it again.');
   });
+
+  it('turns the answer of the AI about a photo of a meal into item drafts', async () => {
+    const answer = JSON.stringify({
+      stop_reason: 'end_turn',
+      content: [
+        {
+          type: 'text',
+          text: '{"items":[{"name":"Basmati rice (1½ cups)","calories":310,"protein":6,"carbs":68,"fat":1}]}',
+        },
+      ],
+    });
+    jest
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValue({ ok: true, status: 200, text: async () => answer } as Response);
+    const estimator = new AiNutritionEstimator('test-key');
+
+    const drafts = await estimator.estimatePhoto(photo, '');
+
+    expect(drafts).toEqual([new ItemDraft('Basmati rice (1½ cups)', new Nutrition(310, 6, 68, 1))]);
+  });
+
+  it('sends the note along with the photo of a meal', async () => {
+    const answer = JSON.stringify({ stop_reason: 'end_turn', content: [{ type: 'text', text: '{"items":[]}' }] });
+    const send = jest
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValue({ ok: true, status: 200, text: async () => answer } as Response);
+    const estimator = new AiNutritionEstimator('test-key');
+
+    await estimator.estimatePhoto(photo, 'The spinach was cooked in butter');
+
+    expect(send.mock.calls[0][1]?.body).toContain('Estimate this meal. My note: The spinach was cooked in butter');
+  });
+
+  it('sends the photo of a meal to the AI', async () => {
+    const answer = JSON.stringify({ stop_reason: 'end_turn', content: [{ type: 'text', text: '{"items":[]}' }] });
+    const send = jest
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValue({ ok: true, status: 200, text: async () => answer } as Response);
+    const estimator = new AiNutritionEstimator('test-key');
+
+    await estimator.estimatePhoto(photo, '');
+
+    expect(send.mock.calls[0][1]?.body).toContain(
+      '{"type":"image","source":{"type":"base64","media_type":"image/jpeg","data":"aGVsbG8="}}',
+    );
+  });
+
+  it('says so when the AI declines to estimate a photo of a meal', async () => {
+    const answer = JSON.stringify({ stop_reason: 'refusal', content: [] });
+    jest
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValue({ ok: true, status: 200, text: async () => answer } as Response);
+    const estimator = new AiNutritionEstimator('test-key');
+
+    await expect(estimator.estimatePhoto(photo, '')).rejects.toThrow(
+      'The AI declined to estimate this photo; try another photo.',
+    );
+  });
+
+  it('does not send an empty photo of a meal', async () => {
+    const estimator = new AiNutritionEstimator('test-key');
+
+    await expect(estimator.estimatePhoto({ base64: '', mediaType: 'image/jpeg' }, '')).rejects.toThrow(
+      'There is no photo to read; take it again.',
+    );
+  });
 });

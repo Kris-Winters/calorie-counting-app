@@ -5,7 +5,8 @@ import { CaffeineDose } from '@/domain/meal/CaffeineDose';
 import type { Meal } from '@/domain/meal/Meal';
 import type { MealId } from '@/domain/meal/MealId';
 import type { MealRepository } from '@/domain/meal/MealRepository';
-import type { NutritionEstimator } from '@/domain/meal/NutritionEstimator';
+import type { Image, NutritionEstimator } from '@/domain/meal/NutritionEstimator';
+import type { Product } from '@/domain/product/Product';
 import { ItemDraft } from '@/domain/shared/ItemDraft';
 import { Micronutrients } from '@/domain/shared/Micronutrients';
 import { Nutrition } from '@/domain/shared/Nutrition';
@@ -61,10 +62,25 @@ class InMemoryGoalPeriodRepository implements GoalPeriodRepository {
 
 const unusedEstimator: NutritionEstimator = {
   estimate: async () => [],
+  estimatePhoto: async () => [],
   readLabel: async () => {
     throw new Error('Reading a label is not used in these tests.');
   },
 };
+class NoteEcho implements NutritionEstimator {
+  async estimate(): Promise<readonly ItemDraft[]> {
+    return [];
+  }
+
+  async estimatePhoto(_photo: Image, note: string): Promise<readonly ItemDraft[]> {
+    return [new ItemDraft(`Butter, as the note says: "${note}"`, new Nutrition(102, 0, 0, 12))];
+  }
+
+  async readLabel(): Promise<Product> {
+    throw new Error('Reading a label is not used in these tests.');
+  }
+}
+
 const noGoals: GoalPeriodRepository = {
   save: async () => {},
   findByDay: async () => null,
@@ -368,5 +384,14 @@ describe('MealService', () => {
     const curve = await service.caffeineCurve(new Date(2026, 10, 14));
 
     expect(curve.doses).toEqual([new CaffeineDose(new Date(2026, 10, 15, 0, 30), 32)]);
+  });
+
+  it('passes the note of a photo on without the spaces around it', async () => {
+    const service = new MealService(new InMemoryMealRepository(), new NoteEcho(), noGoals);
+    const photo: Image = { base64: 'aGVsbG8=', mediaType: 'image/jpeg' };
+
+    const drafts = await service.estimatePhoto(photo, '  cooked in butter  ');
+
+    expect(drafts[0].name).toBe('Butter, as the note says: "cooked in butter"');
   });
 });

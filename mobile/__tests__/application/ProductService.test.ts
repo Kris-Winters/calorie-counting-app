@@ -43,6 +43,10 @@ class LabelReader implements NutritionEstimator {
     return [];
   }
 
+  async estimatePhoto(): Promise<readonly ItemDraft[]> {
+    return [];
+  }
+
   async readLabel(): Promise<Product> {
     return this.label;
   }

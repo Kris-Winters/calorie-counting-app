@@ -77,6 +77,7 @@ class InMemoryWeightEntryRepository implements WeightEntryRepository {
 
 const unusedEstimator: NutritionEstimator = {
   estimate: async () => [],
+  estimatePhoto: async () => [],
   readLabel: async () => {
     throw new Error('Reading a label is not used in these tests.');
   },
