@@ -82,7 +82,7 @@ test.md              the rules for writing tests
 You need [Bun](https://bun.sh) and either an Android emulator or a phone.
 
 ```bash
-git clone https://github.com/kr1s2025/calorie-counting-app.git
+git clone https://github.com/Kris-Winters/calorie-counting-app.git
 cd calorie-counting-app/mobile
 bun install
 ```
