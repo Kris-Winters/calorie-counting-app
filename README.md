@@ -189,7 +189,7 @@ The rules for writing tests are in [`test.md`](test.md).
 
 ## AI Use
 
-I built this app with Claude. I made the design decisions, and they are written down in [`architecture/analysis.md`](architecture/analysis.md). Claude wrote most of the code from that design. The rules it worked under are in [`AGENTS.md`](AGENTS.md).
+Claude wrote the code, and I reviewed it. I made the design decisions first. They are in [`architecture/analysis.md`](architecture/analysis.md). Claude built the app from that document, under the rules in [`AGENTS.md`](AGENTS.md).
 
 The burger character was drawn with Higgsfield.
 
