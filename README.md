@@ -197,7 +197,3 @@ The burger character was drawn with Higgsfield.
 
 - Product data comes from [Open Food Facts](https://world.openfoodfacts.org), under the Open Database License.
 - The fonts are Rubik and Figtree, under the SIL Open Font License.
-
-## License
-
-This is a portfolio project. The code is here to read. Please ask before you reuse it. The files that came with the Expo starter keep their MIT license, in [`mobile/LICENSE`](mobile/LICENSE).
