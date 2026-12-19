@@ -15,7 +15,10 @@
 # Machine-specific files: local paths and personal settings
 AGENTS.local.md
 CLAUDE.local.md
-.claude/
+
+# Claude Code: only the shared settings file is committed
+**/.claude/*
+!**/.claude/settings.json
 
 # Design pictures and mockups: kept locally, never committed
 visuals/

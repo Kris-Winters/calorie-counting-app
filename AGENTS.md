@@ -73,9 +73,11 @@ There is no backend, no login and no sync, and none should be added unless the d
 - `mobile/src/components/` and `mobile/src/theme/` - the visual parts and the look.
 - `mobile/__tests__/` - the tests, in the same folders as the code. `test.md` holds the rules for writing them.
 
+- `.claude/settings.json` and `mobile/.claude/settings.json` - the shared Claude Code settings. They deny reading `.env` files. The two files are kept the same, because settings load only from the folder a session starts in.
+
 No file sits loose in `mobile/src/`. There is one `AGENTS.md`, this one; `CLAUDE.md` only imports it.
 
-Not committed: `.env` files, signing keys, the generated `mobile/android/` and `mobile/ios/`, any `.claude/` folder, `AGENTS.local.md` (machine-specific notes) and `visuals/` (design pictures). When `visuals/` is missing on your machine, the screens in the code are the reference for the look.
+Not committed: `.env` files, signing keys, built apps (`*.apk`, `*.aab`), the generated `mobile/android/` and `mobile/ios/`, everything in a `.claude/` folder except `settings.json`, `AGENTS.local.md` (machine-specific notes) and `visuals/` (design pictures). When `visuals/` is missing on your machine, the screens in the code are the reference for the look.
 
 ## The AI
 
