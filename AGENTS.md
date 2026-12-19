@@ -62,6 +62,7 @@ There is no backend, no login and no sync, and none should be added unless the d
 ## Where code lives
 
 - `architecture/analysis.md` - the schemes. `architecture/diagrams/` - a PNG of each diagram, numbered in the same order.
+- `APP-MAP.md` - where each thing on screen is drawn: the file and the component to open. Look there before searching `mobile/src/`. When you add, move or rename a screen or a component, update it in the same piece of work.
 - `mobile/` - the app: Expo SDK 58, Expo Router, TypeScript.
 - `mobile/src/app/` - the screens, and nothing else.
 - `mobile/src/domain/` - one folder per aggregate, plus `shared/`.
@@ -139,7 +140,7 @@ Read `test.md` before you write or change a test, and put it in the brief of any
 
 - The developer runs installs and setup commands. Give the exact command to paste. Read-only checks are fine.
 - Never commit, push or stage unless the developer asks for it in so many words. When work is ready, say so and list what changed.
-- Do not create plan, notes or summary files in the project. The analysis is the only design document, and `test.md` is the one other file of rules.
+- Do not create plan, notes or summary files in the project. The analysis is the only design document, `test.md` is the one other file of rules, and `APP-MAP.md` is the one index of the UI.
 - This file is not a log. Do not add what was decided, built or tried, or when. When a line in it stops being true, rewrite or remove that line.
 - Default to no code comments. Write one only where a line is hard to follow.
 - If a rule here fights the task in front of you, say so and ask before breaking it.
