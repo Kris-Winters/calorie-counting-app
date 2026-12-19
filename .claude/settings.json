@@ -1,0 +1,15 @@
+{
+  "enabledPlugins": {
+    "expo@claude-plugins-official": true
+  },
+  "permissions": {
+    "deny": [
+      "Read(**/.env)",
+      "Read(**/.env.*)",
+      "Bash(grep */.env*)",
+      "Bash(grep * .env*)",
+      "Bash(awk */.env*)",
+      "Bash(awk * .env*)"
+    ]
+  }
+}
